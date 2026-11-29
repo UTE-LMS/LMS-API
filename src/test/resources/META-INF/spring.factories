@@ -1,0 +1,2 @@
+org.springframework.test.context.TestExecutionListener=\
+com.hcmute.lms.lmsapi.testsupport.MongoTestDataCleanupListener
