@@ -955,3 +955,20 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
   - Khi chạy `ImportBatchOverwriteIntegrationTest`, lần xác nhận đầu (`confirm`) ở `@BeforeEach` làm `assessments.status` chuyển `LOCKED -> SCORE_ENTERED` và tăng `@Version` trong CSDL, khiến test `overwrite_lockedParents_return422` lưu lại biến `assessment` cũ bị `OptimisticLockingFailureException`; đã nạp lại `assessment` ngay sau `confirm` ở `setUp`.
 - **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
 - **Commit / PR:** chưa commit.
+
+---
+
+## Phiên #61 — 2026-11-29: Sửa CI PR #104 đỏ ở chặng đóng gói Docker (Maven Central trả HTTP 429)
+
+- **Sinh viên yêu cầu:** TinMH (theo `git config user.name`)
+- **Cơ sở / công cụ / mô hình:** Claude Code, claude-sonnet-5-5
+- **Mục tiêu:** Xử lý lỗi CI của PR #104 rồi push lại lên nhánh của PR. Run `pull_request` 46246726725 lỗi ở chặng 5: `wget: server returned error: HTTP/1.1 429 Too Many Requests` khi tải `apache-maven-3.9.16-bin.zip`; run `push` 46246709102 của cùng commit `bfd3a33` thì đạt.
+- **Nguyên nhân:** `Dockerfile` giữ `/root/.m2` trong `--mount=type=cache`. Nội dung cache mount không được lưu vào cache GHA, nên trên runner mới bước `package` phải tải lại Maven từ Maven Central. Bỏ cache mount để Maven và phụ thuộc nằm trong lớp của tầng `build` (tầng này không đi vào image chạy).
+- **File AI sinh/sửa:** `Dockerfile`, `logsAI/ai-usage-log.md`.
+- **Kiểm chứng đã làm:**
+  - `docker build -t lms-api:pr104 .` trên máy cục bộ (Docker 29.2.1): thành công.
+  - Trong image tầng `build`, chạy `./mvnw -o -B -ntp -DskipTests clean package` với `--network none`: `BUILD SUCCESS`.
+  - Không chạy `./mvnw verify` cục bộ (không đổi mã Java); không quét gitleaks cục bộ (máy chưa cài), dựa vào chặng 4a của CI.
+- **Giới hạn:** lần build đầu sau khi đổi `pom.xml`, `mvnw` hoặc `.mvn` (hoặc khi mất cache GHA) vẫn tải từ Maven Central nên vẫn có thể gặp 429. Đổi lại, build cục bộ sau khi đổi `pom.xml` phải tải lại toàn bộ phụ thuộc.
+- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Commit / PR:** PR #104, commit `fix(docker): keep Maven repository in build layer`.
