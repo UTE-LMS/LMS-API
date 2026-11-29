@@ -3,6 +3,7 @@ package com.hcmute.lms.lmsapi.service.impl;
 import com.hcmute.lms.lmsapi.document.Assessment;
 import com.hcmute.lms.lmsapi.document.AssessmentItem;
 import com.hcmute.lms.lmsapi.document.AuditEntity;
+import com.hcmute.lms.lmsapi.document.CalculationRun;
 import com.hcmute.lms.lmsapi.document.CourseSection;
 import com.hcmute.lms.lmsapi.document.Enrollment;
 import com.hcmute.lms.lmsapi.document.ImportBatch;
@@ -10,11 +11,7 @@ import com.hcmute.lms.lmsapi.document.ImportColumnMapping;
 import com.hcmute.lms.lmsapi.document.ImportRowError;
 import com.hcmute.lms.lmsapi.document.ImportStats;
 import com.hcmute.lms.lmsapi.document.OutcomeMapping;
-import com.hcmute.lms.lmsapi.document.ProgramCourse;
-import com.hcmute.lms.lmsapi.document.ProgramVersion;
 import com.hcmute.lms.lmsapi.document.Score;
-import com.hcmute.lms.lmsapi.document.Syllabus;
-import com.hcmute.lms.lmsapi.document.Term;
 import com.hcmute.lms.lmsapi.dto.ImportBatchCreateRequest;
 import com.hcmute.lms.lmsapi.dto.ImportBatchResponse;
 import com.hcmute.lms.lmsapi.dto.ImportColumnMappingDto;
@@ -25,14 +22,11 @@ import com.hcmute.lms.lmsapi.dto.UserPrincipal;
 import com.hcmute.lms.lmsapi.enums.AssessmentScope;
 import com.hcmute.lms.lmsapi.enums.AssessmentStatus;
 import com.hcmute.lms.lmsapi.enums.AuditAction;
+import com.hcmute.lms.lmsapi.enums.CalculationStatus;
 import com.hcmute.lms.lmsapi.enums.EnrollmentStatus;
 import com.hcmute.lms.lmsapi.enums.ImportBatchStatus;
 import com.hcmute.lms.lmsapi.enums.ImportSourceSystem;
-import com.hcmute.lms.lmsapi.enums.ProgramVersionStatus;
 import com.hcmute.lms.lmsapi.enums.ReimportPolicy;
-import com.hcmute.lms.lmsapi.enums.SectionStatus;
-import com.hcmute.lms.lmsapi.enums.SyllabusStatus;
-import com.hcmute.lms.lmsapi.enums.TermStatus;
 import com.hcmute.lms.lmsapi.exception.AppException;
 import com.hcmute.lms.lmsapi.exception.BusinessRuleViolationException;
 import com.hcmute.lms.lmsapi.exception.ErrorCode;
@@ -71,6 +65,10 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.bson.types.ObjectId;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -82,6 +80,9 @@ public class ImportBatchServiceImpl implements ImportBatchService {
 
   public static final String DEFAULT_STUDENT_COLUMN = "studentCode";
   private static final String BATCH_COLLECTION = "import_batches";
+  private static final String SCORES_COLLECTION = "scores";
+  private static final int MAX_REASON_LENGTH = 500;
+  private static final int MAX_AUDIT_SAMPLE_CHANGES = 200;
 
   private final CourseSectionRepository sectionRepository;
   private final AssessmentRepository assessmentRepository;
@@ -99,6 +100,7 @@ public class ImportBatchServiceImpl implements ImportBatchService {
   private final ScoreRowValidator rowValidator;
   private final ImportBatchMapper batchMapper;
   private final AuditService auditService;
+  private final MongoTemplate mongoTemplate;
 
   @Override
   public ImportBatchResponse createBatch(
@@ -114,10 +116,12 @@ public class ImportBatchServiceImpl implements ImportBatchService {
     boolean xlsx = ImportFiles.isXlsx(fileName);
     ImportSourceSystem source = resolveSource(request, xlsx);
     ReimportPolicy policy = resolveReimportPolicy(request);
+    String reason = resolveReason(request, policy);
 
     String checksum = ChecksumUtils.sha256Hex(content);
-    if (batchRepository.existsBySectionIdAndAssessmentIdAndFileChecksumAndStatus(
-        section.getId(), assessment.getId(), checksum, ImportBatchStatus.CONFIRMED)) {
+    if (policy == ReimportPolicy.REJECT_ON_CONFLICT
+        && batchRepository.existsBySectionIdAndAssessmentIdAndFileChecksumAndStatus(
+            section.getId(), assessment.getId(), checksum, ImportBatchStatus.CONFIRMED)) {
       throw new AppException(
           ErrorCode.CONFLICT,
           "Tệp này đã được nhập và xác nhận cho bài đánh giá này (cùng checksum)");
@@ -147,6 +151,7 @@ public class ImportBatchServiceImpl implements ImportBatchService {
             .sourceSystem(source)
             .columnMapping(mapping)
             .reimportPolicy(policy)
+            .reason(reason)
             .status(ImportBatchStatus.UPLOADED)
             .uploadedBy(actor.getId())
             .createdAt(Instant.now())
@@ -207,11 +212,29 @@ public class ImportBatchServiceImpl implements ImportBatchService {
     if (policy == null) {
       throw invalid("Thiếu chính sách nhập lại reimportPolicy");
     }
-    if (policy != ReimportPolicy.REJECT_ON_CONFLICT) {
+    if (policy != ReimportPolicy.REJECT_ON_CONFLICT && policy != ReimportPolicy.OVERWRITE) {
       throw new BusinessRuleViolationException(
           "Chính sách nhập lại [" + policy + "] chưa được hỗ trợ (chờ câu hỏi Q19)");
     }
     return policy;
+  }
+
+  private String resolveReason(ImportBatchCreateRequest request, ReimportPolicy policy) {
+    String raw = request != null ? request.getReason() : null;
+    String trimmed = raw != null ? raw.trim() : "";
+    if (policy == ReimportPolicy.OVERWRITE) {
+      if (trimmed.isEmpty()) {
+        throw invalid("Lý do sửa điểm (reason) là bắt buộc khi chọn chính sách ghi đè (OVERWRITE)");
+      }
+      if (trimmed.length() > MAX_REASON_LENGTH) {
+        throw invalid("Lý do sửa điểm (reason) tối đa " + MAX_REASON_LENGTH + " ký tự");
+      }
+      return trimmed;
+    }
+    if (trimmed.length() > MAX_REASON_LENGTH) {
+      throw invalid("Lý do (reason) tối đa " + MAX_REASON_LENGTH + " ký tự");
+    }
+    return trimmed.isEmpty() ? null : trimmed;
   }
 
   private ImportColumnMapping resolveMapping(
@@ -559,13 +582,16 @@ public class ImportBatchServiceImpl implements ImportBatchService {
                         score.getStudentId(), score.getItemId(), score.getCloId()))
             .collect(Collectors.toSet());
 
-    return rowValidator.validate(
-        table,
-        table.indexOf(mapping.getStudentColumn()),
-        mapping,
-        columns,
-        enrolledStudentIdByRef(batch.getSectionId()),
-        existingKeys);
+    ReimportPolicy policy =
+        batch.getReimportPolicy() != null
+            ? batch.getReimportPolicy()
+            : ReimportPolicy.REJECT_ON_CONFLICT;
+    Map<String, String> enrolledByRef = enrolledStudentIdByRef(batch.getSectionId());
+    int studentIndex = table.indexOf(mapping.getStudentColumn());
+    return policy == ReimportPolicy.OVERWRITE
+        ? rowValidator.validate(
+            table, studentIndex, mapping, columns, enrolledByRef, existingKeys, policy)
+        : rowValidator.validate(table, studentIndex, mapping, columns, enrolledByRef, existingKeys);
   }
 
   private double maxScoreOf(Assessment assessment, String itemId, String cloId) {
@@ -615,8 +641,19 @@ public class ImportBatchServiceImpl implements ImportBatchService {
     if (batch.getStatus() != ImportBatchStatus.VALIDATED) {
       throw new BusinessRuleViolationException(cannotConfirmMessage(batch.getStatus()));
     }
+    CourseSection section = requireSection(batch.getSectionId());
     Assessment assessment = loadAssessment(batch);
-    requireScoreEntryAllowed(requireSection(batch.getSectionId()), assessment);
+    requireScoreEntryAllowed(section, assessment);
+
+    ReimportPolicy policy =
+        batch.getReimportPolicy() != null
+            ? batch.getReimportPolicy()
+            : ReimportPolicy.REJECT_ON_CONFLICT;
+    String batchReason = batch.getReason() != null ? batch.getReason().trim() : "";
+    if (policy == ReimportPolicy.OVERWRITE && batchReason.isEmpty()) {
+      throw new BusinessRuleViolationException(
+          "REASON_REQUIRED", "Lý do sửa điểm (reason) là bắt buộc khi ghi đè điểm (OVERWRITE)");
+    }
 
     ScoreRowValidator.Result result = runValidation(batch, assessment);
     if (!result.errors().isEmpty()) {
@@ -634,32 +671,151 @@ public class ImportBatchServiceImpl implements ImportBatchService {
     batch.setStats(toStats(result));
     ImportBatch saved = batchRepository.save(batch);
 
-    scoreRepository.insert(
-        result.drafts().stream()
-            .map(draft -> toScore(draft, saved, assessment, actor, now))
-            .toList());
+    List<Score> toInsert = new ArrayList<>();
+    List<Score> toUpdate = new ArrayList<>();
+    List<Map<String, Object>> beforeChanges = new ArrayList<>();
+    List<Map<String, Object>> afterChanges = new ArrayList<>();
+    int changedCount = 0;
+
+    if (policy == ReimportPolicy.OVERWRITE) {
+      Map<String, Score> existingByKey = new HashMap<>();
+      for (Score existing :
+          scoreRepository.findBySectionIdAndAssessmentId(
+              batch.getSectionId(), batch.getAssessmentId())) {
+        existingByKey.put(
+            ScoreRowValidator.key(
+                existing.getStudentId(), existing.getItemId(), existing.getCloId()),
+            existing);
+      }
+      for (ScoreRowValidator.Draft draft : result.drafts()) {
+        String key = ScoreRowValidator.key(draft.studentId(), draft.itemId(), draft.cloId());
+        Score existing = existingByKey.get(key);
+        if (existing == null) {
+          toInsert.add(toScore(draft, saved, assessment, actor, now));
+        } else {
+          Double oldRaw = existing.getRawScore();
+          boolean modified = oldRaw == null || Double.compare(oldRaw, draft.rawScore()) != 0;
+          if (modified) {
+            changedCount++;
+          }
+          if (beforeChanges.size() < MAX_AUDIT_SAMPLE_CHANGES) {
+            beforeChanges.add(
+                scoreChangeEntry(existing.getId(), draft, oldRaw, existing.getUpdatedBy()));
+            afterChanges.add(
+                scoreChangeEntry(existing.getId(), draft, draft.rawScore(), actor.getId()));
+          }
+          existing.setRawScore(draft.rawScore());
+          existing.setMaxScore(draft.maxScore());
+          existing.setImportBatchId(saved.getId());
+          existing.setSourceRow(draft.sourceRow());
+          existing.setUpdatedBy(actor.getId());
+          existing.setUpdatedAt(now);
+          toUpdate.add(existing);
+        }
+      }
+    } else {
+      for (ScoreRowValidator.Draft draft : result.drafts()) {
+        toInsert.add(toScore(draft, saved, assessment, actor, now));
+      }
+    }
+
+    if (!toInsert.isEmpty()) {
+      scoreRepository.insert(toInsert);
+    }
+    if (!toUpdate.isEmpty()) {
+      scoreRepository.saveAll(toUpdate);
+    }
 
     if (assessmentBefore == AssessmentStatus.LOCKED) {
       assessment.setStatus(AssessmentStatus.SCORE_ENTERED);
       assessmentRepository.save(assessment);
     }
 
+    String auditReason = batchReason.isEmpty() ? null : batchReason;
     auditService.record(
         AuditAction.IMPORT_CONFIRM,
         AuditEntity.builder().collection(BATCH_COLLECTION).id(saved.getId()).build(),
         Map.of("status", ImportBatchStatus.VALIDATED.name()),
-        confirmedState(saved, assessment),
-        null,
+        confirmedState(saved, assessment, toInsert.size(), toUpdate.size()),
+        auditReason,
         actor.getId(),
         null);
+
+    if (policy == ReimportPolicy.OVERWRITE && !toUpdate.isEmpty()) {
+      Map<String, Object> beforeAudit = new LinkedHashMap<>();
+      beforeAudit.put("batchId", saved.getId());
+      beforeAudit.put("overwrittenCount", toUpdate.size());
+      beforeAudit.put("changedCount", changedCount);
+      beforeAudit.put("changes", beforeChanges);
+
+      Map<String, Object> afterAudit = new LinkedHashMap<>();
+      afterAudit.put("batchId", saved.getId());
+      afterAudit.put("insertedCount", toInsert.size());
+      afterAudit.put("overwrittenCount", toUpdate.size());
+      afterAudit.put("changedCount", changedCount);
+      afterAudit.put("changes", afterChanges);
+
+      auditService.record(
+          AuditAction.SCORE_UPDATE,
+          AuditEntity.builder().collection(SCORES_COLLECTION).id(saved.getId()).build(),
+          beforeAudit,
+          afterAudit,
+          auditReason,
+          actor.getId(),
+          null);
+    }
+
+    if (!toInsert.isEmpty() || !toUpdate.isEmpty()) {
+      markAffectedCalculationRunsStale(section, policy, saved.getId(), auditReason);
+    }
+
     log.info(
-        "Xác nhận lô nhập điểm id=[{}]: {} điểm, bài {} -> {} bởi user=[{}]",
+        "Xác nhận lô nhập điểm id=[{}] policy=[{}]: thêm {}, ghi đè {} (thay đổi {}), bài {} -> {} bởi user=[{}]",
         saved.getId(),
-        result.drafts().size(),
+        policy,
+        toInsert.size(),
+        toUpdate.size(),
+        changedCount,
         assessmentBefore,
         assessment.getStatus(),
         actor.getUsername());
     return batchMapper.toResponse(saved);
+  }
+
+  private Map<String, Object> scoreChangeEntry(
+      String scoreId, ScoreRowValidator.Draft draft, Double rawScore, String updatedBy) {
+    Map<String, Object> entry = new LinkedHashMap<>();
+    entry.put("scoreId", scoreId);
+    entry.put("studentId", draft.studentId());
+    entry.put("itemId", draft.itemId());
+    entry.put("cloId", draft.cloId());
+    entry.put("rawScore", rawScore);
+    entry.put("updatedBy", updatedBy);
+    return entry;
+  }
+
+  private void markAffectedCalculationRunsStale(
+      CourseSection section, ReimportPolicy policy, String batchId, String reason) {
+    if (section.getId() == null || !ObjectId.isValid(section.getId())) {
+      return;
+    }
+    String staleReason =
+        policy == ReimportPolicy.OVERWRITE && reason != null
+            ? "Điểm lớp ["
+                + section.getCode()
+                + "] đã được ghi đè qua import (lô "
+                + batchId
+                + "): "
+                + reason
+            : "Lớp [" + section.getCode() + "] có dữ liệu điểm mới được nhập (lô " + batchId + ")";
+    Query staleQuery =
+        new Query(
+            Criteria.where("status")
+                .is(CalculationStatus.SUCCESS)
+                .and("scopeRef.sectionIds")
+                .is(new ObjectId(section.getId())));
+    Update staleUpdate = new Update().set("isStale", true).set("staleReason", staleReason);
+    mongoTemplate.updateMulti(staleQuery, staleUpdate, CalculationRun.class);
   }
 
   private Score toScore(
@@ -683,10 +839,13 @@ public class ImportBatchServiceImpl implements ImportBatchService {
         .build();
   }
 
-  private Map<String, Object> confirmedState(ImportBatch batch, Assessment assessment) {
+  private Map<String, Object> confirmedState(
+      ImportBatch batch, Assessment assessment, int insertedCount, int overwrittenCount) {
     Map<String, Object> state = new LinkedHashMap<>();
     state.put("status", batch.getStatus().name());
     state.put("scoreCount", batch.getStats().getScoreCount());
+    state.put("insertedCount", insertedCount);
+    state.put("overwrittenCount", overwrittenCount);
     state.put("assessmentId", assessment.getId());
     state.put("assessmentStatus", assessment.getStatus().name());
     return state;
@@ -751,51 +910,13 @@ public class ImportBatchServiceImpl implements ImportBatchService {
   }
 
   private void requireScoreEntryAllowed(CourseSection section, Assessment assessment) {
-    if (section.getStatus() == SectionStatus.LOCKED) {
-      throw new BusinessRuleViolationException(
-          "Lớp [" + section.getCode() + "] đang LOCKED, không nhập điểm");
-    }
-    if (section.getSyllabusId() != null) {
-      Syllabus syllabus = syllabusRepository.findById(section.getSyllabusId()).orElse(null);
-      if (syllabus != null && syllabus.getStatus() == SyllabusStatus.ARCHIVED) {
-        throw new BusinessRuleViolationException(
-            "SYLLABUS_LOCKED",
-            "Đề cương của lớp [" + section.getCode() + "] đã bị khóa, không cho phép import điểm");
-      }
-    }
-    if (section.getCourseId() != null) {
-      List<ProgramCourse> links = programCourseRepository.findByCourseId(section.getCourseId());
-      if (!links.isEmpty()) {
-        Set<String> pvIds =
-            links.stream().map(ProgramCourse::getProgramVersionId).collect(Collectors.toSet());
-        List<ProgramVersion> versions = programVersionRepository.findAllById(pvIds);
-        if (!versions.isEmpty()
-            && versions.stream().allMatch(pv -> pv.getStatus() == ProgramVersionStatus.ARCHIVED)) {
-          throw new BusinessRuleViolationException(
-              "PROGRAM_VERSION_LOCKED",
-              "Chương trình đào tạo của học phần ["
-                  + section.getCode()
-                  + "] đã bị khóa, không cho phép import điểm");
-        }
-      }
-    }
-    Term term =
-        termRepository
-            .findById(section.getTermId())
-            .orElseThrow(
-                () ->
-                    new BusinessRuleViolationException(
-                        "Học kỳ của lớp không tồn tại: " + section.getTermId()));
-    if (term.getStatus() != TermStatus.OPEN) {
-      throw new BusinessRuleViolationException(
-          "Học kỳ [" + term.getCode() + "] đang " + term.getStatus() + ", không nhập điểm");
-    }
-    if (assessment.getStatus() != AssessmentStatus.LOCKED
-        && assessment.getStatus() != AssessmentStatus.SCORE_ENTERED) {
-      throw new BusinessRuleViolationException(
-          "Chỉ nhập điểm khi bài đánh giá LOCKED hoặc SCORE_ENTERED, hiện là "
-              + assessment.getStatus());
-    }
+    ScoreModificationGuard.verifyScoreEntryAllowed(
+        section,
+        assessment,
+        syllabusRepository,
+        programCourseRepository,
+        programVersionRepository,
+        termRepository);
   }
 
   private Assessment loadAssessment(ImportBatch batch) {

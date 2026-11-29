@@ -67,6 +67,7 @@ public class ImportBatchController {
           String assessmentId,
       @RequestPart("file") MultipartFile file,
       @RequestParam(name = "reimportPolicy", required = false) ReimportPolicy reimportPolicy,
+      @RequestParam(name = "reason", required = false) String reason,
       @RequestParam(name = "sourceSystem", required = false) ImportSourceSystem sourceSystem,
       @RequestParam(name = "columnMapping", required = false) String columnMapping,
       @AuthenticationPrincipal UserPrincipal principal)
@@ -81,6 +82,7 @@ public class ImportBatchController {
         ImportBatchCreateRequest.builder()
             .sourceSystem(sourceSystem)
             .reimportPolicy(reimportPolicy)
+            .reason(reason)
             .columnMapping(parseMapping(columnMapping))
             .build();
     ImportBatchResponse created =

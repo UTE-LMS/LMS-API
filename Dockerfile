@@ -8,16 +8,17 @@ FROM eclipse-temurin:25-jdk-alpine AS build
 WORKDIR /workspace
 
 # Tách lớp phụ thuộc khỏi lớp mã nguồn: đổi mã Java không buộc tải lại phụ thuộc Maven.
+# Không dùng --mount=type=cache cho /root/.m2: cache mount không được lưu vào cache GHA, nên khi lớp này trúng cache
+# thì bước package gặp thư mục rỗng, phải tải lại Maven và phụ thuộc (CI từng đỏ vì Maven Central trả HTTP 429).
 COPY mvnw ./
 COPY .mvn .mvn
 COPY pom.xml ./
-RUN --mount=type=cache,target=/root/.m2 sh ./mvnw -B -ntp -q dependency:go-offline
+RUN sh ./mvnw -B -ntp -q dependency:go-offline
 
 COPY src src
 # application.properties thật bị .gitignore/.dockerignore; image dựng từ file mẫu (chỉ có ${ENV:mặc định}, không secret).
 # Test chạy ở chặng riêng của CI (cần MongoDB replica set), nên ở đây bỏ qua test.
-RUN --mount=type=cache,target=/root/.m2 \
-    cp src/main/resources/application.properties.example src/main/resources/application.properties \
+RUN cp src/main/resources/application.properties.example src/main/resources/application.properties \
     && sh ./mvnw -B -ntp -DskipTests package \
     && cp target/LMS-API-*.jar /workspace/app.jar
 

@@ -2,9 +2,8 @@ package com.hcmute.lms.lmsapi.service.impl;
 
 import com.hcmute.lms.lmsapi.document.AggregateResult;
 import com.hcmute.lms.lmsapi.document.CalculationRun;
+import com.hcmute.lms.lmsapi.document.CourseSection;
 import com.hcmute.lms.lmsapi.document.Report;
-import com.hcmute.lms.lmsapi.document.Student;
-import com.hcmute.lms.lmsapi.document.StudentResult;
 import com.hcmute.lms.lmsapi.dto.PageResponse;
 import com.hcmute.lms.lmsapi.dto.ReportCreateRequest;
 import com.hcmute.lms.lmsapi.dto.ReportResponse;
@@ -14,18 +13,17 @@ import com.hcmute.lms.lmsapi.enums.CalculationScope;
 import com.hcmute.lms.lmsapi.enums.CalculationStatus;
 import com.hcmute.lms.lmsapi.enums.ReportType;
 import com.hcmute.lms.lmsapi.enums.ResultLevel;
-import com.hcmute.lms.lmsapi.enums.ResultStatus;
+import com.hcmute.lms.lmsapi.enums.Role;
 import com.hcmute.lms.lmsapi.exception.BusinessRuleViolationException;
 import com.hcmute.lms.lmsapi.exception.ResourceNotFoundException;
 import com.hcmute.lms.lmsapi.exporter.ReportExcelExporter;
 import com.hcmute.lms.lmsapi.repository.AggregateResultRepository;
 import com.hcmute.lms.lmsapi.repository.CalculationRunRepository;
 import com.hcmute.lms.lmsapi.repository.CloRepository;
+import com.hcmute.lms.lmsapi.repository.CourseSectionRepository;
 import com.hcmute.lms.lmsapi.repository.PiRepository;
 import com.hcmute.lms.lmsapi.repository.PloRepository;
 import com.hcmute.lms.lmsapi.repository.ReportRepository;
-import com.hcmute.lms.lmsapi.repository.StudentRepository;
-import com.hcmute.lms.lmsapi.repository.StudentResultRepository;
 import com.hcmute.lms.lmsapi.service.ReportService;
 import com.hcmute.lms.lmsapi.service.ScopeAuthorizationService;
 import com.hcmute.lms.lmsapi.util.PageableValidationUtils;
@@ -37,7 +35,6 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
@@ -52,11 +49,10 @@ public class ReportServiceImpl implements ReportService {
   private final ReportRepository reportRepository;
   private final CalculationRunRepository calculationRunRepository;
   private final AggregateResultRepository aggregateResultRepository;
-  private final StudentResultRepository studentResultRepository;
   private final CloRepository cloRepository;
   private final PiRepository piRepository;
   private final PloRepository ploRepository;
-  private final StudentRepository studentRepository;
+  private final CourseSectionRepository courseSectionRepository;
   private final ScopeAuthorizationService scopeAuthorizationService;
   private final ReportExcelExporter reportExcelExporter;
 
@@ -105,6 +101,38 @@ public class ReportServiceImpl implements ReportService {
   public PageResponse<ReportResponse> listReports(
       ReportType type, String programVersionId, String runId, int page, int size) {
     PageableValidationUtils.validate(page, size);
+
+    Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+    UserPrincipal principal =
+        auth != null && auth.getPrincipal() instanceof UserPrincipal p ? p : null;
+
+    boolean isGlobal =
+        principal == null
+            || principal.getRoles() == null
+            || principal.getRoles().contains(Role.ADMIN)
+            || principal.getRoles().contains(Role.QA);
+
+    if (!isGlobal) {
+      boolean isPm = principal.getRoles().contains(Role.PROGRAM_MANAGER);
+      boolean isLecturer = principal.getRoles().contains(Role.LECTURER);
+      if (isLecturer && !isPm) {
+        if (type == ReportType.COURSE_PI || type == ReportType.PROGRAM_PLO) {
+          throw new AccessDeniedException("Giảng viên không có quyền xem loại báo cáo này");
+        }
+        if (programVersionId != null && !programVersionId.isBlank()) {
+          throw new AccessDeniedException(
+              "Giảng viên không có quyền lọc báo cáo theo phiên bản CTĐT");
+        }
+      } else if (isPm) {
+        if (programVersionId != null
+            && !programVersionId.isBlank()
+            && !scopeAuthorizationService.canAccessProgramVersion(
+                principal, programVersionId, AccessType.READ)) {
+          throw new AccessDeniedException("Không có quyền truy cập phiên bản CTĐT này");
+        }
+      }
+    }
+
     List<Report> reports;
     if (runId != null && !runId.isBlank()) {
       reports = reportRepository.findByRunIdOrderByCreatedAtDesc(runId);
@@ -115,6 +143,32 @@ public class ReportServiceImpl implements ReportService {
     } else {
       reports = reportRepository.findAllByOrderByCreatedAtDesc();
     }
+
+    if (!isGlobal) {
+      boolean isPm = principal.getRoles().contains(Role.PROGRAM_MANAGER);
+      boolean isLecturer = principal.getRoles().contains(Role.LECTURER);
+      if (isLecturer && !isPm) {
+        List<String> mySectionIds =
+            courseSectionRepository.findByLecturerIdsContaining(principal.getId()).stream()
+                .map(CourseSection::getId)
+                .toList();
+        reports =
+            reports.stream()
+                .filter(
+                    r ->
+                        r.getType() == ReportType.SECTION_CLO
+                            && r.getParams() != null
+                            && r.getParams().get("sectionId") instanceof String secId
+                            && mySectionIds.contains(secId))
+                .toList();
+      } else if (isPm) {
+        reports =
+            reports.stream()
+                .filter(r -> scopeAuthorizationService.canAccessReport(principal, r))
+                .toList();
+      }
+    }
+
     List<Report> filtered =
         reports.stream()
             .filter(r -> type == null || r.getType() == type)
@@ -225,11 +279,6 @@ public class ReportServiceImpl implements ReportService {
     summary.put("startedAt", run.getStartedAt());
     summary.put("finishedAt", run.getFinishedAt());
 
-    if (request.getType() == ReportType.DATA_COMPLETENESS) {
-      buildCompletenessSummary(request, run, summary);
-      return summary;
-    }
-
     List<AggregateResult> aggregates = loadAggregatesForReport(request, run);
     Map<String, SubjectMeta> subjectMeta = loadSubjectMeta(aggregates);
 
@@ -290,51 +339,6 @@ public class ReportServiceImpl implements ReportService {
     return summary;
   }
 
-  private void buildCompletenessSummary(
-      ReportCreateRequest request, CalculationRun run, Map<String, Object> summary) {
-    List<StudentResult> studentResults =
-        request.getSectionId() != null && !request.getSectionId().isBlank()
-            ? studentResultRepository.findByRunIdAndLevelAndSectionId(
-                run.getId(), ResultLevel.CLO, request.getSectionId())
-            : studentResultRepository.findByRunId(run.getId());
-
-    Map<String, String> studentRefs =
-        studentRepository
-            .findAllById(
-                studentResults.stream().map(StudentResult::getStudentId).distinct().toList())
-            .stream()
-            .collect(Collectors.toMap(Student::getId, Student::getStudentCode, (a, b) -> a));
-
-    List<Map<String, Object>> missingList = new ArrayList<>();
-    long total = studentResults.size();
-    long computedCount = 0;
-
-    for (StudentResult sr : studentResults) {
-      if (sr.getStatus() == ResultStatus.COMPUTED) {
-        computedCount++;
-      } else {
-        Map<String, Object> item = new LinkedHashMap<>();
-        item.put("studentResultId", sr.getId());
-        item.put("studentId", sr.getStudentId());
-        item.put("studentCode", studentRefs.get(sr.getStudentId()));
-        item.put("level", sr.getLevel().name());
-        item.put("subjectId", sr.getSubjectId());
-        item.put("sectionId", sr.getSectionId());
-        item.put("status", sr.getStatus().name());
-        item.put("reason", "Thiếu điểm ở một hoặc nhiều bài đánh giá/CLO");
-        missingList.add(item);
-      }
-    }
-
-    double completeness = total > 0 ? (double) computedCount / total : 0.0;
-    summary.put("totalRecords", total);
-    summary.put("computedRecords", computedCount);
-    summary.put("insufficientRecords", missingList.size());
-    summary.put("dataCompleteness", completeness);
-    summary.put("missingEntries", missingList);
-    summary.put("hasIncompleteData", !missingList.isEmpty());
-  }
-
   private List<AggregateResult> loadAggregatesForReport(
       ReportCreateRequest request, CalculationRun run) {
     return switch (request.getType()) {
@@ -348,7 +352,6 @@ public class ReportServiceImpl implements ReportService {
       case COURSE_PI -> aggregateResultRepository.findByRunIdAndLevel(run.getId(), ResultLevel.PI);
       case PROGRAM_PLO ->
           aggregateResultRepository.findByRunIdAndLevel(run.getId(), ResultLevel.PLO);
-      case DATA_COMPLETENESS -> List.of();
     };
   }
 
@@ -414,15 +417,53 @@ public class ReportServiceImpl implements ReportService {
     if (auth == null || !(auth.getPrincipal() instanceof UserPrincipal principal)) {
       return;
     }
-    if (request.getSectionId() != null && !request.getSectionId().isBlank()) {
-      if (!scopeAuthorizationService.canAccessSection(
-          principal, request.getSectionId(), AccessType.READ)) {
-        throw new AccessDeniedException("Không có quyền xem/sinh báo cáo lớp học phần này");
+    boolean isGlobal =
+        principal.getRoles() == null
+            || principal.getRoles().contains(Role.ADMIN)
+            || principal.getRoles().contains(Role.QA);
+    if (isGlobal) {
+      return;
+    }
+
+    if (!scopeAuthorizationService.canAccessCalculationRun(principal, run)) {
+      throw new AccessDeniedException("Không có quyền sinh báo cáo từ lượt tính toán này");
+    }
+
+    boolean isPm = principal.getRoles().contains(Role.PROGRAM_MANAGER);
+    boolean isLecturer = principal.getRoles().contains(Role.LECTURER);
+
+    if (isLecturer && !isPm) {
+      if (request.getType() == ReportType.COURSE_PI
+          || request.getType() == ReportType.PROGRAM_PLO) {
+        throw new AccessDeniedException(
+            "Giảng viên không có quyền sinh báo cáo cấp CTĐT/học phần (PI/PLO)");
       }
-    } else if (run.getProgramVersionId() != null
-        && !scopeAuthorizationService.canAccessProgramVersion(
-            principal, run.getProgramVersionId(), AccessType.READ)) {
-      throw new AccessDeniedException("Không có quyền truy cập phiên bản CTĐT này");
+      if (request.getSectionId() != null && !request.getSectionId().isBlank()) {
+        if (!scopeAuthorizationService.canAccessSection(
+            principal, request.getSectionId(), AccessType.READ)) {
+          throw new AccessDeniedException("Không có quyền sinh báo cáo cho lớp học phần này");
+        }
+      } else {
+        throw new AccessDeniedException("Giảng viên phải chỉ định lớp học phần để sinh báo cáo");
+      }
+      return;
+    }
+
+    if (isPm) {
+      if (request.getType() == ReportType.SECTION_CLO) {
+        if (request.getSectionId() == null
+            || !scopeAuthorizationService.canAccessSection(
+                principal, request.getSectionId(), AccessType.READ)) {
+          throw new AccessDeniedException("Không có quyền sinh báo cáo cho lớp học phần này");
+        }
+      } else if (request.getType() == ReportType.COURSE_PI
+          || request.getType() == ReportType.PROGRAM_PLO) {
+        if (run.getProgramVersionId() == null
+            || !scopeAuthorizationService.canAccessProgramVersion(
+                principal, run.getProgramVersionId(), AccessType.READ)) {
+          throw new AccessDeniedException("Không có quyền sinh báo cáo cho phiên bản CTĐT này");
+        }
+      }
     }
   }
 
@@ -431,15 +472,8 @@ public class ReportServiceImpl implements ReportService {
     if (auth == null || !(auth.getPrincipal() instanceof UserPrincipal principal)) {
       return;
     }
-    Object secId = report.getParams() != null ? report.getParams().get("sectionId") : null;
-    if (secId instanceof String sectionId && !sectionId.isBlank()) {
-      if (!scopeAuthorizationService.canAccessSection(principal, sectionId, AccessType.READ)) {
-        throw new AccessDeniedException("Không có quyền xem báo cáo lớp học phần này");
-      }
-    } else if (report.getProgramVersionId() != null
-        && !scopeAuthorizationService.canAccessProgramVersion(
-            principal, report.getProgramVersionId(), AccessType.READ)) {
-      throw new AccessDeniedException("Không có quyền xem báo cáo này");
+    if (!scopeAuthorizationService.canAccessReport(principal, report)) {
+      throw new AccessDeniedException("Không có quyền truy cập báo cáo này");
     }
   }
 
@@ -448,7 +482,6 @@ public class ReportServiceImpl implements ReportService {
       case SECTION_CLO -> "Báo cáo CLO theo lớp học phần";
       case COURSE_PI -> "Báo cáo PI theo học phần/khóa";
       case PROGRAM_PLO -> "Báo cáo PLO theo CTĐT";
-      case DATA_COMPLETENESS -> "Báo cáo độ đầy đủ dữ liệu";
     };
   }
 

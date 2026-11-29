@@ -18,5 +18,7 @@ public class ImportBatchCreateRequest {
 
   private ReimportPolicy reimportPolicy;
 
+  private String reason;
+
   private ImportColumnMappingDto columnMapping;
 }

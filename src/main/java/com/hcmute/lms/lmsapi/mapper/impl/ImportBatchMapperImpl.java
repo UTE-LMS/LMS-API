@@ -29,6 +29,7 @@ public class ImportBatchMapperImpl implements ImportBatchMapper {
         .sourceSystem(batch.getSourceSystem())
         .columnMapping(toDto(batch.getColumnMapping()))
         .reimportPolicy(batch.getReimportPolicy())
+        .reason(batch.getReason())
         .status(batch.getStatus())
         .stats(toStats(batch.getStats()))
         .uploadedBy(batch.getUploadedBy())

@@ -142,16 +142,16 @@ GVHD xác nhận**; mục nào đổi thì sửa mã kèm test tương ứng. Ba
 | Phương thức | Đường dẫn | Quyền | Ghi chú |
 |---|---|---|---|
 | GET | `/assessments/{id}/scores/template-csv` | đọc bài đánh giá | Xuất tệp CSV mẫu có UTF-8 BOM, header `MaSV,HoTen,<item.code> - <clo.code> (Max: <maxScore>)`, danh sách sinh viên `ENROLLED` với ô điểm để trống. 422 nếu bài chưa `LOCKED`/`SCORE_ENTERED` hoặc là bài khung `SYLLABUS_TEMPLATE` |
-| POST | `/sections/{sectionId}/assessments/{assessmentId}/import-batches` | LECTURER của lớp | `multipart/form-data`: `file` (CSV), `emptyCellAs` (`BLANK`\|`MISSING`, bắt buộc), `reimportPolicy` (bắt buộc, chỉ `REJECT_ON_CONFLICT`), `sourceSystem` (`CSV`\|`MOODLE_EXPORT`, tùy chọn), `columnMapping` (chuỗi JSON, tùy chọn; nếu bỏ trống hệ thống **tự động nhận diện** cột điểm từ header tệp mẫu). 201 `ImportBatchResponse` (`UPLOADED`) |
+| POST | `/sections/{sectionId}/assessments/{assessmentId}/import-batches` | LECTURER của lớp | `multipart/form-data`: `file` (CSV/XLSX), `reimportPolicy` (bắt buộc: `REJECT_ON_CONFLICT` hoặc `OVERWRITE`), `reason` (bắt buộc tối đa 500 ký tự khi chọn `OVERWRITE`), `sourceSystem` (`CSV`\|`EXCEL`\|`MOODLE_EXPORT`, tùy chọn), `columnMapping` (chuỗi JSON, tùy chọn; nếu bỏ trống hệ thống **tự động nhận diện** cột điểm từ header tệp mẫu). Kiểm tra trạng thái khóa (`SECTION` không `LOCKED`, `ASSESSMENT` `LOCKED`/`SCORE_ENTERED`, `SYLLABUS`/`PROGRAM_VERSION` chưa `ARCHIVED`, `TERM.status == OPEN`; không chặn theo `Term.startDate`/`endDate` để cho phép nhập trễ sau khi kết thúc lịch học cho tới khi khóa kỳ `SCORE_LOCKED`/`CLOSED`). 201 `ImportBatchResponse` (`UPLOADED`) |
 | GET | `/sections/{sectionId}/assessments/{assessmentId}/import-batches` | đọc lớp | `ImportBatchResponse[]`, mới nhất trước |
 | GET | `/import-batches/{id}` | đọc lớp của lô | `ImportBatchResponse` |
 | GET | `/import-batches/{id}/errors?page=0&size=20` | đọc lớp của lô | `PageResponse<ImportRowErrorResponse>` sắp theo `rowNumber` (size 1..100) |
 | POST | `/import-batches/{id}/validate` | LECTURER của lớp | 200 `ImportBatchResponse` (`VALIDATED` hoặc `HAS_ERRORS` + `stats`) |
-| POST | `/import-batches/{id}/confirm` | LECTURER của lớp | 200 `ImportBatchResponse` (`CONFIRMED`); 422 nếu không phải `VALIDATED` hoặc dữ liệu đã đổi; 409 nếu xung đột đồng thời |
+| POST | `/import-batches/{id}/confirm` | LECTURER của lớp | 200 `ImportBatchResponse` (`CONFIRMED`); với `OVERWRITE` cập nhật điểm tại chỗ, ghi `audit_logs` (`IMPORT_CONFIRM` + `SCORE_UPDATE` kèm `reason`), đánh dấu các `calculation_runs` (`SUCCESS`) chứa lớp thành `isStale = true`; 422 nếu không phải `VALIDATED`, lớp/học kỳ đã khóa hoặc dữ liệu đã đổi; 409 nếu xung đột đồng thời |
 | POST | `/import-batches/{id}/rollback` | LECTURER của lớp | 200 `ImportBatchResponse` (`ROLLED_BACK`); 422 nếu đã `CONFIRMED`/đã hủy |
 
-`ImportBatchResponse`: `id, sectionId, assessmentId, fileName, fileChecksum, fileRef, sourceSystem, columnMapping{studentColumn, items[{column, item(=_id)}]},
-emptyCellAs, reimportPolicy, status, stats{totalRows, validRows, errorRows, scoreCount}|null, uploadedBy, confirmedBy, confirmedAt, createdAt`.
+`ImportBatchResponse`: `id, sectionId, assessmentId, fileName, fileChecksum, fileRef, sourceSystem, columnMapping{studentColumn, items[{column, itemId, cloId}]},
+reimportPolicy, reason, status, stats{totalRows, validRows, errorRows, scoreCount}|null, uploadedBy, confirmedBy, confirmedAt, createdAt`.
 `ImportRowErrorResponse`: `rowNumber, column|null, errorType, rawValue|null, message`. Mã lỗi: 400 (thiếu tham số, tệp/ánh xạ sai), 401, 403, 404
 (bài không thuộc lớp), 409 (tệp đã CONFIRMED, xung đột đồng thời), 422 (điều kiện nhập, trạng thái lô, `reimportPolicy`/EXCEL chưa hỗ trợ).
 Giới hạn kích thước tệp là mặc định của Spring (`spring.servlet.multipart.max-file-size` = 1 MB); chưa chỉnh.
@@ -179,13 +179,12 @@ Viết tắt lớp test (`src/test/java/com/hcmute/lms/lmsapi/…`): `UIT` = `co
 | US-24/AC-2 (rollback trên replica set) | Có | `RIT#us24_ac2_failureWhileWritingScoresRollsEverythingBack`, `#us24_ac2_failureAtTheLastStepRollsEverythingBack`, `#us24_ac2_batchCanBeConfirmedAfterARolledBackAttempt`; `CIT#us24_concurrentConfirmOnlyOneWins` |
 | US-24/AC-3 | Có | `CIT#us24_ac3_onlyValidatedBatchCanBeConfirmed` |
 | US-24/AC-4 (hủy lô) | **Một phần**: hủy lô chưa xác nhận có; gỡ điểm của lô đã xác nhận **chưa làm** (TD-36) | `CIT#us24_ac4_rollbackOnlyUnconfirmedBatches` |
-| US-25/AC-1, AC-2 | **Chưa làm** (mở rộng) | — |
+| US-25 (sửa điểm chỉ qua re-import `OVERWRITE` có lý do & khóa trạng thái) | **Đã có mã & test** (`ImportBatchController`, `ImportBatchServiceImpl`, `ScoreRowValidator`, `ScoreModificationGuard`) — không mở sửa trực tiếp trên UI | `ImportBatchOverwriteIntegrationTest` (10 ca: `OPEN`/`CLOSED`, sau `endDate` khi kỳ vẫn `OPEN`, `OVERWRITE` bắt buộc `reason`, ghi đè + thêm sinh viên, `audit_logs` `IMPORT_CONFIRM` + `SCORE_UPDATE`, `isStale = true`, `SectionStatus.LOCKED`, `TermStatus.SCORE_LOCKED`/`CLOSED`, `Assessment`/`Syllabus`/`ProgramVersion` khóa, `403`, vượt `maxScore`); `ScoreRowValidatorTest#overwriteAllowsExistingDbKeysButStillRejectsInFileDuplicates` |
 | Chung (403 ngoài lớp; truy vết `importBatchId` + `sourceRow`) | Có | `UIT#authorizationOnUpload`; `VIT#authorizationOnBatchEndpoints`; `CIT#authorizationOnConfirmAndRollback`; `SCA`; `CIT#us24_ac1_confirmWritesEverythingTogether` |
 
 ### 11.4 Chưa làm và câu hỏi còn mở
 
-- **US-25** (sửa điểm đơn lẻ, `SCORE_UPDATE`, khóa lạc quan `revision`): chưa làm.
-- `OVERWRITE`, `UPDATE_BLANK_ONLY`: chờ Q19 (bị từ chối 422). Chưa có mặc định `reimportPolicy`.
+- `UPDATE_BLANK_ONLY`: chờ Q19 (bị từ chối 422). Chưa có mặc định `reimportPolicy` (`REJECT_ON_CONFLICT` và `OVERWRITE` đã hỗ trợ).
 - Vắng/chưa chấm/miễn (`ABSENT`, `NOT_GRADED`, `EXEMPT`) và việc "vắng có vào mẫu số không": chờ Q13.
 - Excel: chờ ADR (TD-32). Gỡ điểm lô đã xác nhận: TD-36. Đồng bộ Moodle, `TOTAL_ONLY`: không làm.
 - Q16 (nguồn nhập): hiện nhận CSV từ bất kỳ nguồn nào; `MOODLE_EXPORT` chỉ là nhãn, không có phân tích cấu trúc riêng của tệp Moodle.

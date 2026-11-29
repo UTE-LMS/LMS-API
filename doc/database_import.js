@@ -318,7 +318,7 @@ const COLLECTIONS = {
   import_batches: {
     validator: schema(['sectionId', 'assessmentId', 'status'], {
       sectionId: OID, assessmentId: OID,
-      fileName: STR_N, fileChecksum: STR_N, fileRef: STR_N,
+      fileName: STR_N, fileChecksum: STR_N, fileRef: STR_N, reason: STR_N,
       status: en('UPLOADED', 'VALIDATED', 'HAS_ERRORS', 'CONFIRMED', 'ROLLED_BACK'),
       stats: OBJ_N, uploadedBy: OID_N, confirmedBy: OID_N, confirmedAt: DATE_N
     }),
@@ -429,7 +429,7 @@ const COLLECTIONS = {
   // ----- Báo cáo, cải tiến, hỗ trợ -----
   reports: {
     validator: schema(['type', 'runId'], {
-      type: en('SECTION_CLO', 'COURSE_PI', 'PROGRAM_PLO', 'DATA_COMPLETENESS'),
+      type: en('SECTION_CLO', 'COURSE_PI', 'PROGRAM_PLO'),
       title: STR_N, params: OBJ_N, runId: OID, programVersionId: OID_N,
       summary: OBJ_N, limitations: STR_N,
       exports: arr({

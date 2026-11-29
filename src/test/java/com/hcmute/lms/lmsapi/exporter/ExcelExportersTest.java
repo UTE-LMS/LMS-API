@@ -123,43 +123,8 @@ class ExcelExportersTest {
   }
 
   @Test
-  @DisplayName("ReportExcelExporter xuất DATA_COMPLETENESS và danh sách rỗng an toàn")
-  void reportExcelExporter_dataCompletenessAndEmpty() throws Exception {
-    Map<String, Object> missingEntry = new LinkedHashMap<>();
-    missingEntry.put("studentCode", "22110002");
-    missingEntry.put("level", "CLO");
-    missingEntry.put("subjectId", "clo1");
-    missingEntry.put("sectionId", "sec1");
-    missingEntry.put("status", "INSUFFICIENT_DATA");
-    missingEntry.put("reason", "Thiếu điểm ở một hoặc nhiều bài đánh giá/CLO");
-
-    Map<String, Object> summary = new LinkedHashMap<>();
-    summary.put("isOfficial", false);
-    summary.put("isStale", true);
-    summary.put("totalRecords", 2L);
-    summary.put("computedRecords", 1L);
-    summary.put("insufficientRecords", 1);
-    summary.put("dataCompleteness", 0.5);
-    summary.put("missingEntries", List.of(missingEntry));
-
-    Report report =
-        Report.builder()
-            .id("rep2")
-            .type(ReportType.DATA_COMPLETENESS)
-            .title("Báo cáo độ đầy đủ")
-            .runId("run1")
-            .summary(summary)
-            .build();
-
-    byte[] bytes = reportExcelExporter.exportToXlsx(report);
-    try (Workbook wb = new XSSFWorkbook(new ByteArrayInputStream(bytes))) {
-      Sheet sheet = wb.getSheet("BaoCao");
-      assertThat(sheet).isNotNull();
-      Row missingRow = findRowByFirstCells(sheet, "22110002", "CLO");
-      assertThat(missingRow).isNotNull();
-      assertThat(missingRow.getCell(4).getStringCellValue()).isEqualTo("INSUFFICIENT_DATA");
-    }
-
+  @DisplayName("ReportExcelExporter xuất báo cáo tổng hợp rỗng an toàn")
+  void reportExcelExporter_emptySummary() throws Exception {
     Report emptyReport =
         Report.builder()
             .id("rep3")

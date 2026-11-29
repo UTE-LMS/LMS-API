@@ -169,6 +169,6 @@ users, audit_logs: dùng chung cho toàn hệ thống
 ## Nhóm H — Báo cáo, cải tiến, hỗ trợ
 
 ### 3.23 `reports`, 3.24 `improvement_actions`, 3.25 `audit_logs`
-- `reports`: `type` (`SECTION_CLO | COURSE_PI | PROGRAM_PLO | DATA_COMPLETENESS`), `title`, `params`, `runId`, `programVersionId`, `summary`, `limitations`, `exports[]`, `generatedBy`, `createdAt` (đã bỏ `ruleId`).
+- `reports`: `type` (`SECTION_CLO | COURSE_PI | PROGRAM_PLO`), `title`, `params`, `runId`, `programVersionId`, `summary`, `limitations`, `exports[]`, `generatedBy`, `createdAt` (đã bỏ `ruleId`).
 - `improvement_actions`: `programVersionId`, `courseId`, `issue`, `actionPlan`, `expectedTarget`, `ownerId`, `targetTermId`, `dueDate`, `priority`, `status`, `evaluation`, `history[]`.
 - `audit_logs`: `at`, `userId`, `action` (`SCORE_UPDATE | IMPORT_CONFIRM | ASSESSMENT_LOCK | ASSESSMENT_UNLOCK | RUN_CALCULATION | LOGIN`), `entity`, `before`, `after`, `reason`, `ip` (đã bỏ `RULE_CONFIRM`).

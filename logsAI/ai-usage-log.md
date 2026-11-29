@@ -838,3 +838,137 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
   - Khi bỏ `ADMIN` khỏi `PUT /api/v1/programs/{id}`, `@PreAuthorize` (`canManageProgram`) chạy trước ràng buộc `@Pattern` nên path `id` sai định dạng trả về `403` fail-closed (thay vì `400`), đã cập nhật kỳ vọng trong `ProgramApiIntegrationTest.malformedId`.
 - **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
 - **Commit / PR:** chưa commit.
+
+---
+
+## Phiên #56 — 2026-11-27: Phân quyền phạm vi nghiêm ngặt cho Engine tính toán, Báo cáo và Phân tích đa chiều (Phương án A cho LECTURER, ADMIN toàn quyền tính toán, PM theo Khoa)
+
+- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Cơ sở / công cụ / mô hình:** Antigravity, Gemini 4 Neon (High)
+- **Mục tiêu:**
+  - Thiết lập cơ chế kiểm soát phạm vi truy cập (Scope-based Authorization) cho các phân hệ Tính toán đo lường (F06), Báo cáo & Truy vết (F07), và Phân tích đa chiều 7 chiều theo Phương án A đã thống nhất:
+    1. **ADMIN**: Giữ toàn quyền chạy tính toán đo lường (`ALL`, `SECTION`, `COHORT`, `PROGRAM`), xem kết quả và báo cáo trên toàn hệ thống.
+    2. **PROGRAM_MANAGER**: Kiểm soát theo Khoa chủ quản (`facultyId == principal.facultyId`). Chạy `SECTION` phải thuộc các môn của Khoa; chạy `COHORT`/`PROGRAM` bắt buộc có `programVersionId` thuộc Khoa. Engine nạp đúng các lớp học phần thuộc các môn trong `program_courses` của phiên bản CTĐT đó. Chỉ xem kết quả và báo cáo thuộc Khoa mình.
+    3. **LECTURER (Phương án A)**:
+       - `POST /api/v1/calculation-runs`: Chỉ được chạy `scope = SECTION`, mọi `sectionId` phải do mình trực tiếp giảng dạy (`CourseSection.lecturerIds.contains(userId)`), nghiêm cấm truyền `programVersionId` hoặc chọn `scope = COHORT | PROGRAM` (trả về HTTP 403 `AccessDeniedException`).
+       - `GET /api/v1/calculation-runs`: Chỉ thấy các lượt tính có `scope = SECTION` và chứa ít nhất một lớp do mình dạy. Ẩn toàn bộ lượt tính `COHORT` và `PROGRAM`.
+       - `GET /api/v1/calculation-runs/{id}/student-results` và `/aggregate-results`: Chỉ xem được kết quả cấp 1–2 (`ASSESSMENT_CLO`, `CLO`) của lớp mình phụ trách. Cố tình truy vấn cấp 3–4 (`PI`, `PLO`) hoặc lớp khác bị từ chối 403. Nếu không truyền `sectionId`, hệ thống tự động lọc theo các lớp mình phụ trách.
+       - `POST /api/v1/reports`: Chỉ được sinh/xem báo cáo `SECTION_CLO` và `DATA_COMPLETENESS` với `sectionId` của lớp mình. Cố tình chọn `COURSE_PI`, `PROGRAM_PLO` hoặc lớp khác bị từ chối 403.
+       - `GET /api/v1/reports`: Tự động lọc danh sách chỉ hiển thị báo cáo của các lớp mình phụ trách.
+       - `POST /api/v1/trace`: Giảng viên truy vết kết quả cấp CTĐT không có `sectionId` hoặc không thuộc lớp mình bị từ chối 403.
+       - `GET /api/v1/reports/analytics`: Tự động kiểm tra quyền trên lượt tính nguồn (`canAccessCalculationRun`). Chặn Giảng viên truy cập chiều `COHORT` và phân loại `PLO_CATEGORY`. Ở các chiều `TIME_TERM`, `ASSESSMENT_COMPONENT`, `BLOOM_LEVEL` chỉ gom dữ liệu lớp mình phụ trách. Ở chiều `STUDENT` chỉ cho phép xem sinh viên thuộc lớp mình phụ trách (loại bỏ tham số `studentIds`/`studentId` ngoài phạm vi).
+- **File AI sinh/sửa:**
+  - Repositories: `CourseRepository.java` (thêm `findByFacultyId`), `CourseSectionRepository.java` (thêm `findByCourseIdIn`, `findByLecturerIdsContaining`), `ProgramVersionRepository.java` (thêm `findByProgramIdIn`).
+  - Authorization Services: `ScopeAuthorizationService.java` và `ScopeAuthorizationServiceImpl.java` (khai báo và hiện thực `canAccessCalculationRun`, `canAccessReport`).
+  - Services: `CalculationServiceImpl.java` (kiểm soát phân trang, phân quyền chạy, nạp môn liên khoa qua `program_courses`, validate kết quả truy cập), `ReportServiceImpl.java` (kiểm soát sinh và lọc danh sách báo cáo theo lớp/Khoa), `TraceServiceImpl.java` (kiểm soát truy vết cấp kết quả sinh viên), `AnalyticsServiceImpl.java` (truyền `principal` vào ma trận, lọc aggregates và students theo quyền lớp).
+  - Tests: `CalculationAndReportIntegrationTest.java` (thêm kịch bản test tích hợp toàn diện phân quyền LECTURER Phương án A và PM theo Khoa), `AnalyticsServiceImplTest.java` (cập nhật lenient stubbing `canAccessCalculationRun`).
+  - Docs: `doc/plan/F06-do-luong.md`, `doc/plan/F07-bao-cao-truy-vet.md`, `logsAI/ai-usage-log.md`.
+- **Kiểm chứng đã làm:**
+  - `.\mvnw.cmd test-compile spotless:apply spotless:check spotbugs:check pmd:cpd-check`: `BUILD SUCCESS`, Spotless 463/463 file sạch, SpotBugs `BugInstance size is 0`, PMD-CPD 0 trùng lặp.
+  - `.\mvnw.cmd test`: Toàn bộ test suite **930/930 test đạt** (0 failures, 0 errors, 0 skipped) trên MongoDB replica set `localhost:27018`.
+- **Lỗi/ảo giác AI tự phát hiện:**
+  - Ban đầu `AnalyticsServiceImplTest` bị `UnnecessaryStubbingException` tại `shouldAllowQaWithStrictEmptyScopeAccess` vì phương thức `canAccessCalculationRun` trên mock service trả về `false` mặc định khiến `resolveCalculationRun` trả về null; đã cấu hình `lenient().when(...).thenReturn(true)` trong `setUp()`.
+  - Ban đầu trong `CalculationAndReportIntegrationTest`, MongoDB ném lỗi mã 121 Schema Validation do `CourseSection` thiếu `syllabusId` bắt buộc; đã tạo `Syllabus` và liên kết đúng schema.
+  - SpotBugs phát hiện biến `lec2Token` không được sử dụng (`DLS_DEAD_LOCAL_STORE`); đã bổ sung assertion đối xứng kiểm chứng `lecturer2` chỉ thấy lượt tính của lớp mình và không thấy lượt tính của `lecturer1`.
+  - PMD-CPD phát hiện trùng lặp mã giữa `getStudentResults` và `getAggregateResults` trong `CalculationServiceImpl.java` (48 dòng) và giữa các chiều phân tích trong `AnalyticsServiceImpl.java` (21 dòng); đã trích xuất thành các helper method dùng chung `validateResultsAccess` và `filterAggregatesByAccessAndSections`.
+- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Commit / PR:** chưa commit.
+
+---
+
+## Phiên #57 — 2026-11-29: Tự động dọn dữ liệu phát sinh trong test ở tầng MongoDB Driver và bảo toàn 100% dữ liệu có sẵn
+
+- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Cơ sở / công cụ / mô hình:** Antigravity, Gemini 4 Neon
+- **Mục tiêu:** Đảm bảo mọi bản ghi MongoDB phát sinh trong lúc chạy integration test (tạo qua `ApiTestFixtures`, `Repository`, `MongoTemplate`, HTTP API, `AuditService`, `CalculationService`, `ReportService`, hay `BulkOperations`, kể cả khi test thất bại) đều tự động bị xóa sạch ngay sau mỗi test/context, đồng thời tuyệt đối không xóa dữ liệu đã tồn tại sẵn trong CSDL từ trước.
+- **File AI sinh/sửa:**
+  - Test Infrastructure (`src/test/`):
+    - `MongoTestInsertTracker.java` (mới): Cài đặt `CommandListener` ở tầng MongoDB Driver theo dõi các lệnh ghi tạo mới thực sự (`insert` thành công không thuộc `writeErrors`, `update` có `upserted`, `findAndModify` có `lastErrorObject.upserted`), tách biệt 2 phạm vi `methodScope` và `contextScope`; tuyệt đối bỏ qua dữ liệu cũ cập nhật tại chỗ hoặc chèn trùng khóa.
+    - `MongoTestCleanupConfiguration.java` (mới): Đăng ký bean `MongoTestInsertTracker`, `MongoClientSettingsBuilderCustomizer` (`org.springframework.boot.mongodb.autoconfigure.MongoClientSettingsBuilderCustomizer`) và `DisposableBean` dọn `contextScope` khi đóng `ApplicationContext`.
+    - `MongoTestDataCleanupListener.java` (mới) & `src/test/resources/META-INF/spring.factories` (mới): Đăng ký toàn cục `TestExecutionListener` với `Ordered.LOWEST_PRECEDENCE` cho mọi `@SpringBootTest`, bật `beginMethodScope` trước `@BeforeEach` và gọi `cleanupMethodScope` ngay sau `@AfterEach`.
+    - `ApiTestFixtures.java` (sửa `cleanUp()`): Bổ sung dọn `clo_pi_links`, `assessments` theo `sectionId`, và dây chuyền `reports`/`student_results`/`aggregate_results`/`calculation_runs` gắn với `programVersionId` hoặc `scopeRef.sectionIds` của fixture.
+  - Tests & Logs:
+    - `MongoTestDataCleanupIntegrationTest.java` (mới): Kiểm chứng trực tiếp trên MongoDB replica set thật việc dọn sạch mọi kiểu ghi (`insert`, `save`, `upsert`, `findAndModify` upsert), an toàn trước `DuplicateKeyException`, cập nhật document có sẵn và bảo toàn nguyên vẹn 100% bản ghi tồn tại từ trước.
+    - `logsAI/ai-usage-log.md`.
+- **Kiểm chứng đã làm:**
+  - `.\mvnw.cmd test-compile spotless:apply spotless:check spotbugs:check pmd:cpd-check test`: `BUILD SUCCESS`, Spotless giữ sạch 467/467 file Java, SpotBugs `BugInstance size is 0`, PMD-CPD 0 trùng lặp, **931/931 test đạt** (`Tests run: 931, Failures: 0, Errors: 0, Skipped: 0`) trên MongoDB replica set `localhost:27018`.
+  - Đối chiếu số lượng document trong toàn bộ 25 collections của DB `learning_outcomes` trước và sau khi chạy 931 test: không có bất kỳ bản ghi test nào bị rò rỉ trong DB và toàn bộ dữ liệu sẵn có (kể cả 1 lượt tính `calculation_runs` và 3 `audit_logs` từ phiên dev localhost `0:0:0:0:0:0:0:1` chạy song song trong thời gian test) được giữ nguyên vẹn 100%.
+- **Lỗi/ảo giác AI tự phát hiện:**
+  - Khi chạy `test-compile` trước `spotbugs:check`, SpotBugs phát hiện cảnh báo `RCN_REDUNDANT_NULLCHECK_OF_NONNULL_VALUE` tại kiểm tra `cmd == null` trong `MongoTestInsertTracker.commandStarted`; đã gỡ bỏ phép kiểm tra thừa và xác minh lại `BugInstance size is 0`.
+- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Commit / PR:** chưa commit.
+
+---
+
+## Phiên #58 — 2026-11-29: Gỡ bỏ hoàn toàn loại báo cáo độ đầy đủ dữ liệu (`DATA_COMPLETENESS`)
+
+- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Cơ sở / công cụ / mô hình:** Antigravity, Gemini 4 Neon
+- **Mục tiêu:** Loại bỏ loại báo cáo riêng `DATA_COMPLETENESS` khỏi Backend, Excel exporter, phân quyền, kiểm thử, schema MongoDB (`database_import.js` và collection `reports` cục bộ) và tài liệu liên quan; giữ lại 3 loại báo cáo chuẩn đầu ra (`SECTION_CLO`, `COURSE_PI`, `PROGRAM_PLO` vốn đã hiển thị sẵn `insufficientData`, `dataCompleteness` và cảnh báo `limitations`).
+- **File AI sinh/sửa:**
+  - Code & Exporters: `ReportType.java` (xóa `DATA_COMPLETENESS`), `ReportServiceImpl.java` (xóa nhánh `DATA_COMPLETENESS`, method `buildCompletenessSummary`, field/import thừa `studentResultRepository`, `studentRepository`), `ScopeAuthorizationServiceImpl.java` (`canAccessReport` chỉ giữ `SECTION_CLO` cho `LECTURER`), `ReportExcelExporter.java` (xóa nhánh `DATA_COMPLETENESS`, `writeCompletenessSection`, `writeStatRow`).
+  - Tests: `CalculationAndReportIntegrationTest.java` (bỏ đoạn sinh & xuất Excel `DATA_COMPLETENESS`), `ExcelExportersTest.java` (đổi sang `reportExcelExporter_emptySummary`).
+  - Schema, DB & Docs: `doc/database_import.js`, `doc/plan/F07-bao-cao-truy-vet.md`, `doc/GiaiThich_CoSoDuLieu.md`, `doc/de-van-dap/f07-bao-cao-phan-tich-da-chieu.md`, `doc/ban-cam-ket-buoc-3-metric.md`, `logsAI/ai-usage-log.md`; cập nhật schema validator `reports` và xóa bản ghi `type: 'DATA_COMPLETENESS'` trên MongoDB `learning_outcomes`.
+- **Kiểm chứng đã làm:**
+  - `.\mvnw.cmd test-compile spotless:apply spotless:check spotbugs:check pmd:cpd-check test "-Dtest=CalculationAndReportIntegrationTest,ExcelExportersTest,AnalyticsControllerIntegrationTest,ScopeAuthorizationServiceImplTest"`.
+  - Kiểm tra MongoDB `learning_outcomes`: `reports.countDocuments({type: 'DATA_COMPLETENESS'}) == 0` và enum schema `['SECTION_CLO', 'COURSE_PI', 'PROGRAM_PLO']`.
+- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Commit / PR:** chưa commit.
+
+---
+
+## Phiên #59 — 2026-11-29: Tối ưu tốc độ tính toán đo lường 4 cấp độ & bổ sung API sửa điểm thủ công cho giảng viên
+
+- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Cơ sở / công cụ / mô hình:** Antigravity, Gemini 4 Neon
+- **Mục tiêu:**
+  1. Tối ưu tốc độ tính toán đo lường 4 cấp độ (`CalculationServiceImpl`) cho phạm vi lớn (toàn CTĐT/khóa) bằng batch-preloading `$in`, nạp điểm theo chunk 25 lớp, pre-index $O(1)$ ở cấp `ASSESSMENT_CLO`, tái sử dụng query `pis`, và pre-generate `ObjectId` + `MongoTemplate.bulkOps(UNORDERED)` theo lô 2.000 document.
+  2. Bổ sung tính năng xem/sửa điểm thủ công cho giảng viên (`GET`/`PUT /api/v1/scores/{id}`), bắt buộc nêu `reason`, kiểm tra đồng nhất trạng thái khóa (`SectionStatus.LOCKED`, `TermStatus.SCORE_LOCKED`/`CLOSED`, `AssessmentStatus`, `SyllabusStatus.ARCHIVED`, `ProgramVersionStatus.ARCHIVED`) và khung thời gian học kỳ (`Term.startDate..Term.endDate`), ghi `audit_logs` (`SCORE_UPDATE`) và tự động đánh dấu `calculation_runs` bị ảnh hưởng `isStale = true` trong cùng `@Transactional`.
+- **File AI sinh/sửa:**
+  - Optimization: `CloRepository.java`, `AssessmentRepository.java`, `ScoreRepository.java`, `CalculationServiceImpl.java`.
+  - Score Editing: `ScoreUpdateRequest.java` (mới), `ScoreModificationGuard.java` (mới, dùng chung với `ImportBatchServiceImpl.java`), `AssessmentScoreItemResponse.java` (thêm factory `from(...)`), `AssessmentServiceImpl.java` (dùng chung `AssessmentScoreItemResponse.from(...)`), `ScoreService.java` (mới), `ScoreServiceImpl.java` (mới), `ScoreController.java` (mới).
+  - Tests & Docs: `ScoreUpdateIntegrationTest.java` (mới, 11 test case tích hợp trên replica set), `doc/plan/F05b-nhap-diem.md`, `doc/plan/F06-do-luong.md`, `logsAI/ai-usage-log.md`.
+- **Kiểm chứng đã làm:**
+  - `.\mvnw.cmd test-compile spotless:apply spotless:check spotbugs:check pmd:cpd-check test`: `BUILD SUCCESS`, Spotless giữ sạch 473/473 file Java, SpotBugs `BugInstance size is 0` (`Error size is 0`), PMD-CPD 0 trùng lặp, **942/942 test đạt** (`Tests run: 942, Failures: 0, Errors: 0, Skipped: 0`) trên MongoDB replica set `localhost:27018`.
+- **Lỗi/ảo giác AI tự phát hiện:**
+  - `ScoreUpdateIntegrationTest` ban đầu dùng nhầm hằng enum `ProgramVersionStatus.PUBLISHED`/`SyllabusStatus.ACTIVE` thay vì `ProgramVersionStatus.ACTIVE`/`SyllabusStatus.CONFIRMED` và gọi `containsEntry` trực tiếp trên `Object` (`AuditLog.getBefore()`/`getAfter()`); đã sửa khớp enum thật và kiểm tra `Map<?, ?>`.
+  - PMD-CPD phát hiện trùng lặp 12 dòng dựng `AssessmentScoreItemResponse` giữa `AssessmentServiceImpl.java` và `ScoreServiceImpl.java`; đã trích xuất `AssessmentScoreItemResponse.from(score, student, item, cloCode)` dùng chung cho cả hai service.
+- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Commit / PR:** chưa commit.
+
+---
+
+## Phiên #60 — 2026-11-29: Chuyển sửa điểm về duy nhất luồng import (`OVERWRITE` bắt buộc `reason`) và gỡ API sửa điểm trên giao diện
+
+- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`) — chỉnh lại yêu cầu từ giao diện sang chỉ cho phép sửa điểm qua nhập tệp CSV/Excel.
+- **Cơ sở / công cụ / mô hình:** Antigravity, Gemini 4 Neon
+- **Mục tiêu:** Gỡ bỏ API sửa điểm đơn lẻ trên giao diện (`GET`/`PUT /api/v1/scores/{id}`), chuyển toàn bộ nghiệp vụ sửa điểm về chính sách `reimportPolicy = OVERWRITE` của luồng `import-batches` với tham số `reason` bắt buộc, giữ kiểm tra trạng thái (`SectionStatus.LOCKED`, `TermStatus.OPEN`, `AssessmentStatus`, `SyllabusStatus`, `ProgramVersionStatus` — không chặn theo `Term.startDate`/`endDate` vì giảng viên có thể nhập/sửa trễ sau kết thúc lịch học khi kỳ chưa `SCORE_LOCKED`/`CLOSED`), ghi `audit_logs` (`IMPORT_CONFIRM` + `SCORE_UPDATE`) và tự động đánh dấu `calculation_runs` bị ảnh hưởng là `isStale = true` trong cùng `@Transactional` (cùng tối ưu `CalculationServiceImpl` từ Phiên #59).
+- **File AI sinh/sửa:**
+  - Xóa khỏi repo: `ScoreController.java`, `ScoreService.java`, `ScoreServiceImpl.java`, `ScoreUpdateRequest.java`, `ScoreUpdateIntegrationTest.java`.
+  - Models, Mapper, Validator, Controller & Schema: `ImportBatch.java` (thêm `reason`), `ImportBatchCreateRequest.java`, `ImportBatchResponse.java`, `ImportBatchMapperImpl.java`, `ReimportPolicy.java`, `ImportBatchController.java` (nhận `@RequestParam("reason")`), `ScoreRowValidator.java` (overload nhận `ReimportPolicy` cho phép ghi đè khóa DB nhưng vẫn chặn trùng trong cùng tệp), `doc/database_import.js` (`reason: STR_N`).
+  - Service: `ImportBatchServiceImpl.java` (cho phép `REJECT_ON_CONFLICT` và `OVERWRITE`, bắt buộc `reason` khi `OVERWRITE`, kiểm tra `ScoreModificationGuard`, cập nhật điểm cũ tại chỗ + chèn điểm mới trong `@Transactional`, ghi `AuditAction.SCORE_UPDATE` và đánh dấu `calculation_runs` `isStale = true`).
+  - Tests & Docs: `ImportBatchOverwriteIntegrationTest.java` (mới, 10 test tích hợp), `ImportBatchUploadIntegrationTest.java`, `ScoreRowValidatorTest.java`, `ImportBatchServiceImplTest.java`, `doc/plan/F05b-nhap-diem.md`, `logsAI/ai-usage-log.md`.
+- **Kiểm chứng đã làm:**
+  - `.\mvnw.cmd test-compile spotless:apply spotless:check spotbugs:check pmd:cpd-check test`: `BUILD SUCCESS` (05:05 phút), Spotless giữ sạch 469/469 file Java, SpotBugs `BugInstance size is 0` (`Error size is 0`), PMD-CPD 0 trùng lặp, **942/942 test đạt** trên MongoDB replica set `localhost:27018`.
+  - Sau khi điều chỉnh [ScoreModificationGuard.java](src/main/java/com/hcmute/lms/lmsapi/service/impl/ScoreModificationGuard.java) chỉ kiểm tra `Term.status == OPEN` (cho phép nhập/ghi đè sau `endDate` khi kỳ chưa khóa), chạy lại `.\mvnw.cmd test-compile spotless:apply spotless:check spotbugs:check pmd:cpd-check test "-Dtest=ImportBatchOverwriteIntegrationTest,ImportBatchUploadIntegrationTest,ImportBatchValidateIntegrationTest,ImportBatchConfirmIntegrationTest,ImportBatchServiceImplTest,ScoreRowValidatorTest"`: `BUILD SUCCESS` (02:56 phút), 0 Spotless, 0 SpotBugs, 0 PMD-CPD, **68/68 test F05b đạt** (bao gồm `overwrite_afterTermEndDateWhileTermStillOpen_isAllowed`).
+- **Lỗi/ảo giác AI tự phát hiện:**
+  - Khi chạy `ImportBatchOverwriteIntegrationTest`, lần xác nhận đầu (`confirm`) ở `@BeforeEach` làm `assessments.status` chuyển `LOCKED -> SCORE_ENTERED` và tăng `@Version` trong CSDL, khiến test `overwrite_lockedParents_return422` lưu lại biến `assessment` cũ bị `OptimisticLockingFailureException`; đã nạp lại `assessment` ngay sau `confirm` ở `setUp`.
+- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Commit / PR:** chưa commit.
+
+---
+
+## Phiên #61 — 2026-11-29: Sửa CI PR #104 đỏ ở chặng đóng gói Docker (Maven Central trả HTTP 429)
+
+- **Sinh viên yêu cầu:** TinMH (theo `git config user.name`)
+- **Cơ sở / công cụ / mô hình:** Claude Code, claude-sonnet-5-5
+- **Mục tiêu:** Xử lý lỗi CI của PR #104 rồi push lại lên nhánh của PR. Run `pull_request` 46246726725 lỗi ở chặng 5: `wget: server returned error: HTTP/1.1 429 Too Many Requests` khi tải `apache-maven-3.9.16-bin.zip`; run `push` 46246709102 của cùng commit `bfd3a33` thì đạt.
+- **Nguyên nhân:** `Dockerfile` giữ `/root/.m2` trong `--mount=type=cache`. Nội dung cache mount không được lưu vào cache GHA, nên trên runner mới bước `package` phải tải lại Maven từ Maven Central. Bỏ cache mount để Maven và phụ thuộc nằm trong lớp của tầng `build` (tầng này không đi vào image chạy).
+- **File AI sinh/sửa:** `Dockerfile`, `logsAI/ai-usage-log.md`.
+- **Kiểm chứng đã làm:**
+  - `docker build -t lms-api:pr104 .` trên máy cục bộ (Docker 29.2.1): thành công.
+  - Trong image tầng `build`, chạy `./mvnw -o -B -ntp -DskipTests clean package` với `--network none`: `BUILD SUCCESS`.
+  - Không chạy `./mvnw verify` cục bộ (không đổi mã Java); không quét gitleaks cục bộ (máy chưa cài), dựa vào chặng 4a của CI.
+- **Giới hạn:** lần build đầu sau khi đổi `pom.xml`, `mvnw` hoặc `.mvn` (hoặc khi mất cache GHA) vẫn tải từ Maven Central nên vẫn có thể gặp 429. Đổi lại, build cục bộ sau khi đổi `pom.xml` phải tải lại toàn bộ phụ thuộc.
+- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Commit / PR:** PR #104, commit `fix(docker): keep Maven repository in build layer`.

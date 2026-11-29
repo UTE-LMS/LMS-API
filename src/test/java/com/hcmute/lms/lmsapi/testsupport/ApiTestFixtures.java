@@ -381,6 +381,7 @@ public final class ApiTestFixtures {
 
     removeIn("program_courses", "programVersionId", versionOids);
     removeIn("course_pi_contributions", "programVersionId", versionOids);
+    removeIn("clo_pi_links", "programVersionId", versionOids);
     removeIn("pis", "programVersionId", versionOids);
     removeIn("plos", "programVersionId", versionOids);
     removeIn("program_versions", "programId", programOids);
@@ -394,6 +395,7 @@ public final class ApiTestFixtures {
         ids("syllabi", Criteria.where("courseId").in(courseOids)).stream()
             .map(ObjectId::new)
             .toList();
+    removeIn("clo_pi_links", "syllabusId", syllabusOids);
     removeIn("assessments", "syllabusId", syllabusOids);
     removeIn("clos", "syllabusId", syllabusOids);
     removeIn("syllabi", "courseId", courseOids);
@@ -407,10 +409,28 @@ public final class ApiTestFixtures {
         ids("import_batches", Criteria.where("sectionId").in(sectionOids)).stream()
             .map(ObjectId::new)
             .toList();
+    removeIn("assessments", "sectionId", sectionOids);
     removeIn("import_row_errors", "batchId", batchOids);
     removeIn("scores", "sectionId", sectionOids);
     removeIn("import_batches", "sectionId", sectionOids);
     removeIn("enrollments", "sectionId", sectionOids);
+    if (!versionOids.isEmpty() || !sectionOids.isEmpty()) {
+      List<Criteria> runBranches = new ArrayList<>();
+      if (!versionOids.isEmpty()) {
+        runBranches.add(Criteria.where("programVersionId").in(versionOids));
+      }
+      if (!sectionOids.isEmpty()) {
+        runBranches.add(Criteria.where("scopeRef.sectionIds").in(sectionOids));
+      }
+      List<ObjectId> runOids =
+          ids("calculation_runs", new Criteria().orOperator(runBranches)).stream()
+              .map(ObjectId::new)
+              .toList();
+      removeIn("reports", "runId", runOids);
+      removeIn("student_results", "runId", runOids);
+      removeIn("aggregate_results", "runId", runOids);
+      removeIn("calculation_runs", "_id", runOids);
+    }
     mongo.remove(query(Criteria.where("studentCode").regex(codePrefix)), "students");
     mongo.remove(query(Criteria.where("code").regex(codePrefix)), "course_sections");
 

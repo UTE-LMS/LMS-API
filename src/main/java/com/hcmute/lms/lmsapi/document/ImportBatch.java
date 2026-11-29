@@ -59,6 +59,10 @@ public class ImportBatch {
   @Field("reimportPolicy")
   private ReimportPolicy reimportPolicy;
 
+  /** Lý do sửa điểm (bắt buộc khi reimportPolicy == OVERWRITE). */
+  @Field("reason")
+  private String reason;
+
   @Builder.Default
   @Field("status")
   private ImportBatchStatus status = ImportBatchStatus.UPLOADED;
