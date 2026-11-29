@@ -293,22 +293,34 @@ class ImportBatchUploadIntegrationTest extends ScoreImportIntegrationBase {
 
   @Test
   @DisplayName(
-      "US-23/AC-2: chỉ REJECT_ON_CONFLICT được chấp nhận; OVERWRITE/UPDATE_BLANK_ONLY chờ Q19 -> 422; EXCEL -> 422")
+      "US-23/AC-2: REJECT_ON_CONFLICT và OVERWRITE (có reason) được chấp nhận; UPDATE_BLANK_ONLY chờ Q19 -> 422; EXCEL -> 422")
   void us23_ac2_onlyRejectOnConflictAndNoExcel() throws Exception {
-    for (String policy : new String[] {"OVERWRITE", "UPDATE_BLANK_ONLY"}) {
-      mockMvc
-          .perform(
-              rawUpload(lecturerToken, section.getId(), assessment.getId(), goodCsv())
-                  .param("emptyCellAs", "BLANK")
-                  .param("reimportPolicy", policy)
-                  .param("columnMapping", defaultMapping()))
-          .andExpect(status().isUnprocessableEntity())
-          .andExpect(jsonPath("$.message").value(containsString("Q19")));
-    }
     mockMvc
         .perform(
             rawUpload(lecturerToken, section.getId(), assessment.getId(), goodCsv())
-                .param("emptyCellAs", "BLANK")
+                .param("reimportPolicy", "UPDATE_BLANK_ONLY")
+                .param("columnMapping", defaultMapping()))
+        .andExpect(status().isUnprocessableEntity())
+        .andExpect(jsonPath("$.message").value(containsString("Q19")));
+    mockMvc
+        .perform(
+            rawUpload(lecturerToken, section.getId(), assessment.getId(), goodCsv())
+                .param("reimportPolicy", "OVERWRITE")
+                .param("columnMapping", defaultMapping()))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+    mockMvc
+        .perform(
+            rawUpload(lecturerToken, section.getId(), assessment.getId(), goodCsv())
+                .param("reimportPolicy", "OVERWRITE")
+                .param("reason", "Cập nhật điểm sau phúc khảo")
+                .param("columnMapping", defaultMapping()))
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.reimportPolicy").value("OVERWRITE"))
+        .andExpect(jsonPath("$.reason").value("Cập nhật điểm sau phúc khảo"));
+    mockMvc
+        .perform(
+            rawUpload(lecturerToken, section.getId(), assessment.getId(), goodCsv())
                 .param("reimportPolicy", "REJECT_ON_CONFLICT")
                 .param("sourceSystem", "EXCEL")
                 .param("columnMapping", defaultMapping()))
@@ -317,14 +329,13 @@ class ImportBatchUploadIntegrationTest extends ScoreImportIntegrationBase {
     mockMvc
         .perform(
             rawUpload(lecturerToken, section.getId(), assessment.getId(), goodCsv())
-                .param("emptyCellAs", "BLANK")
                 .param("reimportPolicy", "REJECT_ON_CONFLICT")
                 .param("sourceSystem", "MOODLE_EXPORT")
                 .param("columnMapping", defaultMapping()))
         .andExpect(status().isCreated())
         .andExpect(jsonPath("$.sourceSystem").value("MOODLE_EXPORT"));
 
-    assertThat(countBatches()).isEqualTo(1);
+    assertThat(countBatches()).isEqualTo(2);
   }
 
   @Test

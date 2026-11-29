@@ -645,8 +645,7 @@ public class ScopeAuthorizationServiceImpl implements ScopeAuthorizationService 
       }
       case LECTURER -> {
         // Giảng viên chỉ được xem báo cáo lớp học phần mà mình phụ trách
-        if (report.getType() != ReportType.SECTION_CLO
-            && report.getType() != ReportType.DATA_COMPLETENESS) {
+        if (report.getType() != ReportType.SECTION_CLO) {
           yield false;
         }
         if (report.getParams() != null) {

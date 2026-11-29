@@ -873,3 +873,85 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
   - PMD-CPD phát hiện trùng lặp mã giữa `getStudentResults` và `getAggregateResults` trong `CalculationServiceImpl.java` (48 dòng) và giữa các chiều phân tích trong `AnalyticsServiceImpl.java` (21 dòng); đã trích xuất thành các helper method dùng chung `validateResultsAccess` và `filterAggregatesByAccessAndSections`.
 - **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
 - **Commit / PR:** chưa commit.
+
+---
+
+## Phiên #57 — 2026-11-29: Tự động dọn dữ liệu phát sinh trong test ở tầng MongoDB Driver và bảo toàn 100% dữ liệu có sẵn
+
+- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Cơ sở / công cụ / mô hình:** Antigravity, Gemini 4 Neon
+- **Mục tiêu:** Đảm bảo mọi bản ghi MongoDB phát sinh trong lúc chạy integration test (tạo qua `ApiTestFixtures`, `Repository`, `MongoTemplate`, HTTP API, `AuditService`, `CalculationService`, `ReportService`, hay `BulkOperations`, kể cả khi test thất bại) đều tự động bị xóa sạch ngay sau mỗi test/context, đồng thời tuyệt đối không xóa dữ liệu đã tồn tại sẵn trong CSDL từ trước.
+- **File AI sinh/sửa:**
+  - Test Infrastructure (`src/test/`):
+    - `MongoTestInsertTracker.java` (mới): Cài đặt `CommandListener` ở tầng MongoDB Driver theo dõi các lệnh ghi tạo mới thực sự (`insert` thành công không thuộc `writeErrors`, `update` có `upserted`, `findAndModify` có `lastErrorObject.upserted`), tách biệt 2 phạm vi `methodScope` và `contextScope`; tuyệt đối bỏ qua dữ liệu cũ cập nhật tại chỗ hoặc chèn trùng khóa.
+    - `MongoTestCleanupConfiguration.java` (mới): Đăng ký bean `MongoTestInsertTracker`, `MongoClientSettingsBuilderCustomizer` (`org.springframework.boot.mongodb.autoconfigure.MongoClientSettingsBuilderCustomizer`) và `DisposableBean` dọn `contextScope` khi đóng `ApplicationContext`.
+    - `MongoTestDataCleanupListener.java` (mới) & `src/test/resources/META-INF/spring.factories` (mới): Đăng ký toàn cục `TestExecutionListener` với `Ordered.LOWEST_PRECEDENCE` cho mọi `@SpringBootTest`, bật `beginMethodScope` trước `@BeforeEach` và gọi `cleanupMethodScope` ngay sau `@AfterEach`.
+    - `ApiTestFixtures.java` (sửa `cleanUp()`): Bổ sung dọn `clo_pi_links`, `assessments` theo `sectionId`, và dây chuyền `reports`/`student_results`/`aggregate_results`/`calculation_runs` gắn với `programVersionId` hoặc `scopeRef.sectionIds` của fixture.
+  - Tests & Logs:
+    - `MongoTestDataCleanupIntegrationTest.java` (mới): Kiểm chứng trực tiếp trên MongoDB replica set thật việc dọn sạch mọi kiểu ghi (`insert`, `save`, `upsert`, `findAndModify` upsert), an toàn trước `DuplicateKeyException`, cập nhật document có sẵn và bảo toàn nguyên vẹn 100% bản ghi tồn tại từ trước.
+    - `logsAI/ai-usage-log.md`.
+- **Kiểm chứng đã làm:**
+  - `.\mvnw.cmd test-compile spotless:apply spotless:check spotbugs:check pmd:cpd-check test`: `BUILD SUCCESS`, Spotless giữ sạch 467/467 file Java, SpotBugs `BugInstance size is 0`, PMD-CPD 0 trùng lặp, **931/931 test đạt** (`Tests run: 931, Failures: 0, Errors: 0, Skipped: 0`) trên MongoDB replica set `localhost:27018`.
+  - Đối chiếu số lượng document trong toàn bộ 25 collections của DB `learning_outcomes` trước và sau khi chạy 931 test: không có bất kỳ bản ghi test nào bị rò rỉ trong DB và toàn bộ dữ liệu sẵn có (kể cả 1 lượt tính `calculation_runs` và 3 `audit_logs` từ phiên dev localhost `0:0:0:0:0:0:0:1` chạy song song trong thời gian test) được giữ nguyên vẹn 100%.
+- **Lỗi/ảo giác AI tự phát hiện:**
+  - Khi chạy `test-compile` trước `spotbugs:check`, SpotBugs phát hiện cảnh báo `RCN_REDUNDANT_NULLCHECK_OF_NONNULL_VALUE` tại kiểm tra `cmd == null` trong `MongoTestInsertTracker.commandStarted`; đã gỡ bỏ phép kiểm tra thừa và xác minh lại `BugInstance size is 0`.
+- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Commit / PR:** chưa commit.
+
+---
+
+## Phiên #58 — 2026-11-29: Gỡ bỏ hoàn toàn loại báo cáo độ đầy đủ dữ liệu (`DATA_COMPLETENESS`)
+
+- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Cơ sở / công cụ / mô hình:** Antigravity, Gemini 4 Neon
+- **Mục tiêu:** Loại bỏ loại báo cáo riêng `DATA_COMPLETENESS` khỏi Backend, Excel exporter, phân quyền, kiểm thử, schema MongoDB (`database_import.js` và collection `reports` cục bộ) và tài liệu liên quan; giữ lại 3 loại báo cáo chuẩn đầu ra (`SECTION_CLO`, `COURSE_PI`, `PROGRAM_PLO` vốn đã hiển thị sẵn `insufficientData`, `dataCompleteness` và cảnh báo `limitations`).
+- **File AI sinh/sửa:**
+  - Code & Exporters: `ReportType.java` (xóa `DATA_COMPLETENESS`), `ReportServiceImpl.java` (xóa nhánh `DATA_COMPLETENESS`, method `buildCompletenessSummary`, field/import thừa `studentResultRepository`, `studentRepository`), `ScopeAuthorizationServiceImpl.java` (`canAccessReport` chỉ giữ `SECTION_CLO` cho `LECTURER`), `ReportExcelExporter.java` (xóa nhánh `DATA_COMPLETENESS`, `writeCompletenessSection`, `writeStatRow`).
+  - Tests: `CalculationAndReportIntegrationTest.java` (bỏ đoạn sinh & xuất Excel `DATA_COMPLETENESS`), `ExcelExportersTest.java` (đổi sang `reportExcelExporter_emptySummary`).
+  - Schema, DB & Docs: `doc/database_import.js`, `doc/plan/F07-bao-cao-truy-vet.md`, `doc/GiaiThich_CoSoDuLieu.md`, `doc/de-van-dap/f07-bao-cao-phan-tich-da-chieu.md`, `doc/ban-cam-ket-buoc-3-metric.md`, `logsAI/ai-usage-log.md`; cập nhật schema validator `reports` và xóa bản ghi `type: 'DATA_COMPLETENESS'` trên MongoDB `learning_outcomes`.
+- **Kiểm chứng đã làm:**
+  - `.\mvnw.cmd test-compile spotless:apply spotless:check spotbugs:check pmd:cpd-check test "-Dtest=CalculationAndReportIntegrationTest,ExcelExportersTest,AnalyticsControllerIntegrationTest,ScopeAuthorizationServiceImplTest"`.
+  - Kiểm tra MongoDB `learning_outcomes`: `reports.countDocuments({type: 'DATA_COMPLETENESS'}) == 0` và enum schema `['SECTION_CLO', 'COURSE_PI', 'PROGRAM_PLO']`.
+- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Commit / PR:** chưa commit.
+
+---
+
+## Phiên #59 — 2026-11-29: Tối ưu tốc độ tính toán đo lường 4 cấp độ & bổ sung API sửa điểm thủ công cho giảng viên
+
+- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Cơ sở / công cụ / mô hình:** Antigravity, Gemini 4 Neon
+- **Mục tiêu:**
+  1. Tối ưu tốc độ tính toán đo lường 4 cấp độ (`CalculationServiceImpl`) cho phạm vi lớn (toàn CTĐT/khóa) bằng batch-preloading `$in`, nạp điểm theo chunk 25 lớp, pre-index $O(1)$ ở cấp `ASSESSMENT_CLO`, tái sử dụng query `pis`, và pre-generate `ObjectId` + `MongoTemplate.bulkOps(UNORDERED)` theo lô 2.000 document.
+  2. Bổ sung tính năng xem/sửa điểm thủ công cho giảng viên (`GET`/`PUT /api/v1/scores/{id}`), bắt buộc nêu `reason`, kiểm tra đồng nhất trạng thái khóa (`SectionStatus.LOCKED`, `TermStatus.SCORE_LOCKED`/`CLOSED`, `AssessmentStatus`, `SyllabusStatus.ARCHIVED`, `ProgramVersionStatus.ARCHIVED`) và khung thời gian học kỳ (`Term.startDate..Term.endDate`), ghi `audit_logs` (`SCORE_UPDATE`) và tự động đánh dấu `calculation_runs` bị ảnh hưởng `isStale = true` trong cùng `@Transactional`.
+- **File AI sinh/sửa:**
+  - Optimization: `CloRepository.java`, `AssessmentRepository.java`, `ScoreRepository.java`, `CalculationServiceImpl.java`.
+  - Score Editing: `ScoreUpdateRequest.java` (mới), `ScoreModificationGuard.java` (mới, dùng chung với `ImportBatchServiceImpl.java`), `AssessmentScoreItemResponse.java` (thêm factory `from(...)`), `AssessmentServiceImpl.java` (dùng chung `AssessmentScoreItemResponse.from(...)`), `ScoreService.java` (mới), `ScoreServiceImpl.java` (mới), `ScoreController.java` (mới).
+  - Tests & Docs: `ScoreUpdateIntegrationTest.java` (mới, 11 test case tích hợp trên replica set), `doc/plan/F05b-nhap-diem.md`, `doc/plan/F06-do-luong.md`, `logsAI/ai-usage-log.md`.
+- **Kiểm chứng đã làm:**
+  - `.\mvnw.cmd test-compile spotless:apply spotless:check spotbugs:check pmd:cpd-check test`: `BUILD SUCCESS`, Spotless giữ sạch 473/473 file Java, SpotBugs `BugInstance size is 0` (`Error size is 0`), PMD-CPD 0 trùng lặp, **942/942 test đạt** (`Tests run: 942, Failures: 0, Errors: 0, Skipped: 0`) trên MongoDB replica set `localhost:27018`.
+- **Lỗi/ảo giác AI tự phát hiện:**
+  - `ScoreUpdateIntegrationTest` ban đầu dùng nhầm hằng enum `ProgramVersionStatus.PUBLISHED`/`SyllabusStatus.ACTIVE` thay vì `ProgramVersionStatus.ACTIVE`/`SyllabusStatus.CONFIRMED` và gọi `containsEntry` trực tiếp trên `Object` (`AuditLog.getBefore()`/`getAfter()`); đã sửa khớp enum thật và kiểm tra `Map<?, ?>`.
+  - PMD-CPD phát hiện trùng lặp 12 dòng dựng `AssessmentScoreItemResponse` giữa `AssessmentServiceImpl.java` và `ScoreServiceImpl.java`; đã trích xuất `AssessmentScoreItemResponse.from(score, student, item, cloCode)` dùng chung cho cả hai service.
+- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Commit / PR:** chưa commit.
+
+---
+
+## Phiên #60 — 2026-11-29: Chuyển sửa điểm về duy nhất luồng import (`OVERWRITE` bắt buộc `reason`) và gỡ API sửa điểm trên giao diện
+
+- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`) — chỉnh lại yêu cầu từ giao diện sang chỉ cho phép sửa điểm qua nhập tệp CSV/Excel.
+- **Cơ sở / công cụ / mô hình:** Antigravity, Gemini 4 Neon
+- **Mục tiêu:** Gỡ bỏ API sửa điểm đơn lẻ trên giao diện (`GET`/`PUT /api/v1/scores/{id}`), chuyển toàn bộ nghiệp vụ sửa điểm về chính sách `reimportPolicy = OVERWRITE` của luồng `import-batches` với tham số `reason` bắt buộc, giữ kiểm tra trạng thái (`SectionStatus.LOCKED`, `TermStatus.OPEN`, `AssessmentStatus`, `SyllabusStatus`, `ProgramVersionStatus` — không chặn theo `Term.startDate`/`endDate` vì giảng viên có thể nhập/sửa trễ sau kết thúc lịch học khi kỳ chưa `SCORE_LOCKED`/`CLOSED`), ghi `audit_logs` (`IMPORT_CONFIRM` + `SCORE_UPDATE`) và tự động đánh dấu `calculation_runs` bị ảnh hưởng là `isStale = true` trong cùng `@Transactional` (cùng tối ưu `CalculationServiceImpl` từ Phiên #59).
+- **File AI sinh/sửa:**
+  - Xóa khỏi repo: `ScoreController.java`, `ScoreService.java`, `ScoreServiceImpl.java`, `ScoreUpdateRequest.java`, `ScoreUpdateIntegrationTest.java`.
+  - Models, Mapper, Validator, Controller & Schema: `ImportBatch.java` (thêm `reason`), `ImportBatchCreateRequest.java`, `ImportBatchResponse.java`, `ImportBatchMapperImpl.java`, `ReimportPolicy.java`, `ImportBatchController.java` (nhận `@RequestParam("reason")`), `ScoreRowValidator.java` (overload nhận `ReimportPolicy` cho phép ghi đè khóa DB nhưng vẫn chặn trùng trong cùng tệp), `doc/database_import.js` (`reason: STR_N`).
+  - Service: `ImportBatchServiceImpl.java` (cho phép `REJECT_ON_CONFLICT` và `OVERWRITE`, bắt buộc `reason` khi `OVERWRITE`, kiểm tra `ScoreModificationGuard`, cập nhật điểm cũ tại chỗ + chèn điểm mới trong `@Transactional`, ghi `AuditAction.SCORE_UPDATE` và đánh dấu `calculation_runs` `isStale = true`).
+  - Tests & Docs: `ImportBatchOverwriteIntegrationTest.java` (mới, 10 test tích hợp), `ImportBatchUploadIntegrationTest.java`, `ScoreRowValidatorTest.java`, `ImportBatchServiceImplTest.java`, `doc/plan/F05b-nhap-diem.md`, `logsAI/ai-usage-log.md`.
+- **Kiểm chứng đã làm:**
+  - `.\mvnw.cmd test-compile spotless:apply spotless:check spotbugs:check pmd:cpd-check test`: `BUILD SUCCESS` (05:05 phút), Spotless giữ sạch 469/469 file Java, SpotBugs `BugInstance size is 0` (`Error size is 0`), PMD-CPD 0 trùng lặp, **942/942 test đạt** trên MongoDB replica set `localhost:27018`.
+  - Sau khi điều chỉnh [ScoreModificationGuard.java](src/main/java/com/hcmute/lms/lmsapi/service/impl/ScoreModificationGuard.java) chỉ kiểm tra `Term.status == OPEN` (cho phép nhập/ghi đè sau `endDate` khi kỳ chưa khóa), chạy lại `.\mvnw.cmd test-compile spotless:apply spotless:check spotbugs:check pmd:cpd-check test "-Dtest=ImportBatchOverwriteIntegrationTest,ImportBatchUploadIntegrationTest,ImportBatchValidateIntegrationTest,ImportBatchConfirmIntegrationTest,ImportBatchServiceImplTest,ScoreRowValidatorTest"`: `BUILD SUCCESS` (02:56 phút), 0 Spotless, 0 SpotBugs, 0 PMD-CPD, **68/68 test F05b đạt** (bao gồm `overwrite_afterTermEndDateWhileTermStillOpen_isAllowed`).
+- **Lỗi/ảo giác AI tự phát hiện:**
+  - Khi chạy `ImportBatchOverwriteIntegrationTest`, lần xác nhận đầu (`confirm`) ở `@BeforeEach` làm `assessments.status` chuyển `LOCKED -> SCORE_ENTERED` và tăng `@Version` trong CSDL, khiến test `overwrite_lockedParents_return422` lưu lại biến `assessment` cũ bị `OptimisticLockingFailureException`; đã nạp lại `assessment` ngay sau `confirm` ở `setUp`.
+- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Commit / PR:** chưa commit.

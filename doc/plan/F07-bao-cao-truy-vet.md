@@ -18,7 +18,7 @@ ngược từ một kết quả về dòng điểm trong tệp gốc trong ≤ 3
 
 ## 3. Collection `reports`
 
-`type` (`SECTION_CLO`, `COURSE_PI`, `PROGRAM_PLO`, `DATA_COMPLETENESS`), `title`, `params` (phạm vi lọc), `runId`, `ruleId`, `programVersionId`, `summary`, `limitations`
+`type` (`SECTION_CLO`, `COURSE_PI`, `PROGRAM_PLO` — thông tin độ đầy đủ dữ liệu được hiển thị trực tiếp qua `insufficientData`, `dataCompleteness` và `limitations` trong 3 báo cáo này; đã bỏ loại báo cáo riêng `DATA_COMPLETENESS`), `title`, `params` (phạm vi lọc), `runId`, `ruleId`, `programVersionId`, `summary`, `limitations`
 (chuỗi), `exports[]` (`{ format, fileRef, generatedAt }`), `generatedBy`, `createdAt`. Chỉ mục: `runId`; `(type, programVersionId, createdAt desc)`.
 
 ## 4. Quy tắc nghiệp vụ
@@ -85,7 +85,7 @@ vì sao truy vết đi từng cấp (mỗi kết quả tự chứng minh bằng 
 Mở rộng tầng đọc báo cáo/dashboard của F07 bằng động cơ tổng hợp ma trận 2D đa chiều (**không tạo mới collection hay thay đổi `$jsonSchema` của 25 collections MongoDB v0.7**):
 
 - **Endpoint đã hiện thực (`ReportController`, `AnalyticsController`):**
-  - `POST /api/v1/reports/{id}/export?format=csv|xlsx`: Xuất bản chụp báo cáo (`SECTION_CLO`, `COURSE_PI`, `PROGRAM_PLO`, `DATA_COMPLETENESS`) ra CSV UTF-8 BOM (mặc định `format=csv`) hoặc Excel `.xlsx` (`ReportExcelExporter`), đồng thời ghi nhận `{ format, fileRef, generatedAt }` vào `reports.exports[]`.
+  - `POST /api/v1/reports/{id}/export?format=csv|xlsx`: Xuất bản chụp báo cáo (`SECTION_CLO`, `COURSE_PI`, `PROGRAM_PLO`) ra CSV UTF-8 BOM (mặc định `format=csv`) hoặc Excel `.xlsx` (`ReportExcelExporter`), đồng thời ghi nhận `{ format, fileRef, generatedAt }` vào `reports.exports[]`.
   - `GET /api/v1/reports/analytics`: Trả về cấu trúc ma trận 2D `AnalyticsMatrixResponse` (`dimension`, `level`, `runId`, `isOfficial`, `isStale`, `columns[]`, `rows[]`, `matrix[][]`).
   - `GET /api/v1/reports/analytics/export?format=csv|xlsx`: Xuất ma trận và bảng bản ghi chi tiết ra tệp CSV chuẩn RFC 4180 kèm UTF-8 BOM (`\uFEFF`) (mặc định `format=csv`) hoặc tệp Excel `.xlsx` 2 sheet (`MaTranPhanTich` và `DuLieuChiTiet` qua `MatrixExcelExporter`), có cơ chế chống CSV/Excel Formula Injection (CWE-1236: tiền tố `'` khi giá trị sau trim bắt đầu bằng `=`, `+`, `-`, `@` hoặc bắt đầu bằng `\t`, `\r`). Tham số `format` ngoài `{csv, xlsx}` bị từ chối `400 BAD_REQUEST`.
 - **7 chiều phân tích (`AnalyticsDimension`):**
@@ -112,7 +112,7 @@ Theo nguyên tắc fail-closed và phân quyền RBAC:
 - **ADMIN / QA**: Toàn quyền sinh và xem tất cả các loại báo cáo trên toàn hệ thống.
 - **PROGRAM_MANAGER**: Chỉ được sinh và xem các báo cáo thuộc phạm vi Khoa quản lý (`facultyId == principal.facultyId`).
 - **LECTURER (Phương án A)**:
-  - Chỉ được sinh và xem báo cáo `SECTION_CLO` và `DATA_COMPLETENESS` cho các lớp học phần mình trực tiếp phụ trách (`sectionId` thuộc quyền).
+  - Chỉ được sinh và xem báo cáo `SECTION_CLO` cho các lớp học phần mình trực tiếp phụ trách (`sectionId` thuộc quyền).
   - Nghiêm cấm sinh hoặc xem báo cáo cấp CTĐT/học phần (`COURSE_PI`, `PROGRAM_PLO`) $\to$ HTTP 403 `AccessDeniedException`.
   - Cố tình chọn `sectionId` của lớp khác $\to$ HTTP 403 `AccessDeniedException`.
   - `GET /api/v1/reports`: Tự động lọc danh sách chỉ hiển thị báo cáo của các lớp mình phụ trách.

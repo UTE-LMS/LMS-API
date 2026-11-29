@@ -25,6 +25,7 @@ public class ImportBatchResponse {
   private ImportSourceSystem sourceSystem;
   private ImportColumnMappingDto columnMapping;
   private ReimportPolicy reimportPolicy;
+  private String reason;
   private ImportBatchStatus status;
   private Stats stats;
   private String uploadedBy;

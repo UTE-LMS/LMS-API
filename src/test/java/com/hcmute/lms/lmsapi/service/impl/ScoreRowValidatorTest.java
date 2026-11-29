@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.hcmute.lms.lmsapi.document.ImportColumnMapping;
 import com.hcmute.lms.lmsapi.enums.ImportErrorType;
+import com.hcmute.lms.lmsapi.enums.ReimportPolicy;
 import com.hcmute.lms.lmsapi.util.ScoreCsvParser;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
@@ -257,6 +258,41 @@ class ScoreRowValidatorTest {
     assertThat(result.drafts())
         .extracting(ScoreRowValidator.Draft::studentId)
         .doesNotContain("id-r41", "id-r42", "id-r43", "id-r44", "id-r45");
+  }
+
+  @Test
+  @DisplayName(
+      "OVERWRITE: cho phép ghi đè khóa đã tồn tại trong CSDL nhưng vẫn chặn trùng mã sinh viên trong cùng tệp")
+  void overwriteAllowsExistingDbKeysButStillRejectsInFileDuplicates() {
+    existing.add(ScoreRowValidator.key("id-s1", ITEM_Q1, CLO_1));
+    existing.add(ScoreRowValidator.key("id-s1", ITEM_Q2, CLO_2));
+
+    ScoreRowValidator.Result ok =
+        validator.validate(
+            ScoreCsvParser.parse(
+                "studentCode,Q1,Q2\nS1,3.5,5.5\n".getBytes(StandardCharsets.UTF_8)),
+            0,
+            mapping,
+            columns,
+            enrolled,
+            existing,
+            ReimportPolicy.OVERWRITE);
+    assertThat(ok.errors()).isEmpty();
+    assertThat(ok.drafts()).hasSize(2);
+
+    ScoreRowValidator.Result dupInFile =
+        validator.validate(
+            ScoreCsvParser.parse(
+                "studentCode,Q1,Q2\nS1,3,5\nS1,4,6\n".getBytes(StandardCharsets.UTF_8)),
+            0,
+            mapping,
+            columns,
+            enrolled,
+            existing,
+            ReimportPolicy.OVERWRITE);
+    assertThat(dupInFile.errors())
+        .extracting(ScoreRowValidator.RowError::errorType)
+        .contains(ImportErrorType.DUPLICATE_RECORD);
   }
 
   @Test

@@ -659,28 +659,12 @@ public class AssessmentServiceImpl implements AssessmentService {
 
     return scores.stream()
         .map(
-            score -> {
-              Student student = studentMap.get(score.getStudentId());
-              AssessmentItem item = itemMap.get(score.getItemId());
-              return AssessmentScoreItemResponse.builder()
-                  .id(score.getId())
-                  .sectionId(score.getSectionId())
-                  .assessmentId(score.getAssessmentId())
-                  .studentId(score.getStudentId())
-                  .studentCode(student != null ? student.getStudentCode() : null)
-                  .studentName(student != null ? student.getFullName() : null)
-                  .itemId(score.getItemId())
-                  .itemCode(item != null ? item.getCode() : null)
-                  .bloomLevel(item != null ? item.getBloomLevel() : null)
-                  .cloId(score.getCloId())
-                  .cloCode(cloCodeMap.get(score.getCloId()))
-                  .rawScore(score.getRawScore())
-                  .maxScore(score.getMaxScore())
-                  .importBatchId(score.getImportBatchId())
-                  .sourceRow(score.getSourceRow())
-                  .updatedAt(score.getUpdatedAt())
-                  .build();
-            })
+            score ->
+                AssessmentScoreItemResponse.from(
+                    score,
+                    studentMap.get(score.getStudentId()),
+                    itemMap.get(score.getItemId()),
+                    cloCodeMap.get(score.getCloId())))
         .sorted(
             Comparator.comparing(
                     AssessmentScoreItemResponse::getStudentCode,

@@ -4,8 +4,6 @@ import com.hcmute.lms.lmsapi.document.AggregateResult;
 import com.hcmute.lms.lmsapi.document.CalculationRun;
 import com.hcmute.lms.lmsapi.document.CourseSection;
 import com.hcmute.lms.lmsapi.document.Report;
-import com.hcmute.lms.lmsapi.document.Student;
-import com.hcmute.lms.lmsapi.document.StudentResult;
 import com.hcmute.lms.lmsapi.dto.PageResponse;
 import com.hcmute.lms.lmsapi.dto.ReportCreateRequest;
 import com.hcmute.lms.lmsapi.dto.ReportResponse;
@@ -15,7 +13,6 @@ import com.hcmute.lms.lmsapi.enums.CalculationScope;
 import com.hcmute.lms.lmsapi.enums.CalculationStatus;
 import com.hcmute.lms.lmsapi.enums.ReportType;
 import com.hcmute.lms.lmsapi.enums.ResultLevel;
-import com.hcmute.lms.lmsapi.enums.ResultStatus;
 import com.hcmute.lms.lmsapi.enums.Role;
 import com.hcmute.lms.lmsapi.exception.BusinessRuleViolationException;
 import com.hcmute.lms.lmsapi.exception.ResourceNotFoundException;
@@ -27,8 +24,6 @@ import com.hcmute.lms.lmsapi.repository.CourseSectionRepository;
 import com.hcmute.lms.lmsapi.repository.PiRepository;
 import com.hcmute.lms.lmsapi.repository.PloRepository;
 import com.hcmute.lms.lmsapi.repository.ReportRepository;
-import com.hcmute.lms.lmsapi.repository.StudentRepository;
-import com.hcmute.lms.lmsapi.repository.StudentResultRepository;
 import com.hcmute.lms.lmsapi.service.ReportService;
 import com.hcmute.lms.lmsapi.service.ScopeAuthorizationService;
 import com.hcmute.lms.lmsapi.util.PageableValidationUtils;
@@ -40,7 +35,6 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
@@ -55,11 +49,9 @@ public class ReportServiceImpl implements ReportService {
   private final ReportRepository reportRepository;
   private final CalculationRunRepository calculationRunRepository;
   private final AggregateResultRepository aggregateResultRepository;
-  private final StudentResultRepository studentResultRepository;
   private final CloRepository cloRepository;
   private final PiRepository piRepository;
   private final PloRepository ploRepository;
-  private final StudentRepository studentRepository;
   private final CourseSectionRepository courseSectionRepository;
   private final ScopeAuthorizationService scopeAuthorizationService;
   private final ReportExcelExporter reportExcelExporter;
@@ -164,8 +156,7 @@ public class ReportServiceImpl implements ReportService {
             reports.stream()
                 .filter(
                     r ->
-                        (r.getType() == ReportType.SECTION_CLO
-                                || r.getType() == ReportType.DATA_COMPLETENESS)
+                        r.getType() == ReportType.SECTION_CLO
                             && r.getParams() != null
                             && r.getParams().get("sectionId") instanceof String secId
                             && mySectionIds.contains(secId))
@@ -288,11 +279,6 @@ public class ReportServiceImpl implements ReportService {
     summary.put("startedAt", run.getStartedAt());
     summary.put("finishedAt", run.getFinishedAt());
 
-    if (request.getType() == ReportType.DATA_COMPLETENESS) {
-      buildCompletenessSummary(request, run, summary);
-      return summary;
-    }
-
     List<AggregateResult> aggregates = loadAggregatesForReport(request, run);
     Map<String, SubjectMeta> subjectMeta = loadSubjectMeta(aggregates);
 
@@ -353,51 +339,6 @@ public class ReportServiceImpl implements ReportService {
     return summary;
   }
 
-  private void buildCompletenessSummary(
-      ReportCreateRequest request, CalculationRun run, Map<String, Object> summary) {
-    List<StudentResult> studentResults =
-        request.getSectionId() != null && !request.getSectionId().isBlank()
-            ? studentResultRepository.findByRunIdAndLevelAndSectionId(
-                run.getId(), ResultLevel.CLO, request.getSectionId())
-            : studentResultRepository.findByRunId(run.getId());
-
-    Map<String, String> studentRefs =
-        studentRepository
-            .findAllById(
-                studentResults.stream().map(StudentResult::getStudentId).distinct().toList())
-            .stream()
-            .collect(Collectors.toMap(Student::getId, Student::getStudentCode, (a, b) -> a));
-
-    List<Map<String, Object>> missingList = new ArrayList<>();
-    long total = studentResults.size();
-    long computedCount = 0;
-
-    for (StudentResult sr : studentResults) {
-      if (sr.getStatus() == ResultStatus.COMPUTED) {
-        computedCount++;
-      } else {
-        Map<String, Object> item = new LinkedHashMap<>();
-        item.put("studentResultId", sr.getId());
-        item.put("studentId", sr.getStudentId());
-        item.put("studentCode", studentRefs.get(sr.getStudentId()));
-        item.put("level", sr.getLevel().name());
-        item.put("subjectId", sr.getSubjectId());
-        item.put("sectionId", sr.getSectionId());
-        item.put("status", sr.getStatus().name());
-        item.put("reason", "Thiếu điểm ở một hoặc nhiều bài đánh giá/CLO");
-        missingList.add(item);
-      }
-    }
-
-    double completeness = total > 0 ? (double) computedCount / total : 0.0;
-    summary.put("totalRecords", total);
-    summary.put("computedRecords", computedCount);
-    summary.put("insufficientRecords", missingList.size());
-    summary.put("dataCompleteness", completeness);
-    summary.put("missingEntries", missingList);
-    summary.put("hasIncompleteData", !missingList.isEmpty());
-  }
-
   private List<AggregateResult> loadAggregatesForReport(
       ReportCreateRequest request, CalculationRun run) {
     return switch (request.getType()) {
@@ -411,7 +352,6 @@ public class ReportServiceImpl implements ReportService {
       case COURSE_PI -> aggregateResultRepository.findByRunIdAndLevel(run.getId(), ResultLevel.PI);
       case PROGRAM_PLO ->
           aggregateResultRepository.findByRunIdAndLevel(run.getId(), ResultLevel.PLO);
-      case DATA_COMPLETENESS -> List.of();
     };
   }
 
@@ -498,11 +438,6 @@ public class ReportServiceImpl implements ReportService {
         throw new AccessDeniedException(
             "Giảng viên không có quyền sinh báo cáo cấp CTĐT/học phần (PI/PLO)");
       }
-      if (request.getType() == ReportType.DATA_COMPLETENESS
-          && (request.getSectionId() == null || request.getSectionId().isBlank())) {
-        throw new AccessDeniedException(
-            "Giảng viên phải chỉ định lớp học phần khi sinh báo cáo độ đầy đủ dữ liệu");
-      }
       if (request.getSectionId() != null && !request.getSectionId().isBlank()) {
         if (!scopeAuthorizationService.canAccessSection(
             principal, request.getSectionId(), AccessType.READ)) {
@@ -528,20 +463,6 @@ public class ReportServiceImpl implements ReportService {
                 principal, run.getProgramVersionId(), AccessType.READ)) {
           throw new AccessDeniedException("Không có quyền sinh báo cáo cho phiên bản CTĐT này");
         }
-      } else if (request.getType() == ReportType.DATA_COMPLETENESS) {
-        if (request.getSectionId() != null && !request.getSectionId().isBlank()) {
-          if (!scopeAuthorizationService.canAccessSection(
-              principal, request.getSectionId(), AccessType.READ)) {
-            throw new AccessDeniedException("Không có quyền sinh báo cáo cho lớp học phần này");
-          }
-        } else if (run.getProgramVersionId() != null && !run.getProgramVersionId().isBlank()) {
-          if (!scopeAuthorizationService.canAccessProgramVersion(
-              principal, run.getProgramVersionId(), AccessType.READ)) {
-            throw new AccessDeniedException("Không có quyền sinh báo cáo cho phiên bản CTĐT này");
-          }
-        } else {
-          throw new AccessDeniedException("Không có quyền sinh báo cáo độ đầy đủ dữ liệu");
-        }
       }
     }
   }
@@ -561,7 +482,6 @@ public class ReportServiceImpl implements ReportService {
       case SECTION_CLO -> "Báo cáo CLO theo lớp học phần";
       case COURSE_PI -> "Báo cáo PI theo học phần/khóa";
       case PROGRAM_PLO -> "Báo cáo PLO theo CTĐT";
-      case DATA_COMPLETENESS -> "Báo cáo độ đầy đủ dữ liệu";
     };
   }
 

@@ -77,3 +77,11 @@ Theo kiến trúc phân quyền RBAC và nguyên tắc đặc quyền tối thi�
   - Cố tình truy vấn kết quả cấp CTĐT (`level = PI` hoặc `PLO`) $\to$ bị từ chối với HTTP 403 `AccessDeniedException`.
   - Cố tình xem kết quả của lớp học phần khác $\to$ HTTP 403 `AccessDeniedException`.
   - Khi không truyền `sectionId`, hệ thống tự động lọc dữ liệu trả về chỉ thuộc các lớp học phần giảng viên phụ trách.
+
+## 6. Tối ưu hiệu năng tính toán (Nhóm 1 — Batch Preloading, Indexing & Bulk Insert)
+
+Để tránh N+1 query và nghẽn ghi từng lượt nhỏ khi chạy `scope = PROGRAM | COHORT` trên nhiều lớp học phần và sinh viên (`CalculationServiceImpl.executeFourLevelCalculation`):
+1. **Batch-preload trước vòng lặp lớp học phần:** Nạp một lần bằng `$in` toàn bộ `syllabi`, `clos` (`findBySyllabusIdInOrderByCodeAsc`), `enrollments` (`findBySectionIdInAndStatus`, lọc `cohorts` tập trung bằng 1 lần `studentRepository.findAllById`), và `assessments` (`findBySectionIdInOrderByCodeAsc`).
+2. **Nạp điểm theo chunk lớp (`SCORE_LOAD_SECTION_CHUNK_SIZE = 25`):** Mỗi lần nạp điểm của tối đa 25 lớp qua `ScoreRepository.findBySectionIdIn(...)` nhằm giảm round-trip mà vẫn kiểm soát mức tiêu thụ RAM.
+3. **Pre-index điểm $O(1)$ ở Cấp 1:** Gom `sectionScores` vào `Map<String, List<Score>>` theo khóa `assessmentId:cloId:studentId` thay vì `sectionScores.stream().filter(...)` ($O(N^2)$) trong vòng lặp sinh viên; đồng thời tái sử dụng danh sách `pis` đã nạp ở Cấp 3 cho Cấp 4.
+4. **Cấp sẵn `ObjectId` & Bulk Insert không thứ tự (`BULK_INSERT_BATCH_SIZE = 2000`):** Sinh trước `new ObjectId().toHexString()` cho `StudentResult` (để Cấp 2, 3, 4 tham chiếu `inputs[].refId` ngay trong bộ nhớ) và `AggregateResult`, sau khi toàn bộ 4 cấp độ tính xong không lỗi mới thực hiện `mongoTemplate.bulkOps(BulkOperations.BulkMode.UNORDERED, ...)` theo từng lô 2.000 bản ghi — vừa tăng tốc rõ rệt vừa tránh dữ liệu dở dang nếu phát sinh lỗi validate trọng số giữa chừng.

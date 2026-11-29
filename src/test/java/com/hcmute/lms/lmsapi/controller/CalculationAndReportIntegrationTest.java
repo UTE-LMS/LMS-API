@@ -499,33 +499,6 @@ class CalculationAndReportIntegrationTest extends IntegrationTestBase {
         .perform(postAs(qaToken, "/api/v1/reports/{id}/export?format=pdf", null, createdReportId))
         .andExpect(status().isBadRequest());
 
-    // Xuất Excel báo cáo DATA_COMPLETENESS chứa sinh viên thiếu điểm s2
-    ReportCreateRequest compReq =
-        ReportCreateRequest.builder()
-            .type(ReportType.DATA_COMPLETENESS)
-            .runId(createdRunId)
-            .sectionId(section.getId())
-            .build();
-    MvcResult compRes =
-        mockMvc
-            .perform(postAs(qaToken, "/api/v1/reports", compReq))
-            .andExpect(status().isCreated())
-            .andReturn();
-    String compReportId = JsonPath.read(compRes.getResponse().getContentAsString(), "$.id");
-    extraReportIds.add(compReportId);
-
-    MvcResult compXlsxRes =
-        mockMvc
-            .perform(postAs(qaToken, "/api/v1/reports/{id}/export?format=xlsx", null, compReportId))
-            .andExpect(status().isOk())
-            .andReturn();
-    try (Workbook wb =
-        new XSSFWorkbook(
-            new ByteArrayInputStream(compXlsxRes.getResponse().getContentAsByteArray()))) {
-      Sheet sheet = wb.getSheet("BaoCao");
-      Assertions.assertThat(findRowContaining(sheet, s2.getStudentCode(), "CLO")).isNotNull();
-    }
-
     // Truy vết ngược: PLO student_result -> PI -> CLO -> ASSESSMENT_CLO -> SCORE -> ImportBatch
     MvcResult ploSrRes =
         mockMvc

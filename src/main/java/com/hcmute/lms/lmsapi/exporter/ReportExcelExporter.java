@@ -1,7 +1,6 @@
 package com.hcmute.lms.lmsapi.exporter;
 
 import com.hcmute.lms.lmsapi.document.Report;
-import com.hcmute.lms.lmsapi.enums.ReportType;
 import com.hcmute.lms.lmsapi.exporter.ExcelExportSupport.StyleRole;
 import com.hcmute.lms.lmsapi.exporter.ExcelExportSupport.WorkbookStyles;
 import java.io.IOException;
@@ -46,11 +45,7 @@ public class ReportExcelExporter {
       rowIdx = writeReportMetadata(sheet, rowIdx, report, summary, styles, colWidths);
       rowIdx++;
 
-      if (report != null && report.getType() == ReportType.DATA_COMPLETENESS) {
-        writeCompletenessSection(sheet, rowIdx, summary, styles, colWidths);
-      } else {
-        writeAggregateItemsSection(sheet, rowIdx, summary, styles, colWidths);
-      }
+      writeAggregateItemsSection(sheet, rowIdx, summary, styles, colWidths);
 
       ExcelExportSupport.applyColumnWidths(sheet, colWidths);
       return ExcelExportSupport.toBytes(workbook);
@@ -92,80 +87,6 @@ public class ReportExcelExporter {
         sheet, r++, "Giới hạn kết luận", limitations, styles, colWidths);
     ExcelExportSupport.writeMetadataRow(sheet, r++, "Thời điểm tạo", createdAt, styles, colWidths);
     return r;
-  }
-
-  private void writeCompletenessSection(
-      Sheet sheet,
-      int startRow,
-      Map<String, Object> summary,
-      WorkbookStyles styles,
-      int[] colWidths) {
-    int r = startRow;
-
-    writeStatRow(
-        sheet, r++, "Tổng bản ghi", asNumber(summary.get("totalRecords")), styles, colWidths);
-    writeStatRow(
-        sheet, r++, "Đã tính được", asNumber(summary.get("computedRecords")), styles, colWidths);
-    writeStatRow(
-        sheet,
-        r++,
-        "Thiếu dữ liệu",
-        asNumber(summary.get("insufficientRecords")),
-        styles,
-        colWidths);
-
-    Row compRow = sheet.createRow(r++);
-    ExcelExportSupport.writeTextCell(
-        compRow, 0, "Độ đầy đủ dữ liệu", styles, StyleRole.META_LABEL, colWidths);
-    ExcelExportSupport.writeDoubleCell(
-        compRow,
-        1,
-        asDouble(summary.get("dataCompleteness")),
-        styles,
-        StyleRole.PERCENT,
-        colWidths);
-
-    r++;
-    String[] headers = {
-      "Mã SV", "Cấp độ", "Mã đối tượng (SubjectId)", "Mã lớp (SectionId)", "Trạng thái", "Lý do"
-    };
-    Row headerRow = sheet.createRow(r++);
-    for (int c = 0; c < headers.length; c++) {
-      ExcelExportSupport.writeTextCell(
-          headerRow, c, headers[c], styles, StyleRole.HEADER, colWidths);
-    }
-
-    Object missingObj = summary.get("missingEntries");
-    if (missingObj instanceof List<?> entries && !entries.isEmpty()) {
-      for (Object entryObj : entries) {
-        if (entryObj instanceof Map<?, ?> entry) {
-          Row row = sheet.createRow(r++);
-          ExcelExportSupport.writeTextCell(
-              row, 0, asString(entry.get("studentCode")), styles, StyleRole.TEXT, colWidths);
-          ExcelExportSupport.writeTextCell(
-              row, 1, asString(entry.get("level")), styles, StyleRole.TEXT, colWidths);
-          ExcelExportSupport.writeTextCell(
-              row, 2, asString(entry.get("subjectId")), styles, StyleRole.TEXT, colWidths);
-          ExcelExportSupport.writeTextCell(
-              row, 3, asString(entry.get("sectionId")), styles, StyleRole.TEXT, colWidths);
-          ExcelExportSupport.writeTextCell(
-              row, 4, asString(entry.get("status")), styles, StyleRole.TEXT, colWidths);
-          ExcelExportSupport.writeTextCell(
-              row, 5, asString(entry.get("reason")), styles, StyleRole.TEXT, colWidths);
-        }
-      }
-    } else {
-      Row emptyRow = sheet.createRow(r);
-      ExcelExportSupport.writeTextCell(
-          emptyRow, 0, "Không có bản ghi thiếu dữ liệu.", styles, StyleRole.TEXT, colWidths);
-    }
-  }
-
-  private void writeStatRow(
-      Sheet sheet, int rowIdx, String label, Number value, WorkbookStyles styles, int[] colWidths) {
-    Row row = sheet.createRow(rowIdx);
-    ExcelExportSupport.writeTextCell(row, 0, label, styles, StyleRole.META_LABEL, colWidths);
-    ExcelExportSupport.writeIntCell(row, 1, value, styles, colWidths);
   }
 
   private void writeAggregateItemsSection(

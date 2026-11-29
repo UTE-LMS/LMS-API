@@ -50,7 +50,7 @@
 
 - **Làm gì:**
   - `MatrixCsvExporter`: Chuyển `AnalyticsMatrixResponse` thành mảng `byte[]` UTF-8 có 3 byte BOM (`0xEF, 0xBB, 0xBF`) ở đầu tệp, gồm cả bảng ma trận tỷ lệ đạt và bảng chi tiết 10 chỉ số thô.
-  - `ReportExcelExporter` & `MatrixExcelExporter` (dùng chung `ExcelExportSupport`): Xuất bản chụp `Report` (sheet `BaoCao` cho cả 4 loại báo cáo kể cả `DATA_COMPLETENESS`) và ma trận phân tích đa chiều 2 sheet (`MaTranPhanTich` + `DuLieuChiTiet`) sang định dạng `.xlsx` khi truyền `?format=xlsx` (mặc định giữ `format=csv` để tương thích ngược; định dạng khác ngoài `csv|xlsx` trả `400`).
+  - `ReportExcelExporter` & `MatrixExcelExporter` (dùng chung `ExcelExportSupport`): Xuất bản chụp `Report` (sheet `BaoCao` cho 3 loại báo cáo `SECTION_CLO`, `COURSE_PI`, `PROGRAM_PLO`) và ma trận phân tích đa chiều 2 sheet (`MaTranPhanTich` + `DuLieuChiTiet`) sang định dạng `.xlsx` khi truyền `?format=xlsx` (mặc định giữ `format=csv` để tương thích ngược; định dạng khác ngoài `csv|xlsx` trả `400`).
   - Chống Formula Injection (CWE-1236) trên cả CSV và Excel (`CellType.STRING` kèm tiền tố `'` nếu giá trị sau `trim()` bắt đầu bằng `=`, `+`, `-`, `@` hoặc bắt đầu bằng `\t`, `\r`). Các ô có mẫu số bằng `0` (`mean`, `passRate`, `passRateOfEnrolled` là `null`) được giữ trống hoàn toàn trong Excel, không bao giờ ép về `0.0`.
 - **Vì sao có:**
   - Hỗ trợ cả xuất nhanh CSV UTF-8 BOM lẫn tệp `.xlsx` định dạng sẵn bảng, phần trăm (`0.00%`), số thập phân (`0.000`) và tách 2 sheet riêng biệt để QA/Giảng viên nộp minh chứng trực tiếp mà không phải tách cột thủ công.

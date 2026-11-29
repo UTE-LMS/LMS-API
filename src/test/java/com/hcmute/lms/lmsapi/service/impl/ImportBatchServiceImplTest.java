@@ -50,6 +50,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.mongodb.core.MongoTemplate;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("F05b: ImportBatchServiceImpl unit tests")
@@ -73,6 +74,7 @@ class ImportBatchServiceImplTest {
   @Mock private ScoreRowValidator rowValidator;
   @Mock private ImportBatchMapper batchMapper;
   @Mock private AuditService auditService;
+  @Mock private MongoTemplate mongoTemplate;
 
   private ImportBatchServiceImpl service;
   private String sectionId;
@@ -101,7 +103,8 @@ class ImportBatchServiceImplTest {
             fileStorage,
             rowValidator,
             batchMapper,
-            auditService);
+            auditService,
+            mongoTemplate);
     sectionId = new ObjectId().toHexString();
     assessmentId = new ObjectId().toHexString();
     termId = new ObjectId().toHexString();

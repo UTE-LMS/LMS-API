@@ -2,6 +2,7 @@ package com.hcmute.lms.lmsapi.service.impl;
 
 import com.hcmute.lms.lmsapi.document.ImportColumnMapping;
 import com.hcmute.lms.lmsapi.enums.ImportErrorType;
+import com.hcmute.lms.lmsapi.enums.ReimportPolicy;
 import com.hcmute.lms.lmsapi.util.ScoreCsvParser;
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -48,6 +49,7 @@ public class ScoreRowValidator {
       List<Column> columns,
       Map<String, String> enrolledStudentIdByRef,
       Set<String> existingKeys,
+      ReimportPolicy reimportPolicy,
       Map<String, Integer> firstLineOfRef) {}
 
   public static String key(String studentId, String itemId, String cloId) {
@@ -61,6 +63,26 @@ public class ScoreRowValidator {
       List<Column> columns,
       Map<String, String> enrolledStudentIdByRef,
       Set<String> existingKeys) {
+    return validate(
+        table,
+        studentIndex,
+        mapping,
+        columns,
+        enrolledStudentIdByRef,
+        existingKeys,
+        ReimportPolicy.REJECT_ON_CONFLICT);
+  }
+
+  public Result validate(
+      ScoreCsvParser.Table table,
+      int studentIndex,
+      ImportColumnMapping mapping,
+      List<Column> columns,
+      Map<String, String> enrolledStudentIdByRef,
+      Set<String> existingKeys,
+      ReimportPolicy reimportPolicy) {
+    ReimportPolicy effectivePolicy =
+        reimportPolicy != null ? reimportPolicy : ReimportPolicy.REJECT_ON_CONFLICT;
     Context ctx =
         new Context(
             table.headers().size(),
@@ -69,6 +91,7 @@ public class ScoreRowValidator {
             List.copyOf(columns),
             enrolledStudentIdByRef,
             existingKeys,
+            effectivePolicy,
             new HashMap<>());
     List<RowError> errors = new ArrayList<>();
     List<Draft> drafts = new ArrayList<>();
@@ -177,7 +200,8 @@ public class ScoreRowValidator {
     if (studentId == null) {
       return;
     }
-    if (ctx.existingKeys().contains(key(studentId, column.itemId(), column.cloId()))) {
+    if (ctx.reimportPolicy() != ReimportPolicy.OVERWRITE
+        && ctx.existingKeys().contains(key(studentId, column.itemId(), column.cloId()))) {
       errors.add(
           new RowError(
               row.lineNumber(),

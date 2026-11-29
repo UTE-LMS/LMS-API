@@ -4,6 +4,5 @@ package com.hcmute.lms.lmsapi.enums;
 public enum ReportType {
   SECTION_CLO,
   COURSE_PI,
-  PROGRAM_PLO,
-  DATA_COMPLETENESS
+  PROGRAM_PLO
 }

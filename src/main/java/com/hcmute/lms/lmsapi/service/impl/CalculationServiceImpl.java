@@ -79,10 +79,12 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.bson.types.ObjectId;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.mongodb.core.BulkOperations;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
@@ -98,6 +100,8 @@ public class CalculationServiceImpl implements CalculationService {
 
   private static final double WEIGHT_TOLERANCE = 1e-4;
   private static final double DEFAULT_PASS_THRESHOLD = 0.5;
+  private static final int SCORE_LOAD_SECTION_CHUNK_SIZE = 25;
+  private static final int BULK_INSERT_BATCH_SIZE = 2000;
 
   private final CalculationRunRepository calculationRunRepository;
   private final StudentResultRepository studentResultRepository;
@@ -572,78 +576,136 @@ public class CalculationServiceImpl implements CalculationService {
     List<StudentResult> allSectionCloResults = new ArrayList<>();
     Set<String> cohortStudentIds = new LinkedHashSet<>();
 
-    for (CourseSection section : sections) {
-      Syllabus syllabus =
-          syllabusRepository
-              .findById(section.getSyllabusId())
-              .orElseThrow(
-                  () ->
-                      new ResourceNotFoundException(
-                          "Không tìm thấy đề cương của lớp: " + section.getCode()));
-      List<Clo> clos = cloRepository.findBySyllabusIdOrderByCodeAsc(syllabus.getId());
-      Map<String, Clo> cloMap = clos.stream().collect(Collectors.toMap(Clo::getId, c -> c));
-
-      List<Enrollment> enrollments =
-          filterEnrollmentsByCohort(
-              enrollmentRepository.findBySectionIdAndStatus(
-                  section.getId(), EnrollmentStatus.ENROLLED),
-              request.getCohorts());
-      List<String> studentIds = enrollments.stream().map(Enrollment::getStudentId).toList();
-      cohortStudentIds.addAll(studentIds);
-
-      List<Assessment> assessments =
-          assessmentRepository.findBySectionIdOrderByCodeAsc(section.getId()).stream()
-              .filter(
-                  a ->
-                      a.getStatus() == AssessmentStatus.LOCKED
-                          || a.getStatus() == AssessmentStatus.SCORE_ENTERED)
+    if (!sections.isEmpty()) {
+      List<String> sectionIds =
+          sections.stream().map(CourseSection::getId).filter(Objects::nonNull).toList();
+      List<String> syllabusIds =
+          sections.stream()
+              .map(CourseSection::getSyllabusId)
+              .filter(Objects::nonNull)
+              .distinct()
               .toList();
 
-      List<Score> sectionScores = scoreRepository.findBySectionId(section.getId());
-      totalScores += sectionScores.size();
-      for (Score s : sectionScores) {
-        if (s.getUpdatedAt() != null
-            && (lastScoreUpdatedAt == null || s.getUpdatedAt().isAfter(lastScoreUpdatedAt))) {
-          lastScoreUpdatedAt = s.getUpdatedAt();
+      Map<String, Syllabus> syllabusMap =
+          syllabusIds.isEmpty()
+              ? Map.of()
+              : syllabusRepository.findAllById(syllabusIds).stream()
+                  .collect(Collectors.toMap(Syllabus::getId, Function.identity(), (a, b) -> a));
+
+      Map<String, List<Clo>> closBySyllabusId =
+          syllabusMap.isEmpty()
+              ? Map.of()
+              : cloRepository.findBySyllabusIdInOrderByCodeAsc(syllabusMap.keySet()).stream()
+                  .collect(Collectors.groupingBy(Clo::getSyllabusId));
+
+      List<Enrollment> allEnrollments =
+          sectionIds.isEmpty()
+              ? List.of()
+              : filterEnrollmentsByCohort(
+                  enrollmentRepository.findBySectionIdInAndStatus(
+                      sectionIds, EnrollmentStatus.ENROLLED),
+                  request.getCohorts());
+      Map<String, List<Enrollment>> enrollmentsBySectionId =
+          allEnrollments.stream().collect(Collectors.groupingBy(Enrollment::getSectionId));
+
+      Map<String, List<Assessment>> assessmentsBySectionId =
+          sectionIds.isEmpty()
+              ? Map.of()
+              : assessmentRepository.findBySectionIdInOrderByCodeAsc(sectionIds).stream()
+                  .filter(
+                      a ->
+                          a.getStatus() == AssessmentStatus.LOCKED
+                              || a.getStatus() == AssessmentStatus.SCORE_ENTERED)
+                  .collect(Collectors.groupingBy(Assessment::getSectionId));
+
+      for (int i = 0; i < sections.size(); i += SCORE_LOAD_SECTION_CHUNK_SIZE) {
+        int end = Math.min(i + SCORE_LOAD_SECTION_CHUNK_SIZE, sections.size());
+        List<CourseSection> chunkSections = sections.subList(i, end);
+        List<String> chunkSectionIds =
+            chunkSections.stream().map(CourseSection::getId).filter(Objects::nonNull).toList();
+        Map<String, List<Score>> scoresBySectionId =
+            chunkSectionIds.isEmpty()
+                ? Map.of()
+                : scoreRepository.findBySectionIdIn(chunkSectionIds).stream()
+                    .collect(Collectors.groupingBy(Score::getSectionId));
+
+        for (CourseSection section : chunkSections) {
+          Syllabus syllabus =
+              section.getSyllabusId() != null ? syllabusMap.get(section.getSyllabusId()) : null;
+          if (syllabus == null) {
+            throw new ResourceNotFoundException(
+                "Không tìm thấy đề cương của lớp: " + section.getCode());
+          }
+          List<Clo> clos = closBySyllabusId.getOrDefault(syllabus.getId(), List.of());
+          Map<String, Clo> cloMap = clos.stream().collect(Collectors.toMap(Clo::getId, c -> c));
+
+          List<Enrollment> enrollments =
+              enrollmentsBySectionId.getOrDefault(section.getId(), List.of());
+          List<String> studentIds = enrollments.stream().map(Enrollment::getStudentId).toList();
+          cohortStudentIds.addAll(studentIds);
+
+          List<Assessment> assessments =
+              assessmentsBySectionId.getOrDefault(section.getId(), List.of());
+
+          List<Score> sectionScores = scoresBySectionId.getOrDefault(section.getId(), List.of());
+          totalScores += sectionScores.size();
+          for (Score s : sectionScores) {
+            if (s.getUpdatedAt() != null
+                && (lastScoreUpdatedAt == null || s.getUpdatedAt().isAfter(lastScoreUpdatedAt))) {
+              lastScoreUpdatedAt = s.getUpdatedAt();
+            }
+          }
+
+          // Cấp độ 1: ASSESSMENT_CLO
+          // Map<(assessmentId, cloId), Map<studentId, StudentResult>>
+          Map<String, Map<String, StudentResult>> level1ByAssessmentClo =
+              computeLevel1AssessmentClo(
+                  run,
+                  section,
+                  syllabus,
+                  programVersionId,
+                  cloMap,
+                  assessments,
+                  studentIds,
+                  sectionScores,
+                  acc);
+
+          // Cấp độ 2: CLO toàn học phần
+          List<StudentResult> sectionCloResults =
+              computeLevel2CourseClo(
+                  run,
+                  section,
+                  syllabus,
+                  programVersionId,
+                  clos,
+                  assessments,
+                  studentIds,
+                  level1ByAssessmentClo,
+                  acc);
+          allSectionCloResults.addAll(sectionCloResults);
         }
       }
-
-      // Cấp độ 1: ASSESSMENT_CLO
-      // Map<(assessmentId, cloId), Map<studentId, StudentResult>>
-      Map<String, Map<String, StudentResult>> level1ByAssessmentClo =
-          computeLevel1AssessmentClo(
-              run,
-              section,
-              syllabus,
-              programVersionId,
-              cloMap,
-              assessments,
-              studentIds,
-              sectionScores,
-              acc);
-
-      // Cấp độ 2: CLO toàn học phần
-      List<StudentResult> sectionCloResults =
-          computeLevel2CourseClo(
-              run,
-              section,
-              syllabus,
-              programVersionId,
-              clos,
-              assessments,
-              studentIds,
-              level1ByAssessmentClo,
-              acc);
-      allSectionCloResults.addAll(sectionCloResults);
     }
 
     // Cấp độ 3 & 4: PI -> PLO (khi có programVersionId)
     if (programVersionId != null && !programVersionId.isBlank()) {
+      List<Pi> pis = piRepository.findByProgramVersionIdOrderByDisplayOrderAsc(programVersionId);
       List<StudentResult> piResults =
           computeLevel3Pi(
-              run, request, programVersionId, cohortStudentIds, allSectionCloResults, termMap, acc);
-      computeLevel4Plo(run, request, programVersionId, cohortStudentIds, piResults, acc);
+              run,
+              request,
+              programVersionId,
+              pis,
+              cohortStudentIds,
+              allSectionCloResults,
+              termMap,
+              acc);
+      computeLevel4Plo(run, request, programVersionId, pis, cohortStudentIds, piResults, acc);
     }
+
+    // Ghi hàng loạt theo từng lô lớn sau khi toàn bộ 4 cấp độ đã tính toán hợp lệ
+    bulkInsertInBatches(acc.studentResults, StudentResult.class);
+    bulkInsertInBatches(acc.aggregateResults, AggregateResult.class);
 
     acc.dataSnapshot =
         CalculationRun.DataSnapshot.builder()
@@ -658,6 +720,19 @@ public class CalculationServiceImpl implements CalculationService {
     return acc;
   }
 
+  private <T> void bulkInsertInBatches(List<T> documents, Class<T> entityClass) {
+    if (documents == null || documents.isEmpty()) {
+      return;
+    }
+    for (int i = 0; i < documents.size(); i += BULK_INSERT_BATCH_SIZE) {
+      int end = Math.min(i + BULK_INSERT_BATCH_SIZE, documents.size());
+      mongoTemplate
+          .bulkOps(BulkOperations.BulkMode.UNORDERED, entityClass)
+          .insert(documents.subList(i, end))
+          .execute();
+    }
+  }
+
   private Map<String, Map<String, StudentResult>> computeLevel1AssessmentClo(
       CalculationRun run,
       CourseSection section,
@@ -669,6 +744,16 @@ public class CalculationServiceImpl implements CalculationService {
       List<Score> sectionScores,
       ExecutionAccumulator acc) {
     Map<String, Map<String, StudentResult>> level1Map = new HashMap<>();
+    Map<String, List<Score>> scoresByKey = new HashMap<>();
+    for (Score sc : sectionScores) {
+      if (sc.getAssessmentId() != null && sc.getCloId() != null && sc.getStudentId() != null) {
+        scoresByKey
+            .computeIfAbsent(
+                sc.getAssessmentId() + ":" + sc.getCloId() + ":" + sc.getStudentId(),
+                k -> new ArrayList<>())
+            .add(sc);
+      }
+    }
 
     for (Assessment assessment : assessments) {
       Map<String, Double> cloMaxTotal = new LinkedHashMap<>();
@@ -695,13 +780,8 @@ public class CalculationServiceImpl implements CalculationService {
 
         for (String studentId : studentIds) {
           List<Score> matchedScores =
-              sectionScores.stream()
-                  .filter(
-                      sc ->
-                          assessment.getId().equals(sc.getAssessmentId())
-                              && cloId.equals(sc.getCloId())
-                              && studentId.equals(sc.getStudentId()))
-                  .toList();
+              scoresByKey.getOrDefault(
+                  assessment.getId() + ":" + cloId + ":" + studentId, List.of());
 
           StudentResult sr;
           if (!matchedScores.isEmpty()) {
@@ -723,6 +803,7 @@ public class CalculationServiceImpl implements CalculationService {
                     .toList();
             sr =
                 StudentResult.builder()
+                    .id(new ObjectId().toHexString())
                     .runId(run.getId())
                     .level(ResultLevel.ASSESSMENT_CLO)
                     .subjectId(cloId)
@@ -765,9 +846,8 @@ public class CalculationServiceImpl implements CalculationService {
           batchResults.add(sr);
         }
 
-        List<StudentResult> saved = studentResultRepository.saveAll(batchResults);
-        acc.studentResults.addAll(saved);
-        for (StudentResult sr : saved) {
+        acc.studentResults.addAll(batchResults);
+        for (StudentResult sr : batchResults) {
           byStudent.put(sr.getStudentId(), sr);
         }
         level1Map.put(assessment.getId() + ":" + cloId, byStudent);
@@ -785,10 +865,10 @@ public class CalculationServiceImpl implements CalculationService {
                     .termId(section.getTermId())
                     .build(),
                 studentIds.size(),
-                saved,
+                batchResults,
                 threshold,
                 programVersionId);
-        acc.aggregateResults.add(aggregateResultRepository.save(agg));
+        acc.aggregateResults.add(agg);
       }
     }
     return level1Map;
@@ -864,6 +944,7 @@ public class CalculationServiceImpl implements CalculationService {
           double value = clamp01(weightedValue);
           sr =
               StudentResult.builder()
+                  .id(new ObjectId().toHexString())
                   .runId(run.getId())
                   .level(ResultLevel.CLO)
                   .subjectId(clo.getId())
@@ -903,9 +984,8 @@ public class CalculationServiceImpl implements CalculationService {
         batchResults.add(sr);
       }
 
-      List<StudentResult> saved = studentResultRepository.saveAll(batchResults);
-      acc.studentResults.addAll(saved);
-      allLevel2.addAll(saved);
+      acc.studentResults.addAll(batchResults);
+      allLevel2.addAll(batchResults);
 
       AggregateResult agg =
           buildAggregate(
@@ -920,10 +1000,10 @@ public class CalculationServiceImpl implements CalculationService {
                   .termId(section.getTermId())
                   .build(),
               studentIds.size(),
-              saved,
+              batchResults,
               threshold,
               programVersionId);
-      acc.aggregateResults.add(aggregateResultRepository.save(agg));
+      acc.aggregateResults.add(agg);
     }
     return allLevel2;
   }
@@ -932,11 +1012,11 @@ public class CalculationServiceImpl implements CalculationService {
       CalculationRun run,
       CalculationRunRequest request,
       String programVersionId,
+      List<Pi> pis,
       Set<String> cohortStudentIds,
       List<StudentResult> allSectionCloResults,
       Map<String, Term> termMap,
       ExecutionAccumulator acc) {
-    List<Pi> pis = piRepository.findByProgramVersionIdOrderByDisplayOrderAsc(programVersionId);
     List<CloPiLink> links = cloPiLinkRepository.findByProgramVersionId(programVersionId);
     if (pis.isEmpty() || links.isEmpty() || cohortStudentIds.isEmpty()) {
       return List.of();
@@ -998,6 +1078,7 @@ public class CalculationServiceImpl implements CalculationService {
           double value = clamp01(weightedSum / weightDenom);
           sr =
               StudentResult.builder()
+                  .id(new ObjectId().toHexString())
                   .runId(run.getId())
                   .level(ResultLevel.PI)
                   .subjectId(pi.getId())
@@ -1036,9 +1117,8 @@ public class CalculationServiceImpl implements CalculationService {
         batchResults.add(sr);
       }
 
-      List<StudentResult> saved = studentResultRepository.saveAll(batchResults);
-      acc.studentResults.addAll(saved);
-      allPiResults.addAll(saved);
+      acc.studentResults.addAll(batchResults);
+      allPiResults.addAll(batchResults);
 
       AggregateResult agg =
           buildAggregate(
@@ -1054,10 +1134,10 @@ public class CalculationServiceImpl implements CalculationService {
                   .termId(request.getTermId())
                   .build(),
               cohortStudentIds.size(),
-              saved,
+              batchResults,
               threshold,
               programVersionId);
-      acc.aggregateResults.add(aggregateResultRepository.save(agg));
+      acc.aggregateResults.add(agg);
     }
     return allPiResults;
   }
@@ -1066,11 +1146,11 @@ public class CalculationServiceImpl implements CalculationService {
       CalculationRun run,
       CalculationRunRequest request,
       String programVersionId,
+      List<Pi> pis,
       Set<String> cohortStudentIds,
       List<StudentResult> piResults,
       ExecutionAccumulator acc) {
     List<Plo> plos = ploRepository.findByProgramVersionIdOrderByDisplayOrderAsc(programVersionId);
-    List<Pi> pis = piRepository.findByProgramVersionIdOrderByDisplayOrderAsc(programVersionId);
     if (plos.isEmpty() || pis.isEmpty() || cohortStudentIds.isEmpty()) {
       return;
     }
@@ -1135,6 +1215,7 @@ public class CalculationServiceImpl implements CalculationService {
           double value = clamp01(weightedSum / weightDenom);
           sr =
               StudentResult.builder()
+                  .id(new ObjectId().toHexString())
                   .runId(run.getId())
                   .level(ResultLevel.PLO)
                   .subjectId(plo.getId())
@@ -1173,8 +1254,7 @@ public class CalculationServiceImpl implements CalculationService {
         batchResults.add(sr);
       }
 
-      List<StudentResult> saved = studentResultRepository.saveAll(batchResults);
-      acc.studentResults.addAll(saved);
+      acc.studentResults.addAll(batchResults);
 
       AggregateResult agg =
           buildAggregate(
@@ -1190,10 +1270,10 @@ public class CalculationServiceImpl implements CalculationService {
                   .termId(request.getTermId())
                   .build(),
               cohortStudentIds.size(),
-              saved,
+              batchResults,
               threshold,
               programVersionId);
-      acc.aggregateResults.add(aggregateResultRepository.save(agg));
+      acc.aggregateResults.add(agg);
     }
   }
 
@@ -1315,14 +1395,21 @@ public class CalculationServiceImpl implements CalculationService {
 
   private List<Enrollment> filterEnrollmentsByCohort(
       List<Enrollment> enrollments, List<String> cohorts) {
-    if (cohorts == null || cohorts.isEmpty()) {
-      return enrollments;
+    if (enrollments == null || enrollments.isEmpty() || cohorts == null || cohorts.isEmpty()) {
+      return enrollments != null ? enrollments : List.of();
     }
     Set<String> cohortSet = new LinkedHashSet<>(cohorts);
+    List<String> studentIds =
+        enrollments.stream()
+            .map(Enrollment::getStudentId)
+            .filter(Objects::nonNull)
+            .distinct()
+            .toList();
+    if (studentIds.isEmpty()) {
+      return List.of();
+    }
     Map<String, Student> students =
-        studentRepository
-            .findAllById(enrollments.stream().map(Enrollment::getStudentId).toList())
-            .stream()
+        studentRepository.findAllById(studentIds).stream()
             .collect(Collectors.toMap(Student::getId, s -> s));
     return enrollments.stream()
         .filter(
@@ -1377,6 +1464,7 @@ public class CalculationServiceImpl implements CalculationService {
     double dataCompleteness = enrolledCount > 0 ? (double) computed.size() / enrolledCount : 0.0;
 
     return AggregateResult.builder()
+        .id(new ObjectId().toHexString())
         .runId(runId)
         .level(level)
         .subjectId(subjectId)
@@ -1410,6 +1498,7 @@ public class CalculationServiceImpl implements CalculationService {
       String programVersionId,
       String syllabusId) {
     return StudentResult.builder()
+        .id(new ObjectId().toHexString())
         .runId(runId)
         .level(level)
         .subjectId(subjectId)
