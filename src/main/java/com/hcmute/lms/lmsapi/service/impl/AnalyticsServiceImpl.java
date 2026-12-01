@@ -1030,8 +1030,7 @@ public class AnalyticsServiceImpl implements AnalyticsService {
 
         if (runId != null && request.getProgramVersionId() != null) {
           List<Plo> plos =
-              ploRepository.findByProgramVersionIdOrderByDisplayOrderAsc(
-                  request.getProgramVersionId());
+              ploRepository.findByProgramVersionIdOrderByCodeAsc(request.getProgramVersionId());
           List<AggregateResult> aggregates =
               aggregateResultRepository.findByRunIdAndLevel(runId, ResultLevel.PLO);
 
@@ -1670,7 +1669,7 @@ public class AnalyticsServiceImpl implements AnalyticsService {
   }
 
   private List<MatrixHeader> loadPloHeaders(String programVersionId) {
-    return ploRepository.findByProgramVersionIdOrderByDisplayOrderAsc(programVersionId).stream()
+    return ploRepository.findByProgramVersionIdOrderByCodeAsc(programVersionId).stream()
         .map(
             plo ->
                 MatrixHeader.builder()
@@ -1686,7 +1685,7 @@ public class AnalyticsServiceImpl implements AnalyticsService {
   }
 
   private List<MatrixHeader> loadPiHeaders(String programVersionId) {
-    return piRepository.findByProgramVersionIdOrderByDisplayOrderAsc(programVersionId).stream()
+    return piRepository.findByProgramVersionIdOrderByCodeAsc(programVersionId).stream()
         .map(
             pi ->
                 MatrixHeader.builder()

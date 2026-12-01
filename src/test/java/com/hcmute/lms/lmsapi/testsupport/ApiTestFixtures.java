@@ -200,12 +200,11 @@ public final class ApiTestFixtures {
   }
 
   /** Tạo PLO giả. {@code contentOriginal} để trống đúng quy tắc F02 mục 4.4. */
-  public Plo plo(ProgramVersion version, String code, int displayOrder) {
+  public Plo plo(ProgramVersion version, String code) {
     return mongo.save(
         Plo.builder()
             .programVersionId(version.getId())
             .code(code)
-            .displayOrder(displayOrder)
             .contentSummary(LABEL + " PLO giả " + code)
             .passThreshold(0.5)
             .verification(unverified())
@@ -213,13 +212,12 @@ public final class ApiTestFixtures {
   }
 
   /** Tạo PI giả thuộc một PLO. */
-  public Pi pi(ProgramVersion version, Plo plo, String code, int displayOrder) {
+  public Pi pi(ProgramVersion version, Plo plo, String code) {
     return mongo.save(
         Pi.builder()
             .programVersionId(version.getId())
             .ploId(plo.getId())
             .code(code)
-            .displayOrder(displayOrder)
             .contentShort(LABEL + " PI giả " + code)
             .weight(0.5)
             .passThreshold(0.5)
@@ -309,7 +307,6 @@ public final class ApiTestFixtures {
           AssessmentItem.builder()
               .id(new ObjectId().toHexString())
               .code("Q" + (i + 1))
-              .orderIndex(i + 1)
               .bloomLevel(2)
               .outcomeMappings(
                   new ArrayList<>(

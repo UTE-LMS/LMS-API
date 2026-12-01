@@ -9,7 +9,7 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface PiRepository extends MongoRepository<Pi, String> {
 
-  List<Pi> findByProgramVersionIdOrderByDisplayOrderAsc(String programVersionId);
+  List<Pi> findByProgramVersionIdOrderByCodeAsc(String programVersionId);
 
   Optional<Pi> findByIdAndProgramVersionId(String id, String programVersionId);
 

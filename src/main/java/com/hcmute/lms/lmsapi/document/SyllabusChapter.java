@@ -11,7 +11,6 @@ import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.mongodb.core.index.CompoundIndex;
-import org.springframework.data.mongodb.core.index.CompoundIndexes;
 import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.data.mongodb.core.mapping.Field;
 import org.springframework.data.mongodb.core.mapping.FieldType;
@@ -22,15 +21,10 @@ import org.springframework.data.mongodb.core.mapping.FieldType;
 @NoArgsConstructor
 @AllArgsConstructor
 @Document(collection = "syllabus_chapters")
-@CompoundIndexes({
-  @CompoundIndex(
-      name = "syllabus_chapters_syllabus_code_idx",
-      def = "{'syllabusId': 1, 'code': 1}",
-      unique = true),
-  @CompoundIndex(
-      name = "syllabus_chapters_syllabus_order_idx",
-      def = "{'syllabusId': 1, 'orderIndex': 1}")
-})
+@CompoundIndex(
+    name = "syllabus_chapters_syllabus_code_idx",
+    def = "{'syllabusId': 1, 'code': 1}",
+    unique = true)
 public class SyllabusChapter {
 
   @Id private String id;
@@ -49,10 +43,6 @@ public class SyllabusChapter {
   /** Mô tả ngắn nội dung chương (tùy chọn). */
   @Field("description")
   private String description;
-
-  /** Thứ tự hiển thị của chương (bắt đầu từ 1). */
-  @Field("orderIndex")
-  private Integer orderIndex;
 
   /** Danh sách CLO được gán cho chương này (đều phải thuộc cùng syllabusId). */
   @Builder.Default

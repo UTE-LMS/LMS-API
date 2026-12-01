@@ -59,9 +59,9 @@ public class ProgramImportServiceImpl implements ProgramImportService {
   public AssessmentScoreTemplate generateTemplateCsv() {
     String csv =
         "\uFEFF"
-            + "ploCode,ploName,ploPassThreshold,ploDisplayOrder,ploCapabilityLevel,ploCategory,piCode,piName,piWeight,piPassThreshold,piCapabilityLevel,courseCodes\r\n"
-            + "PLO1,Kiến thức nền tảng,0.6,1,3,GENERAL,PI1.1,Vận dụng toán học,0.5,0.6,3,OOPR230279;PRPR130179\r\n"
-            + "PLO1,Kiến thức nền tảng,0.6,1,3,GENERAL,PI1.2,Vận dụng cơ sở ngành,0.5,0.6,3,OOPR230279\r\n";
+            + "ploCode,ploName,ploPassThreshold,ploCapabilityLevel,ploCategory,piCode,piName,piWeight,piPassThreshold,piCapabilityLevel,courseCodes\r\n"
+            + "PLO1,Kiến thức nền tảng,0.6,3,GENERAL,PI1.1,Vận dụng toán học,0.5,0.6,3,OOPR230279;PRPR130179\r\n"
+            + "PLO1,Kiến thức nền tảng,0.6,3,GENERAL,PI1.2,Vận dụng cơ sở ngành,0.5,0.6,3,OOPR230279\r\n";
     return new AssessmentScoreTemplate(
         "program-version-template.csv", csv.getBytes(StandardCharsets.UTF_8));
   }
@@ -174,13 +174,13 @@ public class ProgramImportServiceImpl implements ProgramImportService {
     pv.setVerification(verified);
     ProgramVersion savedPv = programVersionRepository.save(pv);
 
-    List<Plo> plos = ploRepository.findByProgramVersionIdOrderByDisplayOrderAsc(programVersionId);
+    List<Plo> plos = ploRepository.findByProgramVersionIdOrderByCodeAsc(programVersionId);
     for (Plo plo : plos) {
       plo.setVerification(verified);
     }
     ploRepository.saveAll(plos);
 
-    List<Pi> pis = piRepository.findByProgramVersionIdOrderByDisplayOrderAsc(programVersionId);
+    List<Pi> pis = piRepository.findByProgramVersionIdOrderByCodeAsc(programVersionId);
     for (Pi pi : pis) {
       pi.setVerification(verified);
     }
@@ -289,9 +289,6 @@ public class ProgramImportServiceImpl implements ProgramImportService {
               rowNum);
 
       String ploName = CsvTextParser.cell(parsed.headerIndex(), row, "ploName");
-      int ploOrder =
-          CsvTextParser.parseIntOrDefault(
-              CsvTextParser.cell(parsed.headerIndex(), row, "ploDisplayOrder"), plos.size() + 1);
       Integer ploCapabilityLevel =
           parseCapabilityLevel(
               CsvTextParser.cell(parsed.headerIndex(), row, "ploCapabilityLevel"),
@@ -300,8 +297,7 @@ public class ProgramImportServiceImpl implements ProgramImportService {
       PloCategory ploCategory =
           parsePloCategory(CsvTextParser.cell(parsed.headerIndex(), row, "ploCategory"), rowNum);
       plos.putIfAbsent(
-          ploCode,
-          new PloDraft(ploCode, ploName, ploThreshold, ploOrder, ploCapabilityLevel, ploCategory));
+          ploCode, new PloDraft(ploCode, ploName, ploThreshold, ploCapabilityLevel, ploCategory));
 
       if (!seenPiCodes.add(piCode)) {
         throw new BusinessRuleViolationException(
@@ -313,8 +309,7 @@ public class ProgramImportServiceImpl implements ProgramImportService {
               CsvTextParser.cell(parsed.headerIndex(), row, "piCapabilityLevel"),
               "piCapabilityLevel",
               rowNum);
-      pis.add(
-          new PiDraft(ploCode, piCode, piName, piWeight, piThreshold, piCapabilityLevel, i + 1));
+      pis.add(new PiDraft(ploCode, piCode, piName, piWeight, piThreshold, piCapabilityLevel));
 
       String rawCourses = CsvTextParser.cell(parsed.headerIndex(), row, "courseCodes");
       if (!rawCourses.isEmpty()) {
@@ -357,7 +352,6 @@ public class ProgramImportServiceImpl implements ProgramImportService {
           Plo.builder()
               .programVersionId(pvId)
               .code(d.code())
-              .displayOrder(d.displayOrder())
               .category(d.category())
               .contentOriginal(d.name().isEmpty() ? null : d.name())
               .contentSummary(d.name().isEmpty() ? d.code() : d.name())
@@ -379,7 +373,6 @@ public class ProgramImportServiceImpl implements ProgramImportService {
               .programVersionId(pvId)
               .ploId(parentPlo.getId())
               .code(d.code())
-              .displayOrder(d.displayOrder())
               .contentOriginal(d.name().isEmpty() ? null : d.name())
               .contentShort(d.name().isEmpty() ? d.code() : d.name())
               .capabilityLevelRaw(d.capabilityLevelRaw())
@@ -442,7 +435,6 @@ public class ProgramImportServiceImpl implements ProgramImportService {
       String code,
       String name,
       double passThreshold,
-      int displayOrder,
       Integer capabilityLevelRaw,
       PloCategory category) {}
 
@@ -452,8 +444,7 @@ public class ProgramImportServiceImpl implements ProgramImportService {
       String name,
       double weight,
       double passThreshold,
-      Integer capabilityLevelRaw,
-      int displayOrder) {}
+      Integer capabilityLevelRaw) {}
 
   private record ParsedProgramData(
       List<PloDraft> plos, List<PiDraft> pis, Set<String> courseCodes, List<String> warnings) {}

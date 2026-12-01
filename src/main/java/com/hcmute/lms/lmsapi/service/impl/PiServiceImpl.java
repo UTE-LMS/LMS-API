@@ -46,7 +46,7 @@ public class PiServiceImpl implements PiService {
   public List<PiResponse> getPis(String programVersionId) {
     requireDraftableVersion(programVersionId, false);
     return piMapper.toResponseList(
-        piRepository.findByProgramVersionIdOrderByDisplayOrderAsc(programVersionId));
+        piRepository.findByProgramVersionIdOrderByCodeAsc(programVersionId));
   }
 
   @Override
@@ -70,7 +70,6 @@ public class PiServiceImpl implements PiService {
             .programVersionId(programVersionId)
             .ploId(request.getPloId())
             .code(code)
-            .displayOrder(request.getDisplayOrder())
             .nameOriginalTerm(request.getNameOriginalTerm())
             .contentOriginal(request.getContentOriginal())
             .contentShort(request.getContentShort())
@@ -106,7 +105,6 @@ public class PiServiceImpl implements PiService {
 
     pi.setPloId(request.getPloId());
     pi.setCode(code);
-    pi.setDisplayOrder(request.getDisplayOrder());
     pi.setNameOriginalTerm(request.getNameOriginalTerm());
     pi.setContentOriginal(request.getContentOriginal());
     pi.setContentShort(request.getContentShort());

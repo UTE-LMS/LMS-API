@@ -155,7 +155,6 @@ class CalculationAndReportIntegrationTest extends IntegrationTestBase {
                 .code("PLO1")
                 .contentOriginal("Kiến thức chuyên môn")
                 .category(PloCategory.SPECIALIZED)
-                .displayOrder(1)
                 .passThreshold(0.6)
                 .verification(verified)
                 .build());
@@ -167,7 +166,6 @@ class CalculationAndReportIntegrationTest extends IntegrationTestBase {
                 .ploId(plo.getId())
                 .code("PI1.1")
                 .contentOriginal("Phân tích yêu cầu")
-                .displayOrder(1)
                 .weight(1.0)
                 .passThreshold(0.6)
                 .verification(verified)
@@ -263,7 +261,6 @@ class CalculationAndReportIntegrationTest extends IntegrationTestBase {
                         AssessmentItem.builder()
                             .id(itemId)
                             .code("Câu 1")
-                            .orderIndex(1)
                             .bloomLevel(3)
                             .outcomeMappings(
                                 List.of(

@@ -43,7 +43,6 @@ class AssessmentChapterCoverageEvaluatorTest {
         .syllabusId(SYLLABUS)
         .code(code)
         .title("Chương " + order)
-        .orderIndex(order)
         .cloIds(cloIds)
         .build();
   }

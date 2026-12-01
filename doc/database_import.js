@@ -136,10 +136,9 @@ const COLLECTIONS = {
   },
 
   plos: {
-    validator: schema(['programVersionId', 'code', 'displayOrder', 'passThreshold', 'verification'], {
+    validator: schema(['programVersionId', 'code', 'passThreshold', 'verification'], {
       programVersionId: OID,
       code: { bsonType: 'string', pattern: '^PLO[1-9][0-9]*$' },
-      displayOrder: INT,
       category: { enum: ['GENERAL', 'SPECIALIZED', 'UNSPECIFIED', null] },
       contentOriginal: STR_N,
       contentSummary: STR_N,
@@ -152,10 +151,9 @@ const COLLECTIONS = {
   },
 
   pis: {
-    validator: schema(['programVersionId', 'ploId', 'code', 'displayOrder', 'weight', 'passThreshold', 'verification'], {
+    validator: schema(['programVersionId', 'ploId', 'code', 'weight', 'passThreshold', 'verification'], {
       programVersionId: OID, ploId: OID,
       code: { bsonType: 'string', pattern: '^PI[1-9][0-9]*\\.[1-9][0-9]*$' },
-      displayOrder: INT,
       nameOriginalTerm: STR_N,
       contentOriginal: STR_N, contentShort: STR_N,
       capabilityLevelRaw: level16,
@@ -203,11 +201,10 @@ const COLLECTIONS = {
   syllabus_chapters: {
     validator: schema(['syllabusId', 'code', 'title'], {
       syllabusId: OID, code: STR, title: STR, description: STR_N,
-      orderIndex: INT_N,
       cloIds: arr(OID),
       createdAt: DATE_N, updatedAt: DATE_N
     }),
-    indexes: [[{ syllabusId: 1, code: 1 }, { unique: true }], [{ syllabusId: 1, orderIndex: 1 }]]
+    indexes: [[{ syllabusId: 1, code: 1 }, { unique: true }]]
   },
 
   clos: {
@@ -263,7 +260,7 @@ const COLLECTIONS = {
           items: arr({
             bsonType: 'object', required: ['_id', 'code', 'outcomeMappings'],
             properties: {
-              _id: OID, code: STR, orderIndex: INT_N,
+              _id: OID, code: STR,
               bloomLevel: bloom,
               outcomeMappings: { bsonType: 'array', minItems: 1, items: OUTCOME_MAPPING }
             }
@@ -546,54 +543,54 @@ print('>>> Collection: tạo mới ' + created + ', cập nhật validator ' + u
 // // 4.2 Bảy PLO và 17 PI (kèm ngưỡng đạt 0.60 và trọng số PI -> PLO tổng = 1.0 cho mỗi PLO)
 // const PLO_NOTE = 'Nội dung là diễn giải ngắn theo tài liệu hướng dẫn; cập nhật qua Import CSV CTĐT.';
 // const PLOS = [
-//   // [mã, thứ tự trình bày, mức năng lực, ngưỡng đạt passThreshold, diễn giải ngắn]
-//   ['PLO1', 1, 3, 0.60, 'Vận dụng toán học, thuật toán và khoa học để xác định giải pháp CNTT'],
-//   ['PLO2', 6, 4, 0.60, 'Nhận biết trách nhiệm nghề nghiệp; xem xét giải pháp trên cơ sở pháp lý và đạo đức'],
-//   ['PLO3', 7, 3, 0.60, 'Tiếp thu, vận dụng kiến thức mới và sử dụng chiến lược học tập phù hợp'],
-//   ['PLO4', 4, 3, 0.60, 'Làm việc nhóm hiệu quả, tổ chức công việc và đóng góp vào mục tiêu chung'],
-//   ['PLO5', 5, 4, 0.60, 'Giao tiếp với nhiều đối tượng và sử dụng tiếng Anh'],
-//   ['PLO6', 2, 6, 0.60, 'Thiết kế, cài đặt và đánh giá giải pháp đáp ứng yêu cầu CNTT'],
-//   ['PLO7', 3, 6, 0.60, 'Sử dụng công nghệ phù hợp để tạo ra giải pháp CNTT']
+//   // [mã, mức năng lực, ngưỡng đạt passThreshold, diễn giải ngắn]
+//   ['PLO1', 3, 0.60, 'Vận dụng toán học, thuật toán và khoa học để xác định giải pháp CNTT'],
+//   ['PLO2', 4, 0.60, 'Nhận biết trách nhiệm nghề nghiệp; xem xét giải pháp trên cơ sở pháp lý và đạo đức'],
+//   ['PLO3', 3, 0.60, 'Tiếp thu, vận dụng kiến thức mới và sử dụng chiến lược học tập phù hợp'],
+//   ['PLO4', 3, 0.60, 'Làm việc nhóm hiệu quả, tổ chức công việc và đóng góp vào mục tiêu chung'],
+//   ['PLO5', 4, 0.60, 'Giao tiếp với nhiều đối tượng và sử dụng tiếng Anh'],
+//   ['PLO6', 6, 0.60, 'Thiết kế, cài đặt và đánh giá giải pháp đáp ứng yêu cầu CNTT'],
+//   ['PLO7', 6, 0.60, 'Sử dụng công nghệ phù hợp để tạo ra giải pháp CNTT']
 // ];
 // const ploId = {};
 // PLOS.forEach(function (p) {
 //   ploId[p[0]] = seed('plos', { programVersionId: pvId, code: p[0] }, {
-//     displayOrder: p[1], category: 'UNSPECIFIED', contentOriginal: null, contentSummary: p[4],
-//     capabilityLevelRaw: p[2], passThreshold: p[3],
+//     category: 'UNSPECIFIED', contentOriginal: null, contentSummary: p[3],
+//     capabilityLevelRaw: p[1], passThreshold: p[2],
 //     verification: { status: 'UNVERIFIED', verifiedBy: null, verifiedAt: null, note: PLO_NOTE },
 //     reviewNote: null
 //   });
 // });
 //
 // const PIS = [
-//   // [mã PLO, mã PI, thứ tự, mức năng lực, trọng số W_{PI -> PLO}, ngưỡng đạt passThreshold, nội dung rút gọn, ghi chú]
-//   ['PLO1', 'PI1.1', 1, 2, 0.40, 0.60, 'Xác định vấn đề tính toán trong CNTT', null],
-//   ['PLO1', 'PI1.2', 2, 3, 0.60, 0.60, 'Áp dụng toán học, thuật toán và khoa học để xác định giải pháp', null],
-//   ['PLO2', 'PI2.1', 3, 2, 0.50, 0.60, 'Nhận thức trách nhiệm nghề nghiệp và đạo đức', null],
-//   ['PLO2', 'PI2.2', 4, 4, 0.50, 0.60, 'Đánh giá tác động của giải pháp kỹ thuật đến cộng đồng, xã hội', null],
-//   ['PLO3', 'PI3.1', 5, 3, 0.50, 0.60, 'Áp dụng kiến thức mới để giải quyết vấn đề CNTT', null],
-//   ['PLO3', 'PI3.2', 6, 3, 0.50, 0.60, 'Áp dụng chiến lược học tập hiệu quả', null],
-//   ['PLO4', 'PI4.1', 7, 3, 0.30, 0.60, 'Thiết lập môi trường làm việc nhóm hiệu quả', null],
-//   ['PLO4', 'PI4.2', 8, 3, 0.30, 0.60, 'Vận dụng phương pháp làm việc nhóm', null],
-//   ['PLO4', 'PI4.3', 9, 3, 0.40, 0.60, 'Thể hiện trách nhiệm và đóng góp vào thành công của nhóm', null],
-//   ['PLO5', 'PI5.1', 10, 3, 0.30, 0.60, 'Truyền đạt nội dung công việc bằng văn bản', null],
-//   ['PLO5', 'PI5.2', 11, 4, 0.30, 0.60, 'Truyền đạt hiểu biết bằng lời nói', null],
-//   ['PLO5', 'PI5.3', 12, 4, 0.40, 0.60, 'Đọc, hiểu, viết bằng tiếng Anh trong CNTT', null],
-//   ['PLO6', 'PI6.1', 13, 4, 0.30, 0.60, 'Thiết lập yêu cầu, xác định chức năng', null],
-//   ['PLO6', 'PI6.2', 14, 6, 0.40, 0.60, 'Phân tích, thiết kế và cài đặt bài toán', null],
-//   ['PLO6', 'PI6.3', 15, 5, 0.30, 0.60, 'Đánh giá giải pháp theo yêu cầu bài toán', null],
-//   ['PLO7', 'PI7.1', 16, 6, 0.50, 0.60, 'Áp dụng công nghệ phần mềm, HTTT, AI để tạo giải pháp', null],
-//   ['PLO7', 'PI7.2', 17, 6, 0.50, 0.60, 'Áp dụng công nghệ mạng máy tính để tạo giải pháp', null]
+//   // [mã PLO, mã PI, mức năng lực, trọng số W_{PI -> PLO}, ngưỡng đạt passThreshold, nội dung rút gọn, ghi chú]
+//   ['PLO1', 'PI1.1', 2, 0.40, 0.60, 'Xác định vấn đề tính toán trong CNTT', null],
+//   ['PLO1', 'PI1.2', 3, 0.60, 0.60, 'Áp dụng toán học, thuật toán và khoa học để xác định giải pháp', null],
+//   ['PLO2', 'PI2.1', 2, 0.50, 0.60, 'Nhận thức trách nhiệm nghề nghiệp và đạo đức', null],
+//   ['PLO2', 'PI2.2', 4, 0.50, 0.60, 'Đánh giá tác động của giải pháp kỹ thuật đến cộng đồng, xã hội', null],
+//   ['PLO3', 'PI3.1', 3, 0.50, 0.60, 'Áp dụng kiến thức mới để giải quyết vấn đề CNTT', null],
+//   ['PLO3', 'PI3.2', 3, 0.50, 0.60, 'Áp dụng chiến lược học tập hiệu quả', null],
+//   ['PLO4', 'PI4.1', 3, 0.30, 0.60, 'Thiết lập môi trường làm việc nhóm hiệu quả', null],
+//   ['PLO4', 'PI4.2', 3, 0.30, 0.60, 'Vận dụng phương pháp làm việc nhóm', null],
+//   ['PLO4', 'PI4.3', 3, 0.40, 0.60, 'Thể hiện trách nhiệm và đóng góp vào thành công của nhóm', null],
+//   ['PLO5', 'PI5.1', 3, 0.30, 0.60, 'Truyền đạt nội dung công việc bằng văn bản', null],
+//   ['PLO5', 'PI5.2', 4, 0.30, 0.60, 'Truyền đạt hiểu biết bằng lời nói', null],
+//   ['PLO5', 'PI5.3', 4, 0.40, 0.60, 'Đọc, hiểu, viết bằng tiếng Anh trong CNTT', null],
+//   ['PLO6', 'PI6.1', 4, 0.30, 0.60, 'Thiết lập yêu cầu, xác định chức năng', null],
+//   ['PLO6', 'PI6.2', 6, 0.40, 0.60, 'Phân tích, thiết kế và cài đặt bài toán', null],
+//   ['PLO6', 'PI6.3', 5, 0.30, 0.60, 'Đánh giá giải pháp theo yêu cầu bài toán', null],
+//   ['PLO7', 'PI7.1', 6, 0.50, 0.60, 'Áp dụng công nghệ phần mềm, HTTT, AI để tạo giải pháp', null],
+//   ['PLO7', 'PI7.2', 6, 0.50, 0.60, 'Áp dụng công nghệ mạng máy tính để tạo giải pháp', null]
 // ];
 // const piId = {};
 // PIS.forEach(function (p) {
 //   piId[p[1]] = seed('pis', { programVersionId: pvId, code: p[1] }, {
-//     ploId: ploId[p[0]], displayOrder: p[2], nameOriginalTerm: 'Performance index',
-//     contentOriginal: null, contentShort: p[6], capabilityLevelRaw: p[3],
-//     weight: p[4], passThreshold: p[5],
+//     ploId: ploId[p[0]], nameOriginalTerm: 'Performance index',
+//     contentOriginal: null, contentShort: p[5], capabilityLevelRaw: p[2],
+//     weight: p[3], passThreshold: p[4],
 //     verification: { status: 'UNVERIFIED', verifiedBy: null, verifiedAt: null,
-//                     note: p[7] ? (p[7] + ' ' + PLO_NOTE) : PLO_NOTE },
-//     reviewNote: p[7]
+//                     note: p[6] ? (p[6] + ' ' + PLO_NOTE) : PLO_NOTE },
+//     reviewNote: p[6]
 //   });
 // });
 //

@@ -9,7 +9,7 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface SyllabusChapterRepository extends MongoRepository<SyllabusChapter, String> {
 
-  List<SyllabusChapter> findBySyllabusIdOrderByOrderIndexAscCodeAsc(String syllabusId);
+  List<SyllabusChapter> findBySyllabusIdOrderByCodeAsc(String syllabusId);
 
   boolean existsBySyllabusIdAndCode(String syllabusId, String code);
 

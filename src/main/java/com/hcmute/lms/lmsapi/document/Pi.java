@@ -39,9 +39,6 @@ public class Pi {
   @Field("code")
   private String code;
 
-  @Field("displayOrder")
-  private Integer displayOrder;
-
   @Field("nameOriginalTerm")
   private String nameOriginalTerm;
 

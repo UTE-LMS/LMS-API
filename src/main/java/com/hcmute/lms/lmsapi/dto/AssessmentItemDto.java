@@ -29,9 +29,6 @@ public class AssessmentItemDto {
           "Mã phần tử chỉ gồm chữ cái, số, dấu chấm, gạch ngang, gạch dưới, khoảng trắng (1-40 ký tự)")
   private String code;
 
-  @Min(value = 1, message = "Thứ tự phải từ 1 trở lên")
-  private Integer orderIndex;
-
   @Min(value = 1, message = "Mức Bloom phải từ 1 đến 6")
   @Max(value = 6, message = "Mức Bloom phải từ 1 đến 6")
   private Integer bloomLevel;

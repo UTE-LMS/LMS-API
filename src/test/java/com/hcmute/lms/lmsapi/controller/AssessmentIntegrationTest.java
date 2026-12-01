@@ -153,7 +153,6 @@ class AssessmentIntegrationTest extends IntegrationTestBase {
         .andExpect(jsonPath("$.locked").value(false))
         .andExpect(jsonPath("$.items", hasSize(2)))
         .andExpect(jsonPath("$.items[0].id").isNotEmpty())
-        .andExpect(jsonPath("$.items[0].orderIndex").value(1))
         .andExpect(jsonPath("$.coverageSummary.totalItemsSum").value(10.0))
         .andExpect(jsonPath("$.cloWeights", hasSize(2)));
   }

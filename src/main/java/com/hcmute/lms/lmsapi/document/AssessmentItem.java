@@ -26,9 +26,6 @@ public class AssessmentItem {
   @Field("code")
   private String code;
 
-  @Field("orderIndex")
-  private Integer orderIndex;
-
   /** Mức Bloom 1-6. */
   @Field("bloomLevel")
   private Integer bloomLevel;

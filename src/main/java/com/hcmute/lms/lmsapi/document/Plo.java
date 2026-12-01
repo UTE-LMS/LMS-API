@@ -36,9 +36,6 @@ public class Plo {
   @Field("code")
   private String code;
 
-  @Field("displayOrder")
-  private Integer displayOrder;
-
   @Field("category")
   private PloCategory category;
 

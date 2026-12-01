@@ -24,7 +24,6 @@ public class PloMapperImpl implements PloMapper {
         .id(plo.getId())
         .programVersionId(plo.getProgramVersionId())
         .code(plo.getCode())
-        .displayOrder(plo.getDisplayOrder())
         .category(plo.getCategory())
         .contentOriginal(plo.getContentOriginal())
         .contentSummary(plo.getContentSummary())

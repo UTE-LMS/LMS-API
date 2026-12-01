@@ -689,7 +689,7 @@ public class CalculationServiceImpl implements CalculationService {
 
     // Cấp độ 3 & 4: PI -> PLO (khi có programVersionId)
     if (programVersionId != null && !programVersionId.isBlank()) {
-      List<Pi> pis = piRepository.findByProgramVersionIdOrderByDisplayOrderAsc(programVersionId);
+      List<Pi> pis = piRepository.findByProgramVersionIdOrderByCodeAsc(programVersionId);
       List<StudentResult> piResults =
           computeLevel3Pi(
               run,
@@ -1150,7 +1150,7 @@ public class CalculationServiceImpl implements CalculationService {
       Set<String> cohortStudentIds,
       List<StudentResult> piResults,
       ExecutionAccumulator acc) {
-    List<Plo> plos = ploRepository.findByProgramVersionIdOrderByDisplayOrderAsc(programVersionId);
+    List<Plo> plos = ploRepository.findByProgramVersionIdOrderByCodeAsc(programVersionId);
     if (plos.isEmpty() || pis.isEmpty() || cohortStudentIds.isEmpty()) {
       return;
     }

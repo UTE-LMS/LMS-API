@@ -280,16 +280,14 @@ public class ReportServiceImpl implements ReportService {
     summary.put("finishedAt", run.getFinishedAt());
 
     List<AggregateResult> aggregates = loadAggregatesForReport(request, run);
-    Map<String, SubjectMeta> subjectMeta = loadSubjectMeta(aggregates);
+    Map<String, String> subjectCodes = loadSubjectCodes(aggregates);
 
     List<AggregateResult> ordered =
         aggregates.stream()
             .sorted(
                 Comparator.comparing(
-                    a -> {
-                      SubjectMeta m = subjectMeta.get(a.getSubjectId());
-                      return m != null ? m.displayOrder() : Integer.MAX_VALUE;
-                    }))
+                    a -> subjectCodes.get(a.getSubjectId()),
+                    Comparator.nullsLast(String::compareTo)))
             .toList();
 
     List<Map<String, Object>> rows = new ArrayList<>();
@@ -314,11 +312,11 @@ public class ReportServiceImpl implements ReportService {
         hasIncomplete = true;
       }
 
-      SubjectMeta meta = subjectMeta.get(agg.getSubjectId());
+      String subjectCode = subjectCodes.getOrDefault(agg.getSubjectId(), agg.getSubjectId());
       Map<String, Object> row = new LinkedHashMap<>();
       row.put("level", agg.getLevel().name());
       row.put("subjectId", agg.getSubjectId());
-      row.put("subjectCode", meta != null ? meta.code() : agg.getSubjectId());
+      row.put("subjectCode", subjectCode);
       row.put("sectionId", agg.getSectionId());
       row.put("assessmentId", agg.getAssessmentId());
       row.put("enrolled", enrolled);
@@ -387,28 +385,12 @@ public class ReportServiceImpl implements ReportService {
     return params;
   }
 
-  private Map<String, SubjectMeta> loadSubjectMeta(List<AggregateResult> aggregates) {
+  private Map<String, String> loadSubjectCodes(List<AggregateResult> aggregates) {
     List<String> ids = aggregates.stream().map(AggregateResult::getSubjectId).distinct().toList();
-    Map<String, SubjectMeta> map = new HashMap<>();
-    cloRepository
-        .findAllById(ids)
-        .forEach(c -> map.put(c.getId(), new SubjectMeta(c.getCode(), 0)));
-    piRepository
-        .findAllById(ids)
-        .forEach(
-            p ->
-                map.put(
-                    p.getId(),
-                    new SubjectMeta(
-                        p.getCode(), p.getDisplayOrder() != null ? p.getDisplayOrder() : 0)));
-    ploRepository
-        .findAllById(ids)
-        .forEach(
-            p ->
-                map.put(
-                    p.getId(),
-                    new SubjectMeta(
-                        p.getCode(), p.getDisplayOrder() != null ? p.getDisplayOrder() : 0)));
+    Map<String, String> map = new HashMap<>();
+    cloRepository.findAllById(ids).forEach(c -> map.put(c.getId(), c.getCode()));
+    piRepository.findAllById(ids).forEach(p -> map.put(p.getId(), p.getCode()));
+    ploRepository.findAllById(ids).forEach(p -> map.put(p.getId(), p.getCode()));
     return map;
   }
 
@@ -508,6 +490,4 @@ public class ReportServiceImpl implements ReportService {
         .createdAt(report.getCreatedAt())
         .build();
   }
-
-  private record SubjectMeta(String code, int displayOrder) {}
 }

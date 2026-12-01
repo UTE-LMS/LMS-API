@@ -25,7 +25,6 @@ public class PiMapperImpl implements PiMapper {
         .programVersionId(pi.getProgramVersionId())
         .ploId(pi.getPloId())
         .code(pi.getCode())
-        .displayOrder(pi.getDisplayOrder())
         .nameOriginalTerm(pi.getNameOriginalTerm())
         .contentOriginal(pi.getContentOriginal())
         .contentShort(pi.getContentShort())

@@ -27,13 +27,11 @@ public class AssessmentMapperImpl implements AssessmentMapper {
     if (dtos == null) {
       return items;
     }
-    for (int i = 0; i < dtos.size(); i++) {
-      AssessmentItemDto dto = dtos.get(i);
+    for (AssessmentItemDto dto : dtos) {
       items.add(
           AssessmentItem.builder()
               .id(dto.getId() != null ? dto.getId() : new ObjectId().toHexString())
               .code(dto.getCode())
-              .orderIndex(dto.getOrderIndex() != null ? dto.getOrderIndex() : i + 1)
               .bloomLevel(dto.getBloomLevel())
               .outcomeMappings(
                   dto.getOutcomeMappings() == null
@@ -63,7 +61,6 @@ public class AssessmentMapperImpl implements AssessmentMapper {
     return AssessmentItemDto.builder()
         .id(keepId ? item.getId() : null)
         .code(item.getCode())
-        .orderIndex(item.getOrderIndex())
         .bloomLevel(item.getBloomLevel())
         .outcomeMappings(
             item.getOutcomeMappings() == null

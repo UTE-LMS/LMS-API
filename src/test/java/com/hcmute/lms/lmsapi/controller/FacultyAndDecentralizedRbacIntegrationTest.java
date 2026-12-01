@@ -382,7 +382,6 @@ class FacultyAndDecentralizedRbacIntegrationTest extends IntegrationTestBase {
                         AssessmentItem.builder()
                             .id(new org.bson.types.ObjectId().toHexString())
                             .code("Q1")
-                            .orderIndex(1)
                             .outcomeMappings(
                                 List.of(
                                     OutcomeMapping.builder()

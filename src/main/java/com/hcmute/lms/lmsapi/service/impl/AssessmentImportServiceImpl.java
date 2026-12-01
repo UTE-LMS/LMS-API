@@ -76,8 +76,7 @@ public class AssessmentImportServiceImpl implements AssessmentImportService {
         cloRepository.findBySyllabusIdOrderByCodeAsc(syllabusId).stream()
             .sorted(Comparator.comparing(Clo::getCode, SyllabusChapterServiceImpl::compareCloCode))
             .toList();
-    List<SyllabusChapter> chapters =
-        chapterRepository.findBySyllabusIdOrderByOrderIndexAscCodeAsc(syllabusId);
+    List<SyllabusChapter> chapters = chapterRepository.findBySyllabusIdOrderByCodeAsc(syllabusId);
 
     String firstClo = clos.isEmpty() ? "CLO1" : clos.get(0).getCode();
     String secondClo = clos.size() > 1 ? clos.get(1).getCode() : firstClo;
@@ -373,9 +372,8 @@ public class AssessmentImportServiceImpl implements AssessmentImportService {
 
     List<AssessmentItemDto> items = new ArrayList<>();
     Set<String> allItemCloIds = new LinkedHashSet<>();
-    int order = 1;
     for (ItemBuilder builder : itemBuilders.values()) {
-      AssessmentItemDto dto = builder.toDto(order++);
+      AssessmentItemDto dto = builder.toDto();
       items.add(dto);
       dto.getOutcomeMappings().forEach(m -> allItemCloIds.add(m.getCloId()));
     }
@@ -550,8 +548,7 @@ public class AssessmentImportServiceImpl implements AssessmentImportService {
 
   private Map<String, SyllabusChapter> loadChapterMapByCode(String syllabusId) {
     Map<String, SyllabusChapter> map = new HashMap<>();
-    for (SyllabusChapter chapter :
-        chapterRepository.findBySyllabusIdOrderByOrderIndexAscCodeAsc(syllabusId)) {
+    for (SyllabusChapter chapter : chapterRepository.findBySyllabusIdOrderByCodeAsc(syllabusId)) {
       if (chapter.getCode() != null) {
         map.put(chapter.getCode().trim().toUpperCase(Locale.ROOT), chapter);
       }
@@ -614,14 +611,13 @@ public class AssessmentImportServiceImpl implements AssessmentImportService {
       return true;
     }
 
-    private AssessmentItemDto toDto(int orderIndex) {
+    private AssessmentItemDto toDto() {
       List<OutcomeMappingDto> mappings = new ArrayList<>();
       maxScoreByCloId.forEach(
           (cloId, maxScore) ->
               mappings.add(OutcomeMappingDto.builder().cloId(cloId).maxScore(maxScore).build()));
       return AssessmentItemDto.builder()
           .code(code)
-          .orderIndex(orderIndex)
           .bloomLevel(bloomLevel)
           .outcomeMappings(mappings)
           .build();

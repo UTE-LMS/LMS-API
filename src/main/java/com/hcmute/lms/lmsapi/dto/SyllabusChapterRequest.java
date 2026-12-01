@@ -1,6 +1,5 @@
 package com.hcmute.lms.lmsapi.dto;
 
-import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -10,7 +9,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-/** Yêu cầu tạo hoặc cập nhật một chương của đề cương kèm danh sách CLO được gán. */
+/** Yêu cầu cập nhật một chương của đề cương kèm danh sách CLO được gán. */
 @Data
 @Builder
 @NoArgsConstructor
@@ -29,9 +28,6 @@ public class SyllabusChapterRequest {
 
   @Size(max = 1000, message = "Mô tả chương tối đa 1000 ký tự")
   private String description;
-
-  @Min(value = 1, message = "Thứ tự chương phải lớn hơn hoặc bằng 1")
-  private Integer orderIndex;
 
   private List<
           @Pattern(regexp = "^[0-9a-fA-F]{24}$", message = "ID CLO phải là ObjectId 24 ký tự hex")

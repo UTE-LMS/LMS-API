@@ -15,7 +15,6 @@ public class PiResponse {
   private String programVersionId;
   private String ploId;
   private String code;
-  private Integer displayOrder;
   private String nameOriginalTerm;
   private String contentOriginal;
   private String contentShort;
