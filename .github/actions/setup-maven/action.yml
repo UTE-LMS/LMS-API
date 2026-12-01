@@ -1,0 +1,88 @@
+name: Setup Java and Maven for CI
+description: >
+  Cài JDK, tách cache ~/.m2/repository và ~/.m2/wrapper theo từng job (tránh khóa cache thiếu plugin
+  từ job build), cấu hình Google Maven Central mirror ưu tiên (vẫn fallback về central nếu thiếu),
+  và giới hạn luồng tải + tăng retry cho Maven Resolver để tránh HTTP 429 từ Maven Central.
+
+inputs:
+  cache-scope:
+    description: Phạm vi cache theo job (ví dụ build, lint, test)
+    required: true
+  java-version:
+    description: Phiên bản JDK Temurin
+    default: "25"
+  maven-mirror-url:
+    description: URL mirror Maven Central ưu tiên (không có dấu / ở cuối; để rỗng để dùng mặc định)
+    default: "https://maven-central.storage-download.googleapis.com/maven2"
+
+runs:
+  using: composite
+  steps:
+    - name: Setup Java (Temurin)
+      uses: actions/setup-java@v6
+      with:
+        distribution: temurin
+        java-version: ${{ inputs.java-version }}
+
+    - name: Cache Maven repository and wrapper
+      uses: actions/cache@v6
+      with:
+        path: |
+          ~/.m2/repository
+          ~/.m2/wrapper
+        key: maven-${{ runner.os }}-${{ runner.arch }}-${{ inputs.cache-scope }}-${{ hashFiles('**/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
+        restore-keys: |
+          maven-${{ runner.os }}-${{ runner.arch }}-${{ inputs.cache-scope }}-
+          maven-${{ runner.os }}-${{ runner.arch }}-build-${{ hashFiles('**/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
+          maven-${{ runner.os }}-${{ runner.arch }}-build-
+
+    - name: Configure Maven mirror, resolver retry and wrapper permissions
+      shell: bash
+      env:
+        MAVEN_MIRROR_URL: ${{ inputs.maven-mirror-url }}
+      run: |
+        set -euo pipefail
+        chmod +x mvnw
+        mkdir -p "${HOME}/.m2"
+        if [ -n "${MAVEN_MIRROR_URL}" ]; then
+          cat > "${HOME}/.m2/settings.xml" <<EOF
+        <settings xmlns="http://maven.apache.org/SETTINGS/1.2.0"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.2.0 https://maven.apache.org/xsd/settings-1.2.0.xsd">
+          <profiles>
+            <profile>
+              <id>ci-maven-mirror</id>
+              <repositories>
+                <repository>
+                  <id>google-maven-central</id>
+                  <url>${MAVEN_MIRROR_URL}</url>
+                  <releases>
+                    <enabled>true</enabled>
+                  </releases>
+                  <snapshots>
+                    <enabled>false</enabled>
+                  </snapshots>
+                </repository>
+              </repositories>
+              <pluginRepositories>
+                <pluginRepository>
+                  <id>google-maven-central</id>
+                  <url>${MAVEN_MIRROR_URL}</url>
+                  <releases>
+                    <enabled>true</enabled>
+                  </releases>
+                  <snapshots>
+                    <enabled>false</enabled>
+                  </snapshots>
+                </pluginRepository>
+              </pluginRepositories>
+            </profile>
+          </profiles>
+          <activeProfiles>
+            <activeProfile>ci-maven-mirror</activeProfile>
+          </activeProfiles>
+        </settings>
+        EOF
+          echo "MVNW_REPOURL=${MAVEN_MIRROR_URL}" >> "$GITHUB_ENV"
+        fi
+        echo "MAVEN_ARGS=-Daether.connector.basic.downstreamThreads=2 -Daether.transport.http.retryHandler.count=5 -Daether.transport.http.retryHandler.interval=5000" >> "$GITHUB_ENV"
