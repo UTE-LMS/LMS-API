@@ -10,10 +10,25 @@ WORKDIR /workspace
 # Tách lớp phụ thuộc khỏi lớp mã nguồn: đổi mã Java không buộc tải lại phụ thuộc Maven.
 # Không dùng --mount=type=cache cho /root/.m2: cache mount không được lưu vào cache GHA, nên khi lớp này trúng cache
 # thì bước package gặp thư mục rỗng, phải tải lại Maven và phụ thuộc (CI từng đỏ vì Maven Central trả HTTP 429).
+# Truyền --build-arg MAVEN_MIRROR_URL=... trong CI để ưu tiên mirror tránh HTTP 429; mặc định rỗng khi build cục bộ.
+ARG MAVEN_MIRROR_URL=""
+ENV MVNW_REPOURL="${MAVEN_MIRROR_URL}" \
+    MAVEN_ARGS="-Daether.connector.basic.downstreamThreads=2 -Daether.transport.http.retryHandler.count=5 -Daether.transport.http.retryHandler.interval=5000"
 COPY mvnw ./
 COPY .mvn .mvn
 COPY pom.xml ./
-RUN sh ./mvnw -B -ntp -q dependency:go-offline
+RUN if [ -n "${MAVEN_MIRROR_URL}" ]; then \
+      mkdir -p /root/.m2 && \
+      printf '%s\n' \
+        '<settings xmlns="http://maven.apache.org/SETTINGS/1.2.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.2.0 https://maven.apache.org/xsd/settings-1.2.0.xsd">' \
+        '  <profiles><profile><id>ci-maven-mirror</id>' \
+        '    <repositories><repository><id>google-maven-central</id><url>'"${MAVEN_MIRROR_URL}"'</url><releases><enabled>true</enabled></releases><snapshots><enabled>false</enabled></snapshots></repository></repositories>' \
+        '    <pluginRepositories><pluginRepository><id>google-maven-central</id><url>'"${MAVEN_MIRROR_URL}"'</url><releases><enabled>true</enabled></releases><snapshots><enabled>false</enabled></snapshots></pluginRepository></pluginRepositories>' \
+        '  </profile></profiles>' \
+        '  <activeProfiles><activeProfile>ci-maven-mirror</activeProfile></activeProfiles>' \
+        '</settings>' > /root/.m2/settings.xml; \
+    fi \
+    && sh ./mvnw -B -ntp -q dependency:go-offline
 
 COPY src src
 # application.properties thật bị .gitignore/.dockerignore; image dựng từ file mẫu (chỉ có ${ENV:mặc định}, không secret).

@@ -972,3 +972,28 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
 - **Giới hạn:** lần build đầu sau khi đổi `pom.xml`, `mvnw` hoặc `.mvn` (hoặc khi mất cache GHA) vẫn tải từ Maven Central nên vẫn có thể gặp 429. Đổi lại, build cục bộ sau khi đổi `pom.xml` phải tải lại toàn bộ phụ thuộc.
 - **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
 - **Commit / PR:** PR #104, commit `fix(docker): keep Maven repository in build layer`.
+
+
+---
+
+## Phiên #62 — 2026-12-01: Khắc phục triệt để lỗi Maven Central HTTP 429 trên CI (`lint`, cache Maven, `Dockerfile`)
+
+- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Cơ sở / công cụ / mô hình:** Antigravity, Gemini 4 Neon
+- **Mục tiêu:** Xử lý triệt để lỗi job `lint` trên GitHub Actions gặp `HTTP 429 Too Many Requests` từ `repo.maven.apache.org/maven2` dẫn tới `No plugin found for prefix 'spotless'` khi chạy `./mvnw -B -ntp -DskipTests test-compile spotless:check spotbugs:check pmd:cpd-check`.
+- **Nguyên nhân:**
+  1. `build`, `lint`, `test` dùng chung cache key Maven của `actions/setup-java@v6`: `build` chỉ chạy `package` nên lưu cache thiếu `spotless`, `spotbugs`, `pmd`, làm `lint` và `test` trúng key chính của `build` và không bao giờ lưu lại các plugin này vào cache.
+  2. Lệnh ở job `lint` dùng prefix ngắn (`spotless:check spotbugs:check pmd:cpd-check`) buộc Maven quét descriptor/metadata qua nhiều plugin group lên Central khi gặp 429.
+  3. IP runner GitHub Actions dùng chung bị Maven Central giới hạn tần suất (cả tải `apache-maven-3.9.16-bin.zip` qua `mvnw` lẫn tải artifact), và tầng `build` của `Dockerfile` chưa có tùy chọn mirror/retry.
+- **File AI sinh/sửa:**
+  - `.github/actions/setup-maven/action.yml` (mới): tách cache `~/.m2/repository` + `~/.m2/wrapper` theo `cache-scope` (`build`, `lint`, `test`) với `restore-keys` kế thừa từ `build`; cấu hình `~/.m2/settings.xml` ưu tiên Google Maven Central mirror (`https://maven-central.storage-download.googleapis.com/maven2`, vẫn fallback về `central` nếu thiếu); đặt `MVNW_REPOURL` và `MAVEN_ARGS` (`downstreamThreads=2`, `retryHandler.count=5`, `retryHandler.interval=5000`); `chmod +x mvnw`.
+  - `.github/workflows/ci.yml`: thay bước setup Java/Maven ở `build`, `lint`, `test` bằng `./.github/actions/setup-maven`; đổi bước `Spotless, SpotBugs and CPD` sang tọa độ plugin đầy đủ (`com.diffplug.spotless:spotless-maven-plugin:check`, `com.github.spotbugs:spotbugs-maven-plugin:check`, `org.apache.maven.plugins:maven-pmd-plugin:cpd-check`); truyền `MAVEN_MIRROR_URL` giống nhau cho cả `Build image` và `Push image to GHCR`.
+  - `Dockerfile`: thêm `ARG MAVEN_MIRROR_URL=""`, `ENV MVNW_REPOURL` + `ENV MAVEN_ARGS` trong riêng tầng `build`, và tạo `/root/.m2/settings.xml` khi `MAVEN_MIRROR_URL` khác rỗng.
+  - `doc/adr/0006-ci-cd-va-staging.md` (thêm QĐ-9 và kết quả kiểm chứng cục bộ), `logsAI/ai-usage-log.md`.
+- **Kiểm chứng đã làm:**
+  - Kiểm tra cú pháp YAML (`yaml.safe_load`) cho `.github/actions/setup-maven/action.yml`, `.github/workflows/ci.yml` và XML (`xml.etree.ElementTree.fromstring`) cho mẫu `settings.xml`: hợp lệ.
+  - Chạy `.\mvnw.cmd` với file tạm `settings.xml` mirror GCS + 3 tham số Resolver + `test-compile` + 3 tọa độ plugin đầy đủ: `BUILD SUCCESS` (03:01 phút; Spotless 469 file sạch, SpotBugs `BugInstance size is 0`, PMD-CPD đạt).
+  - Chạy `docker build --build-arg MAVEN_MIRROR_URL=https://maven-central.storage-download.googleapis.com/maven2 -t lms-api:ci-mirror-test .` (Docker 29.7.2): thành công (`BUILD SUCCESS`, bước `package` 56.003 s); đã xóa image tạm.
+  - **Chưa kiểm chứng:** chạy thật trên GitHub Actions (chưa commit/push) và `actionlint` (máy cục bộ chưa cài).
+- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Commit / PR:** chưa commit (nhánh `fix/ci-maven-cache-429`).

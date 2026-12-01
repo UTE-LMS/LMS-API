@@ -38,16 +38,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Setup Java 25 (Temurin)
-        uses: actions/setup-java@v6
+      - name: Setup Java 25 and Maven (cache + mirror)
+        uses: ./.github/actions/setup-maven
         with:
-          distribution: temurin
-          java-version: "25"
-          cache: maven
-
-      # mvnw được lưu với mode 100644 trong git nên cần quyền thực thi trên runner Linux
-      - name: Make Maven wrapper executable
-        run: chmod +x mvnw
+          cache-scope: build
 
       - name: Compile and package (tests run in stage 3)
         run: ./mvnw -B -ntp -DskipTests package
@@ -82,19 +76,19 @@ jobs:
         with:
           fetch-depth: 0 # Sonar cần lịch sử để xác định "new code"
 
-      - name: Setup Java 25 (Temurin)
-        uses: actions/setup-java@v6
+      - name: Setup Java 25 and Maven (cache + mirror)
+        uses: ./.github/actions/setup-maven
         with:
-          distribution: temurin
-          java-version: "25"
-          cache: maven
-
-      - name: Make Maven wrapper executable
-        run: chmod +x mvnw
+          cache-scope: lint
 
       - name: Spotless, SpotBugs and CPD
-        # test-compile bắt buộc: thiếu nó thì SpotBugs in "No files found" rồi vẫn thành công (đã kiểm chứng)
-        run: ./mvnw -B -ntp -DskipTests test-compile spotless:check spotbugs:check pmd:cpd-check
+        # test-compile bắt buộc: thiếu nó thì SpotBugs in "No files found" rồi vẫn thành công (đã kiểm chứng).
+        # Gọi tọa độ đầy đủ để Maven dùng phiên bản ghim trong <pluginManagement>, tránh quét prefix/metadata lên Central.
+        run: |
+          ./mvnw -B -ntp -DskipTests test-compile \
+            com.diffplug.spotless:spotless-maven-plugin:check \
+            com.github.spotbugs:spotbugs-maven-plugin:check \
+            org.apache.maven.plugins:maven-pmd-plugin:cpd-check
 
       - name: SonarQube/SonarCloud analysis
         if: ${{ env.SONAR_TOKEN != '' }}
@@ -133,16 +127,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Setup Java 25 (Temurin)
-        uses: actions/setup-java@v6
+      - name: Setup Java 25 and Maven (cache + mirror)
+        uses: ./.github/actions/setup-maven
         with:
-          distribution: temurin
-          java-version: "25"
-          cache: maven
-
-      # mvnw được lưu với mode 100644 trong git nên cần quyền thực thi trên runner Linux
-      - name: Make Maven wrapper executable
-        run: chmod +x mvnw
+          cache-scope: test
 
       # Khởi chạy MongoDB 8.0 replica set rs0 phục vụ kiểm thử tích hợp giao dịch (@Transactional)
       - name: Start MongoDB 8.0 Replica Set (rs0)
@@ -360,6 +348,7 @@ jobs:
           build-args: |
             APP_VERSION=${{ steps.ver.outputs.version }}
             VCS_REF=${{ github.sha }}
+            MAVEN_MIRROR_URL=https://maven-central.storage-download.googleapis.com/maven2
           provenance: false
           cache-from: type=gha
           cache-to: type=gha,mode=max
@@ -392,6 +381,7 @@ jobs:
           build-args: |
             APP_VERSION=${{ steps.ver.outputs.version }}
             VCS_REF=${{ github.sha }}
+            MAVEN_MIRROR_URL=https://maven-central.storage-download.googleapis.com/maven2
           provenance: false
           cache-from: type=gha
 
