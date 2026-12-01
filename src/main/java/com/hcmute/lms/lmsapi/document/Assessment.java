@@ -52,6 +52,11 @@ public class Assessment {
   @Field(name = "templateId", targetType = FieldType.OBJECT_ID)
   private String templateId;
 
+  /** Danh sách chương của đề cương mà bài đánh giá gắn vào (0, 1 hoặc nhiều chương). */
+  @Builder.Default
+  @Field(name = "chapterIds", targetType = FieldType.OBJECT_ID)
+  private List<String> chapterIds = new ArrayList<>();
+
   @Field("code")
   private String code;
 

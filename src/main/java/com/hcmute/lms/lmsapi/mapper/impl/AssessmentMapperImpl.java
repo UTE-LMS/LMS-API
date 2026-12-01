@@ -118,6 +118,8 @@ public class AssessmentMapperImpl implements AssessmentMapper {
         .scheduledAt(a.getScheduledAt())
         .status(a.getStatus())
         .locked(a.getStatus() != null && a.getStatus().locksStructure())
+        .chapterIds(
+            a.getChapterIds() == null ? Collections.emptyList() : List.copyOf(a.getChapterIds()))
         .cloWeights(toCloWeightDtos(a.getCloWeights()))
         .coverageSummary(toCoverageResponse(a.getCoverageSummary(), null))
         .items(

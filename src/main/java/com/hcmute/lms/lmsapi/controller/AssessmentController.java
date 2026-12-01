@@ -1,5 +1,7 @@
 package com.hcmute.lms.lmsapi.controller;
 
+import com.hcmute.lms.lmsapi.dto.AssessmentImportMetadata;
+import com.hcmute.lms.lmsapi.dto.AssessmentImportPreviewResponse;
 import com.hcmute.lms.lmsapi.dto.AssessmentItemsRequest;
 import com.hcmute.lms.lmsapi.dto.AssessmentRequest;
 import com.hcmute.lms.lmsapi.dto.AssessmentResponse;
@@ -9,6 +11,7 @@ import com.hcmute.lms.lmsapi.dto.AssessmentUpdateRequest;
 import com.hcmute.lms.lmsapi.dto.CoverageResponse;
 import com.hcmute.lms.lmsapi.dto.PageResponse;
 import com.hcmute.lms.lmsapi.dto.UserPrincipal;
+import com.hcmute.lms.lmsapi.service.AssessmentImportService;
 import com.hcmute.lms.lmsapi.service.AssessmentService;
 import com.hcmute.lms.lmsapi.util.ImportTemplateResponses;
 import jakarta.validation.Valid;
@@ -17,19 +20,23 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 /** API bài đánh giá: khung, bản lớp, items, độ phủ và khóa/mở khóa ma trận (ADR 0014, v0.7). */
 @Slf4j
@@ -44,6 +51,7 @@ public class AssessmentController {
   private static final String WRITE = "T(com.hcmute.lms.lmsapi.enums.AccessType).WRITE";
 
   private final AssessmentService assessmentService;
+  private final AssessmentImportService assessmentImportService;
 
   // ------------------------------------------------------------------ khung theo đề cương
 
@@ -106,6 +114,132 @@ public class AssessmentController {
     log.info("API request: POST /sections/{}/assessments code=[{}]", sectionId, request.getCode());
     return ResponseEntity.status(HttpStatus.CREATED)
         .body(assessmentService.createSectionAssessment(sectionId, request));
+  }
+
+  // ------------------------------------------------------------------ import bài đánh giá CSV/XLSX
+
+  @GetMapping(
+      value = "/syllabi/{syllabusId}/assessments/import-template",
+      produces = {ImportTemplateResponses.CSV_MEDIA_TYPE, ImportTemplateResponses.XLSX_MEDIA_TYPE})
+  @PreAuthorize(
+      "@scopeAuthorizationService.canAccessSyllabus(authentication.principal, #syllabusId, "
+          + READ
+          + ")")
+  public ResponseEntity<byte[]> getAssessmentImportTemplate(
+      @PathVariable("syllabusId")
+          @Pattern(regexp = ID_PATTERN, message = "ID đề cương phải là ObjectId 24 ký tự hex")
+          String syllabusId,
+      @RequestParam(name = "format", defaultValue = "csv") String format) {
+    AssessmentScoreTemplate template =
+        assessmentImportService.generateImportTemplateCsv(syllabusId);
+    return ImportTemplateResponses.of(template, format);
+  }
+
+  @PostMapping(
+      value = "/sections/{sectionId}/assessments/import/preview",
+      consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+  @PreAuthorize(
+      "hasRole('LECTURER') and"
+          + " @scopeAuthorizationService.canAccessSection(authentication.principal, #sectionId, "
+          + WRITE
+          + ")")
+  public ResponseEntity<AssessmentImportPreviewResponse> previewSectionAssessmentImport(
+      @PathVariable("sectionId")
+          @Pattern(regexp = ID_PATTERN, message = "ID lớp học phần phải là ObjectId 24 ký tự hex")
+          String sectionId,
+      @ModelAttribute AssessmentImportMetadata metadata,
+      @RequestPart("file") MultipartFile file) {
+    return ResponseEntity.ok(
+        assessmentImportService.previewSectionImport(sectionId, metadata, file));
+  }
+
+  @PostMapping(
+      value = "/sections/{sectionId}/assessments/import",
+      consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+  @PreAuthorize(
+      "hasRole('LECTURER') and"
+          + " @scopeAuthorizationService.canAccessSection(authentication.principal, #sectionId, "
+          + WRITE
+          + ")")
+  public ResponseEntity<AssessmentResponse> importSectionAssessment(
+      @PathVariable("sectionId")
+          @Pattern(regexp = ID_PATTERN, message = "ID lớp học phần phải là ObjectId 24 ký tự hex")
+          String sectionId,
+      @ModelAttribute AssessmentImportMetadata metadata,
+      @RequestPart("file") MultipartFile file) {
+    return ResponseEntity.status(HttpStatus.CREATED)
+        .body(assessmentImportService.importSectionAssessment(sectionId, metadata, file));
+  }
+
+  @PostMapping(
+      value = "/syllabi/{syllabusId}/assessment-templates/import/preview",
+      consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+  @PreAuthorize(
+      "hasAnyRole('LECTURER', 'PROGRAM_MANAGER') and"
+          + " @scopeAuthorizationService.canAccessSyllabus(authentication.principal, #syllabusId, "
+          + WRITE
+          + ")")
+  public ResponseEntity<AssessmentImportPreviewResponse> previewTemplateAssessmentImport(
+      @PathVariable("syllabusId")
+          @Pattern(regexp = ID_PATTERN, message = "ID đề cương phải là ObjectId 24 ký tự hex")
+          String syllabusId,
+      @ModelAttribute AssessmentImportMetadata metadata,
+      @RequestPart("file") MultipartFile file) {
+    return ResponseEntity.ok(
+        assessmentImportService.previewTemplateImport(syllabusId, metadata, file));
+  }
+
+  @PostMapping(
+      value = "/syllabi/{syllabusId}/assessment-templates/import",
+      consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+  @PreAuthorize(
+      "hasAnyRole('LECTURER', 'PROGRAM_MANAGER') and"
+          + " @scopeAuthorizationService.canAccessSyllabus(authentication.principal, #syllabusId, "
+          + WRITE
+          + ")")
+  public ResponseEntity<AssessmentResponse> importTemplateAssessment(
+      @PathVariable("syllabusId")
+          @Pattern(regexp = ID_PATTERN, message = "ID đề cương phải là ObjectId 24 ký tự hex")
+          String syllabusId,
+      @ModelAttribute AssessmentImportMetadata metadata,
+      @RequestPart("file") MultipartFile file) {
+    return ResponseEntity.status(HttpStatus.CREATED)
+        .body(assessmentImportService.importTemplateAssessment(syllabusId, metadata, file));
+  }
+
+  @PostMapping(
+      value = "/assessments/{id}/items/import/preview",
+      consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+  @PreAuthorize(
+      "hasAnyRole('LECTURER', 'PROGRAM_MANAGER') and"
+          + " @scopeAuthorizationService.canAccessAssessment(authentication.principal, #id, "
+          + WRITE
+          + ")")
+  public ResponseEntity<AssessmentImportPreviewResponse> previewItemsImport(
+      @PathVariable("id")
+          @Pattern(regexp = ID_PATTERN, message = "ID bài đánh giá phải là ObjectId 24 ký tự hex")
+          String id,
+      @RequestParam(value = "chapterIds", required = false) List<String> chapterIds,
+      @RequestPart("file") MultipartFile file) {
+    return ResponseEntity.ok(assessmentImportService.previewItemsImport(id, chapterIds, file));
+  }
+
+  @PostMapping(
+      value = "/assessments/{id}/items/import",
+      consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+  @PreAuthorize(
+      "hasAnyRole('LECTURER', 'PROGRAM_MANAGER') and"
+          + " @scopeAuthorizationService.canAccessAssessment(authentication.principal, #id, "
+          + WRITE
+          + ")")
+  public ResponseEntity<AssessmentResponse> importItemsIntoAssessment(
+      @PathVariable("id")
+          @Pattern(regexp = ID_PATTERN, message = "ID bài đánh giá phải là ObjectId 24 ký tự hex")
+          String id,
+      @RequestParam(value = "chapterIds", required = false) List<String> chapterIds,
+      @RequestPart("file") MultipartFile file) {
+    return ResponseEntity.ok(
+        assessmentImportService.importItemsIntoAssessment(id, chapterIds, file));
   }
 
   // ------------------------------------------------------------------ một bài đánh giá

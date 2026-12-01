@@ -32,6 +32,8 @@ public class AssessmentResponse {
   /** true khi cấu trúc items[] bị khóa (LOCKED hoặc SCORE_ENTERED). */
   private boolean locked;
 
+  private List<String> chapterIds;
+  private ChapterCoverageResponse chapterCoverage;
   private List<AssessmentCloWeightDto> cloWeights;
   private CoverageResponse coverageSummary;
   private List<AssessmentItemDto> items;

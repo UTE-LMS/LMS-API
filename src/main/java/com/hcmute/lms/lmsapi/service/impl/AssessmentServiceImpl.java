@@ -69,13 +69,14 @@ public class AssessmentServiceImpl implements AssessmentService {
   private final StudentRepository studentRepository;
   private final AssessmentItemValidator itemValidator;
   private final AssessmentCoverageCalculator coverageCalculator;
+  private final AssessmentChapterCoverageEvaluator chapterCoverageEvaluator;
   private final AssessmentMapper assessmentMapper;
   private final AuditService auditService;
 
   @Override
   public List<AssessmentResponse> getTemplates(String syllabusId) {
     requireSyllabus(syllabusId);
-    return assessmentMapper.toResponseList(
+    return toEnrichedResponses(
         assessmentRepository.findBySyllabusIdAndScopeOrderByCodeAsc(
             syllabusId, AssessmentScope.SYLLABUS_TEMPLATE));
   }
@@ -101,8 +102,7 @@ public class AssessmentServiceImpl implements AssessmentService {
   @Override
   public List<AssessmentResponse> getSectionAssessments(String sectionId) {
     requireSection(sectionId);
-    return assessmentMapper.toResponseList(
-        assessmentRepository.findBySectionIdOrderByCodeAsc(sectionId));
+    return toEnrichedResponses(assessmentRepository.findBySectionIdOrderByCodeAsc(sectionId));
   }
 
   @Override
@@ -132,7 +132,7 @@ public class AssessmentServiceImpl implements AssessmentService {
 
   @Override
   public AssessmentResponse getAssessment(String id) {
-    return assessmentMapper.toResponse(requireAssessment(id));
+    return toEnrichedResponse(requireAssessment(id));
   }
 
   @Override
@@ -144,6 +144,12 @@ public class AssessmentServiceImpl implements AssessmentService {
     assessment.setType(request.getType());
     assessment.setPhase(request.getPhase());
     assessment.setScheduledAt(request.getScheduledAt());
+
+    if (request.getChapterIds() != null) {
+      assessment.setChapterIds(
+          chapterCoverageEvaluator.validateChapterIds(
+              assessment.getSyllabusId(), request.getChapterIds()));
+    }
 
     if (request.getCloWeights() != null) {
       itemValidator.validateCloWeights(
@@ -159,7 +165,7 @@ public class AssessmentServiceImpl implements AssessmentService {
     log.info("Cập nhật bài đánh giá id=[{}] mã [{}]", saved.getId(), saved.getCode());
     AuditLogHelper.record(
         auditService, AuditAction.UPDATE, "assessments", saved.getId(), null, saved, null);
-    return assessmentMapper.toResponse(saved);
+    return toEnrichedResponse(saved);
   }
 
   @Override
@@ -189,7 +195,7 @@ public class AssessmentServiceImpl implements AssessmentService {
         items.size());
     AuditLogHelper.record(
         auditService, AuditAction.UPDATE, "assessments", saved.getId(), null, saved, null);
-    return assessmentMapper.toResponse(saved);
+    return toEnrichedResponse(saved);
   }
 
   @Override
@@ -201,7 +207,11 @@ public class AssessmentServiceImpl implements AssessmentService {
     cloRepository
         .findAllById(summary.getByClo().stream().map(c -> c.getCloId()).toList())
         .forEach(clo -> cloCodes.put(clo.getId(), clo.getCode()));
-    return assessmentMapper.toCoverageResponse(summary, cloCodes);
+    CoverageResponse response = assessmentMapper.toCoverageResponse(summary, cloCodes);
+    response.setChapterCoverage(
+        chapterCoverageEvaluator.evaluateForItems(
+            assessment.getSyllabusId(), assessment.getChapterIds(), assessment.getItems()));
+    return response;
   }
 
   @Override
@@ -244,7 +254,7 @@ public class AssessmentServiceImpl implements AssessmentService {
         actorId,
         null);
 
-    return assessmentMapper.toResponse(saved);
+    return toEnrichedResponse(saved);
   }
 
   @Override
@@ -278,7 +288,7 @@ public class AssessmentServiceImpl implements AssessmentService {
         actorId,
         null);
 
-    return assessmentMapper.toResponse(saved);
+    return toEnrichedResponse(saved);
   }
 
   @Override
@@ -321,10 +331,20 @@ public class AssessmentServiceImpl implements AssessmentService {
       cloWeights = template.getCloWeights();
     }
 
+    List<String> chapterIds;
+    if (request.getChapterIds() != null) {
+      chapterIds = chapterCoverageEvaluator.validateChapterIds(syllabusId, request.getChapterIds());
+    } else if (template != null && template.getChapterIds() != null) {
+      chapterIds = new ArrayList<>(template.getChapterIds());
+    } else {
+      chapterIds = new ArrayList<>();
+    }
+
     return Assessment.builder()
         .syllabusId(syllabusId)
         .sectionId(sectionId)
         .templateId(template != null ? template.getId() : null)
+        .chapterIds(chapterIds)
         .code(request.getCode().trim())
         .name(request.getName().trim())
         .scope(scope)
@@ -352,10 +372,25 @@ public class AssessmentServiceImpl implements AssessmentService {
           saved.getScope());
       AuditLogHelper.record(
           auditService, AuditAction.CREATE, "assessments", saved.getId(), null, saved, null);
-      return assessmentMapper.toResponse(saved);
+      return toEnrichedResponse(saved);
     } catch (DuplicateKeyException ex) {
       throw duplicateCode(code);
     }
+  }
+
+  private AssessmentResponse toEnrichedResponse(Assessment assessment) {
+    AssessmentResponse response = assessmentMapper.toResponse(assessment);
+    response.setChapterCoverage(
+        chapterCoverageEvaluator.evaluateForItems(
+            assessment.getSyllabusId(), assessment.getChapterIds(), assessment.getItems()));
+    return response;
+  }
+
+  private List<AssessmentResponse> toEnrichedResponses(List<Assessment> assessments) {
+    if (assessments == null || assessments.isEmpty()) {
+      return List.of();
+    }
+    return assessments.stream().map(this::toEnrichedResponse).toList();
   }
 
   private void requireEditable(Assessment assessment) {

@@ -200,6 +200,16 @@ const COLLECTIONS = {
     indexes: [[{ courseId: 1, version: 1 }, { unique: true }]]
   },
 
+  syllabus_chapters: {
+    validator: schema(['syllabusId', 'code', 'title'], {
+      syllabusId: OID, code: STR, title: STR, description: STR_N,
+      orderIndex: INT_N,
+      cloIds: arr(OID),
+      createdAt: DATE_N, updatedAt: DATE_N
+    }),
+    indexes: [[{ syllabusId: 1, code: 1 }, { unique: true }], [{ syllabusId: 1, orderIndex: 1 }]]
+  },
+
   clos: {
     validator: schema(['syllabusId', 'courseId', 'code', 'contentOriginal', 'measurement'], {
       syllabusId: OID, courseId: OID,
@@ -234,6 +244,7 @@ const COLLECTIONS = {
           syllabusId: OID, code: STR, name: STR,
           scope: en('SYLLABUS_TEMPLATE', 'SECTION'),
           sectionId: OID_N, templateId: OID_N,
+          chapterIds: arr(OID),
           type: { enum: ['QUIZ', 'PRACTICAL', 'PROJECT', 'MIDTERM', 'FINAL', 'OTHER', null] },
           phase: { enum: ['FORMATIVE', 'MIDTERM', 'SUMMATIVE', null] },
           scheduledAt: DATE_N,

@@ -4,6 +4,7 @@ import com.hcmute.lms.lmsapi.enums.AssessmentPhase;
 import com.hcmute.lms.lmsapi.enums.AssessmentType;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.List;
@@ -28,6 +29,13 @@ public class AssessmentUpdateRequest {
   private AssessmentPhase phase;
 
   private Instant scheduledAt;
+
+  private List<
+          @Pattern(
+              regexp = "^[0-9a-fA-F]{24}$",
+              message = "ID chương phải là ObjectId 24 ký tự hex")
+          String>
+      chapterIds;
 
   private List<@Valid AssessmentCloWeightDto> cloWeights;
 }
