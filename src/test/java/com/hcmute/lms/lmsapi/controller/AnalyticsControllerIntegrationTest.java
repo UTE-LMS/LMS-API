@@ -112,7 +112,7 @@ class AnalyticsControllerIntegrationTest extends IntegrationTestBase {
     // 3. Tạo CLO & PLO
     clo1 = fixtures.clo(syllabus, "CLO1");
     fixtures.clo(syllabus, "CLO2");
-    fixtures.plo(programVersion, "PLO1", 1);
+    fixtures.plo(programVersion, "PLO1");
 
     // 4. Tạo CalculationRun có status SUCCESS (Source of Truth)
     calculationRun =

@@ -19,7 +19,6 @@ public class SyllabusChapterResponse {
   private String code;
   private String title;
   private String description;
-  private Integer orderIndex;
   private List<String> cloIds;
   private List<CloBrief> clos;
   private Instant createdAt;

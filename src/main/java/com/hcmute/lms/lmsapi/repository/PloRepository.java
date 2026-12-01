@@ -9,7 +9,7 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface PloRepository extends MongoRepository<Plo, String> {
 
-  List<Plo> findByProgramVersionIdOrderByDisplayOrderAsc(String programVersionId);
+  List<Plo> findByProgramVersionIdOrderByCodeAsc(String programVersionId);
 
   Optional<Plo> findByIdAndProgramVersionId(String id, String programVersionId);
 

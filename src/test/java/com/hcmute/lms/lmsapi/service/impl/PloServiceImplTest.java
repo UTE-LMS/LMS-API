@@ -50,12 +50,7 @@ class PloServiceImplTest {
   }
 
   private PloRequest request(String code) {
-    return PloRequest.builder()
-        .code(code)
-        .displayOrder(1)
-        .contentSummary("Nội dung")
-        .capabilityLevelRaw(3)
-        .build();
+    return PloRequest.builder().code(code).contentSummary("Nội dung").capabilityLevelRaw(3).build();
   }
 
   @Test

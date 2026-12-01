@@ -153,13 +153,12 @@ class ProgramIntegrationTest {
   @AfterEach
   void tearDown() {
     ploRepository.deleteAll(
-        ploRepository.findByProgramVersionIdOrderByDisplayOrderAsc(draftVersion.getId()));
+        ploRepository.findByProgramVersionIdOrderByCodeAsc(draftVersion.getId()));
     ploRepository.deleteAll(
-        ploRepository.findByProgramVersionIdOrderByDisplayOrderAsc(activeVersion.getId()));
+        ploRepository.findByProgramVersionIdOrderByCodeAsc(activeVersion.getId()));
+    piRepository.deleteAll(piRepository.findByProgramVersionIdOrderByCodeAsc(draftVersion.getId()));
     piRepository.deleteAll(
-        piRepository.findByProgramVersionIdOrderByDisplayOrderAsc(draftVersion.getId()));
-    piRepository.deleteAll(
-        piRepository.findByProgramVersionIdOrderByDisplayOrderAsc(activeVersion.getId()));
+        piRepository.findByProgramVersionIdOrderByCodeAsc(activeVersion.getId()));
     programVersionRepository.deleteAll(List.of(draftVersion, activeVersion));
     programRepository.findAll().stream()
         .filter(item -> item.getCode() != null && item.getCode().equals("F02_NEW_" + SUFFIX))
@@ -284,7 +283,6 @@ class ProgramIntegrationTest {
             Plo.builder()
                 .programVersionId(draftVersion.getId())
                 .code("PLO1")
-                .displayOrder(1)
                 .contentSummary("Nội dung PLO")
                 .passThreshold(0.5)
                 .capabilityLevelRaw(3)
@@ -295,7 +293,6 @@ class ProgramIntegrationTest {
             .programVersionId(draftVersion.getId())
             .ploId(plo.getId())
             .code("PI1.1")
-            .displayOrder(1)
             .weight(0.5)
             .passThreshold(0.5)
             .capabilityLevelRaw(3)

@@ -201,16 +201,15 @@ public final class DemoDataSeeder implements ApplicationRunner {
   private Map<String, Plo> ensurePlos(ProgramVersion version, Counter counter) {
     Map<String, Plo> byCode = new HashMap<>();
     ploRepository
-        .findByProgramVersionIdOrderByDisplayOrderAsc(version.getId())
+        .findByProgramVersionIdOrderByCodeAsc(version.getId())
         .forEach(p -> byCode.put(p.getCode(), p));
-    // displayOrder cố ý ngược thứ tự mã (PLO2 hiển thị trước PLO1) để minh họa US-06/AC-4.
-    ensurePlo(version, byCode, "PLO1", 2, counter);
-    ensurePlo(version, byCode, "PLO2", 1, counter);
+    ensurePlo(version, byCode, "PLO1", counter);
+    ensurePlo(version, byCode, "PLO2", counter);
     return byCode;
   }
 
   private void ensurePlo(
-      ProgramVersion version, Map<String, Plo> byCode, String code, int order, Counter counter) {
+      ProgramVersion version, Map<String, Plo> byCode, String code, Counter counter) {
     if (byCode.containsKey(code)) {
       counter.existing++;
       return;
@@ -223,14 +222,13 @@ public final class DemoDataSeeder implements ApplicationRunner {
                     Plo.builder()
                         .programVersionId(version.getId())
                         .code(code)
-                        .displayOrder(order)
                         .category(PloCategory.UNSPECIFIED)
                         .contentSummary(LABEL + " Nội dung giả của " + code + FAKE_NOTE)
                         .passThreshold(0.5)
                         .verification(unverified("PLO mẫu, nội dung giả"))
                         .build()),
             () ->
-                ploRepository.findByProgramVersionIdOrderByDisplayOrderAsc(version.getId()).stream()
+                ploRepository.findByProgramVersionIdOrderByCodeAsc(version.getId()).stream()
                     .filter(p -> code.equals(p.getCode()))
                     .findFirst());
     byCode.put(code, plo);
@@ -240,21 +238,16 @@ public final class DemoDataSeeder implements ApplicationRunner {
       ProgramVersion version, Map<String, Plo> plos, Counter counter) {
     Map<String, Pi> byCode = new HashMap<>();
     piRepository
-        .findByProgramVersionIdOrderByDisplayOrderAsc(version.getId())
+        .findByProgramVersionIdOrderByCodeAsc(version.getId())
         .forEach(p -> byCode.put(p.getCode(), p));
-    ensurePi(version, plos.get("PLO1"), byCode, "PI1.1", 1, counter);
-    ensurePi(version, plos.get("PLO1"), byCode, "PI1.2", 2, counter);
-    ensurePi(version, plos.get("PLO2"), byCode, "PI2.1", 3, counter);
+    ensurePi(version, plos.get("PLO1"), byCode, "PI1.1", counter);
+    ensurePi(version, plos.get("PLO1"), byCode, "PI1.2", counter);
+    ensurePi(version, plos.get("PLO2"), byCode, "PI2.1", counter);
     return byCode;
   }
 
   private void ensurePi(
-      ProgramVersion version,
-      Plo plo,
-      Map<String, Pi> byCode,
-      String code,
-      int order,
-      Counter counter) {
+      ProgramVersion version, Plo plo, Map<String, Pi> byCode, String code, Counter counter) {
     if (byCode.containsKey(code)) {
       counter.existing++;
       return;
@@ -268,14 +261,13 @@ public final class DemoDataSeeder implements ApplicationRunner {
                         .programVersionId(version.getId())
                         .ploId(plo.getId())
                         .code(code)
-                        .displayOrder(order)
                         .contentShort(LABEL + " Nội dung giả của " + code + FAKE_NOTE)
                         .weight(0.5)
                         .passThreshold(0.5)
                         .verification(unverified("PI mẫu, nội dung giả"))
                         .build()),
             () ->
-                piRepository.findByProgramVersionIdOrderByDisplayOrderAsc(version.getId()).stream()
+                piRepository.findByProgramVersionIdOrderByCodeAsc(version.getId()).stream()
                     .filter(p -> code.equals(p.getCode()))
                     .findFirst());
     byCode.put(code, pi);

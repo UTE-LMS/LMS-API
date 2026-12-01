@@ -45,7 +45,7 @@ public class PloServiceImpl implements PloService {
   public List<PloResponse> getPlos(String programVersionId) {
     requireDraftableVersion(programVersionId, false);
     return ploMapper.toResponseList(
-        ploRepository.findByProgramVersionIdOrderByDisplayOrderAsc(programVersionId));
+        ploRepository.findByProgramVersionIdOrderByCodeAsc(programVersionId));
   }
 
   @Override
@@ -67,7 +67,6 @@ public class PloServiceImpl implements PloService {
         Plo.builder()
             .programVersionId(programVersionId)
             .code(code)
-            .displayOrder(request.getDisplayOrder())
             .category(
                 request.getCategory() != null ? request.getCategory() : PloCategory.UNSPECIFIED)
             .contentOriginal(request.getContentOriginal())
@@ -100,7 +99,6 @@ public class PloServiceImpl implements PloService {
     }
 
     plo.setCode(code);
-    plo.setDisplayOrder(request.getDisplayOrder());
     plo.setCategory(
         request.getCategory() != null ? request.getCategory() : PloCategory.UNSPECIFIED);
     plo.setContentOriginal(request.getContentOriginal());

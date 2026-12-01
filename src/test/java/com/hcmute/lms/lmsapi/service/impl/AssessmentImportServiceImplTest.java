@@ -89,7 +89,6 @@ class AssessmentImportServiceImplTest {
             .syllabusId(SYLLABUS)
             .code("CH1")
             .title("Chương 1")
-            .orderIndex(1)
             .cloIds(List.of(CLO1, CLO2))
             .build();
     SyllabusChapter ch2 =
@@ -98,14 +97,12 @@ class AssessmentImportServiceImplTest {
             .syllabusId(SYLLABUS)
             .code("CH2")
             .title("Chương 2")
-            .orderIndex(2)
             .cloIds(List.of(CLO2))
             .build();
 
     when(cloRepository.findBySyllabusIdOrderByCodeAsc(SYLLABUS)).thenReturn(List.of(clo1, clo2));
     when(cloRepository.findAllById(any())).thenReturn(List.of(clo1, clo2));
-    when(chapterRepository.findBySyllabusIdOrderByOrderIndexAscCodeAsc(SYLLABUS))
-        .thenReturn(List.of(ch1, ch2));
+    when(chapterRepository.findBySyllabusIdOrderByCodeAsc(SYLLABUS)).thenReturn(List.of(ch1, ch2));
     when(chapterRepository.findAllById(any())).thenReturn(List.of(ch1, ch2));
   }
 
@@ -118,7 +115,7 @@ class AssessmentImportServiceImplTest {
             List.of(
                 Clo.builder().id(CLO1).syllabusId(SYLLABUS).code("CLO1").build(),
                 Clo.builder().id(CLO2).syllabusId(SYLLABUS).code("CLO2").build()));
-    when(chapterRepository.findBySyllabusIdOrderByOrderIndexAscCodeAsc(SYLLABUS))
+    when(chapterRepository.findBySyllabusIdOrderByCodeAsc(SYLLABUS))
         .thenReturn(
             List.of(SyllabusChapter.builder().id(CH1).syllabusId(SYLLABUS).code("CH1").build()));
 
@@ -225,8 +222,7 @@ class AssessmentImportServiceImplTest {
             SYLLABUS, AssessmentScope.SYLLABUS_TEMPLATE, "T1"))
         .thenReturn(false);
     when(cloRepository.findBySyllabusIdOrderByCodeAsc(SYLLABUS)).thenReturn(List.of());
-    when(chapterRepository.findBySyllabusIdOrderByOrderIndexAscCodeAsc(SYLLABUS))
-        .thenReturn(List.of());
+    when(chapterRepository.findBySyllabusIdOrderByCodeAsc(SYLLABUS)).thenReturn(List.of());
 
     String csv = "itemCode,bloomLevel,cloCode,maxScore\nC1,2,CLO99,5\n";
     MockMultipartFile file =

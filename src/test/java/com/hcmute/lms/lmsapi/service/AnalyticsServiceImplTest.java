@@ -187,8 +187,7 @@ class AnalyticsServiceImplTest {
 
       when(calculationRunRepository.findByProgramVersionIdOrderByStartedAtDesc("pv_any"))
           .thenReturn(List.of(successRun));
-      when(ploRepository.findByProgramVersionIdOrderByDisplayOrderAsc("pv_any"))
-          .thenReturn(List.of());
+      when(ploRepository.findByProgramVersionIdOrderByCodeAsc("pv_any")).thenReturn(List.of());
       when(aggregateResultRepository.findByRunIdAndLevel("run_success_1", ResultLevel.PLO))
           .thenReturn(List.of());
       when(studentResultRepository.findByRunIdAndLevel("run_success_1", ResultLevel.PLO))
@@ -663,8 +662,7 @@ class AnalyticsServiceImplTest {
       Plo plo = Plo.builder().id("plo_1").code("PLO1").contentSummary("Áp dụng toán").build();
 
       when(calculationRunRepository.findById("run_success_1")).thenReturn(Optional.of(successRun));
-      when(ploRepository.findByProgramVersionIdOrderByDisplayOrderAsc("pv_cntt"))
-          .thenReturn(List.of(plo));
+      when(ploRepository.findByProgramVersionIdOrderByCodeAsc("pv_cntt")).thenReturn(List.of(plo));
 
       AggregateResult aggK23 =
           AggregateResult.builder()
@@ -877,8 +875,7 @@ class AnalyticsServiceImplTest {
               .build();
 
       when(calculationRunRepository.findById("run_success_1")).thenReturn(Optional.of(successRun));
-      when(ploRepository.findByProgramVersionIdOrderByDisplayOrderAsc("pv_cntt"))
-          .thenReturn(List.of(plo));
+      when(ploRepository.findByProgramVersionIdOrderByCodeAsc("pv_cntt")).thenReturn(List.of(plo));
       when(aggregateResultRepository.findByRunIdAndLevel("run_success_1", ResultLevel.PLO))
           .thenReturn(List.of());
       when(mongoTemplate.find(any(Query.class), eq(Student.class))).thenReturn(List.of(st1, st2));
@@ -925,7 +922,7 @@ class AnalyticsServiceImplTest {
               .mean(0.82)
               .build();
 
-      when(ploRepository.findByProgramVersionIdOrderByDisplayOrderAsc("pv_cntt"))
+      when(ploRepository.findByProgramVersionIdOrderByCodeAsc("pv_cntt"))
           .thenReturn(List.of(generalPlo));
       when(aggregateResultRepository.findByRunIdAndLevel("run_success_1", ResultLevel.PLO))
           .thenReturn(List.of(ploAgg));
@@ -1463,8 +1460,7 @@ class AnalyticsServiceImplTest {
               .build();
 
       when(calculationRunRepository.findById("run_success_1")).thenReturn(Optional.of(successRun));
-      when(ploRepository.findByProgramVersionIdOrderByDisplayOrderAsc("pv_cntt"))
-          .thenReturn(List.of(plo1));
+      when(ploRepository.findByProgramVersionIdOrderByCodeAsc("pv_cntt")).thenReturn(List.of(plo1));
       when(studentRepository.findAllById(List.of("st_1"))).thenReturn(List.of(s1));
       when(studentResultRepository.findByRunIdAndLevel("run_success_1", ResultLevel.PLO))
           .thenReturn(List.of(sr));

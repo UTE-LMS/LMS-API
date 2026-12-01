@@ -205,7 +205,7 @@ public class SyllabusImportServiceImpl implements SyllabusImportService {
     if (!programVersionRepository.existsById(programVersionId)) {
       throw new ResourceNotFoundException("Không tìm thấy phiên bản CTĐT: " + programVersionId);
     }
-    for (Pi pi : piRepository.findByProgramVersionIdOrderByDisplayOrderAsc(programVersionId)) {
+    for (Pi pi : piRepository.findByProgramVersionIdOrderByCodeAsc(programVersionId)) {
       map.put(pi.getCode(), pi);
     }
     return map;
@@ -229,7 +229,7 @@ public class SyllabusImportServiceImpl implements SyllabusImportService {
       return;
     }
     List<SyllabusChapter> chapters =
-        syllabusChapterRepository.findBySyllabusIdOrderByOrderIndexAscCodeAsc(syllabusId);
+        syllabusChapterRepository.findBySyllabusIdOrderByCodeAsc(syllabusId);
     if (chapters.isEmpty()) {
       return;
     }

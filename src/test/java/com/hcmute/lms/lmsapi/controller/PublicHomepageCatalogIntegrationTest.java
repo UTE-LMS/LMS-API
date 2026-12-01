@@ -80,8 +80,8 @@ class PublicHomepageCatalogIntegrationTest extends IntegrationTestBase {
                 .category(CourseCategory.FOUNDATION)
                 .build());
 
-    Plo plo = fixtures.plo(itV2025, "PLO1", 1);
-    Pi pi = fixtures.pi(itV2025, plo, "PI1.1", 1);
+    Plo plo = fixtures.plo(itV2025, "PLO1");
+    Pi pi = fixtures.pi(itV2025, plo, "PI1.1");
 
     Syllabus syllabus = fixtures.syllabus(javaCourse, SyllabusStatus.CONFIRMED);
     syllabus.setVersion("2025.1");

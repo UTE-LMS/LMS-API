@@ -137,9 +137,7 @@ public class AssessmentChapterCoverageEvaluator {
             .filter(ch -> ch != null)
             .sorted(
                 Comparator.comparing(
-                        SyllabusChapter::getOrderIndex, Comparator.nullsLast(Integer::compareTo))
-                    .thenComparing(
-                        SyllabusChapter::getCode, Comparator.nullsLast(String::compareTo)))
+                    SyllabusChapter::getCode, Comparator.nullsLast(String::compareTo)))
             .toList();
 
     Map<String, Clo> cloMap = loadCloMap(syllabusId, orderedChapters);

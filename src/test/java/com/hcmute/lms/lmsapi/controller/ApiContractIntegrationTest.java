@@ -149,8 +149,8 @@ class ApiContractIntegrationTest extends IntegrationTestBase {
     String bearer = fixtures.bearerFor(Role.QA, null);
     Program program = fixtures.program();
     ProgramVersion version = fixtures.programVersion(program, ProgramVersionStatus.ACTIVE);
-    Plo plo = fixtures.plo(version, "PLO1", 1);
-    Pi pi = fixtures.pi(version, plo, "PI1.1", 1);
+    Plo plo = fixtures.plo(version, "PLO1");
+    Pi pi = fixtures.pi(version, plo, "PI1.1");
     String pv = version.getId();
 
     String programUrl = "/api/v1/programs/{id}";
@@ -177,7 +177,6 @@ class ApiContractIntegrationTest extends IntegrationTestBase {
             "id",
             "programVersionId",
             "code",
-            "displayOrder",
             "category",
             "contentOriginal",
             "contentSummary",
@@ -191,7 +190,6 @@ class ApiContractIntegrationTest extends IntegrationTestBase {
             "programVersionId",
             "ploId",
             "code",
-            "displayOrder",
             "nameOriginalTerm",
             "contentOriginal",
             "contentShort",

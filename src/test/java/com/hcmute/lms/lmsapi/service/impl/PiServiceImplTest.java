@@ -58,7 +58,6 @@ class PiServiceImplTest {
     return PiRequest.builder()
         .ploId(PLO_ID)
         .code("PI1.1")
-        .displayOrder(1)
         .contentShort("Nội dung")
         .capabilityLevelRaw(3)
         .targetPassRate(0.8)

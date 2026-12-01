@@ -248,9 +248,8 @@ class DemoDataSeederTest {
         .isEqualTo(VerificationStatus.NEEDS_CLARIFICATION);
     assertThat(version.getVerification().getNote()).contains(LABEL);
 
-    List<Plo> plos = ploRepository.findByProgramVersionIdOrderByDisplayOrderAsc(version.getId());
-    // displayOrder cố ý ngược thứ tự mã: PLO2 hiển thị trước PLO1 (US-06/AC-4).
-    assertThat(plos).extracting(Plo::getCode).containsExactly("PLO2", "PLO1");
+    List<Plo> plos = ploRepository.findByProgramVersionIdOrderByCodeAsc(version.getId());
+    assertThat(plos).extracting(Plo::getCode).containsExactly("PLO1", "PLO2");
     for (Plo plo : plos) {
       assertThat(plo.getContentSummary()).startsWith(LABEL);
       assertThat(plo.getContentOriginal()).as("không điền nguyên văn").isNull();
@@ -260,7 +259,7 @@ class DemoDataSeederTest {
           .isEqualTo(VerificationStatus.NEEDS_CLARIFICATION);
     }
 
-    List<Pi> pis = piRepository.findByProgramVersionIdOrderByDisplayOrderAsc(version.getId());
+    List<Pi> pis = piRepository.findByProgramVersionIdOrderByCodeAsc(version.getId());
     assertThat(pis).extracting(Pi::getCode).containsExactly("PI1.1", "PI1.2", "PI2.1");
     Map<String, String> ploCodeById =
         plos.stream().collect(Collectors.toMap(Plo::getId, Plo::getCode));
@@ -338,7 +337,7 @@ class DemoDataSeederTest {
                 findProgram(seeder).getId(), org.springframework.data.domain.Pageable.unpaged())
             .getContent()
             .get(0);
-    Plo plo = ploRepository.findByProgramVersionIdOrderByDisplayOrderAsc(version.getId()).get(0);
+    Plo plo = ploRepository.findByProgramVersionIdOrderByCodeAsc(version.getId()).get(0);
     plo.setContentSummary("Người dùng đã chỉnh nội dung này");
     ploRepository.save(plo);
 

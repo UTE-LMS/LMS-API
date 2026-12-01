@@ -72,8 +72,8 @@ class ProgramAndSyllabusImportIntegrationTest extends IntegrationTestBase {
 
     // 2. Import CTĐT CSV (LECTURER và ADMIN bị 403)
     String programCsv =
-        "ploCode,ploName,ploPassThreshold,ploDisplayOrder,piCode,piName,piWeight,piPassThreshold,courseCodes\n"
-            + "PLO1,Kiến thức nền tảng,0.6,1,PI1.1,Phân tích yêu cầu,1.0,0.5,"
+        "ploCode,ploName,ploPassThreshold,piCode,piName,piWeight,piPassThreshold,courseCodes\n"
+            + "PLO1,Kiến thức nền tảng,0.6,PI1.1,Phân tích yêu cầu,1.0,0.5,"
             + course.getCode()
             + "\n";
 
@@ -261,8 +261,8 @@ class ProgramAndSyllabusImportIntegrationTest extends IntegrationTestBase {
 
     // 1. Import PLO/PI có ploCapabilityLevel, ploCategory, piCapabilityLevel
     String enrichedProgramCsv =
-        "ploCode,ploName,ploPassThreshold,ploDisplayOrder,ploCapabilityLevel,ploCategory,piCode,piName,piWeight,piPassThreshold,piCapabilityLevel,courseCodes\n"
-            + "PLO1,Kiến thức nền tảng,0.6,1,4,SPECIALIZED,PI1.1,Phân tích hệ thống,1.0,0.6,4,"
+        "ploCode,ploName,ploPassThreshold,ploCapabilityLevel,ploCategory,piCode,piName,piWeight,piPassThreshold,piCapabilityLevel,courseCodes\n"
+            + "PLO1,Kiến thức nền tảng,0.6,4,SPECIALIZED,PI1.1,Phân tích hệ thống,1.0,0.6,4,"
             + course.getCode()
             + "\n";
     MockMultipartFile programFile =

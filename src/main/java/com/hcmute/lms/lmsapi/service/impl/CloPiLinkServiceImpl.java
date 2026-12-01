@@ -168,7 +168,7 @@ public class CloPiLinkServiceImpl implements CloPiLinkService {
     }
 
     List<Clo> clos = cloRepository.findBySyllabusIdOrderByCodeAsc(syllabusId);
-    List<Pi> pis = piRepository.findByProgramVersionIdOrderByDisplayOrderAsc(programVersionId);
+    List<Pi> pis = piRepository.findByProgramVersionIdOrderByCodeAsc(programVersionId);
     List<CloPiLink> links =
         cloPiLinkRepository.findBySyllabusIdAndProgramVersionId(syllabusId, programVersionId);
 
