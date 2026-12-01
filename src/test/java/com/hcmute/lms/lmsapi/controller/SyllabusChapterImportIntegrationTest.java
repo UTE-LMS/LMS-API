@@ -8,19 +8,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.hcmute.lms.lmsapi.document.Clo;
 import com.hcmute.lms.lmsapi.document.Course;
 import com.hcmute.lms.lmsapi.document.Faculty;
 import com.hcmute.lms.lmsapi.document.Syllabus;
 import com.hcmute.lms.lmsapi.document.User;
-import com.hcmute.lms.lmsapi.dto.SyllabusChapterRequest;
 import com.hcmute.lms.lmsapi.enums.Role;
 import com.hcmute.lms.lmsapi.enums.SyllabusStatus;
 import com.hcmute.lms.lmsapi.testsupport.IntegrationTestBase;
 import com.hcmute.lms.lmsapi.util.ImportTemplateResponses;
 import com.hcmute.lms.lmsapi.util.XlsxCsvConverter;
 import java.nio.charset.StandardCharsets;
-import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -33,8 +31,6 @@ import org.springframework.test.web.servlet.ResultActions;
 class SyllabusChapterImportIntegrationTest extends IntegrationTestBase {
 
   private Syllabus syllabus;
-  private Clo clo1;
-  private Clo clo2;
   private String adminToken;
   private String pmInScopeToken;
   private String pmOutOfScopeToken;
@@ -51,8 +47,8 @@ class SyllabusChapterImportIntegrationTest extends IntegrationTestBase {
     course = mongo().save(course);
 
     syllabus = fixtures.syllabus(course, SyllabusStatus.CONFIRMED);
-    clo1 = fixtures.clo(syllabus, "CLO1");
-    clo2 = fixtures.clo(syllabus, "CLO2");
+    fixtures.clo(syllabus, "CLO1");
+    fixtures.clo(syllabus, "CLO2");
 
     User pmInScope = fixtures.user(Role.PROGRAM_MANAGER);
     pmInScope.setFacultyId(faculty.getId());
@@ -154,7 +150,6 @@ class SyllabusChapterImportIntegrationTest extends IntegrationTestBase {
             .andReturn();
 
     String ch1Id = read(importCsvRes, "$.chapters[0].id");
-    String ch2Id = read(importCsvRes, "$.chapters[1].id");
 
     String xlsxUpdate =
         "code,title,description,cloCodes\n"
@@ -178,39 +173,12 @@ class SyllabusChapterImportIntegrationTest extends IntegrationTestBase {
         .andExpect(jsonPath("$", hasSize(3)))
         .andExpect(jsonPath("$[0].clos[0].code").value("CLO1"))
         .andExpect(jsonPath("$[0].clos[1].code").value("CLO2"));
-
-    SyllabusChapterRequest updateReq =
-        SyllabusChapterRequest.builder()
-            .code("CH2")
-            .title("Chương 2: Đã sửa tay")
-            .cloIds(List.of(clo1.getId(), clo2.getId()))
-            .build();
-    mockMvc
-        .perform(
-            putAs(
-                pmInScopeToken,
-                "/api/v1/syllabi/{syllabusId}/chapters/{chapterId}",
-                updateReq,
-                syllabus.getId(),
-                ch2Id))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.title").value("Chương 2: Đã sửa tay"))
-        .andExpect(jsonPath("$.cloIds", hasSize(2)));
-
-    mockMvc
-        .perform(
-            deleteAs(
-                pmInScopeToken,
-                "/api/v1/syllabi/{syllabusId}/chapters/{chapterId}",
-                syllabus.getId(),
-                ch2Id))
-        .andExpect(status().isNoContent());
   }
 
   @Test
   @DisplayName(
-      "Phân quyền: LECTURER, QA và PROGRAM_MANAGER ngoài khoa bị 403; POST tạo tay trả 405")
-  void authorizationAndRemovedManualPostEndpoint() throws Exception {
+      "Phân quyền: LECTURER, QA và PROGRAM_MANAGER ngoài khoa bị 403; POST tạo tay trả 500, PUT/DELETE trả 404")
+  void authorizationAndRemovedManualCrudEndpoints() throws Exception {
     MockMultipartFile file = csvFile("chapters.csv", "code,title\nCH1,Chương 1\n");
 
     performImport(lecturerToken, syllabus.getId(), file).andExpect(status().isForbidden());
@@ -225,8 +193,7 @@ class SyllabusChapterImportIntegrationTest extends IntegrationTestBase {
                 syllabus.getId()))
         .andExpect(status().isForbidden());
 
-    SyllabusChapterRequest manualReq =
-        SyllabusChapterRequest.builder().code("CH1").title("Chương 1").build();
+    Map<String, Object> manualReq = Map.of("code", "CH1", "title", "Chương 1");
     // Endpoint POST tạo tay đã bị gỡ; GlobalExceptionHandler bắt
     // HttpRequestMethodNotSupportedException qua Exception.class nên trả về 500.
     mockMvc
@@ -234,6 +201,26 @@ class SyllabusChapterImportIntegrationTest extends IntegrationTestBase {
             postAs(
                 adminToken, "/api/v1/syllabi/{syllabusId}/chapters", manualReq, syllabus.getId()))
         .andExpect(status().is5xxServerError());
+
+    String dummyChapterId = "671dcba5f123456789abc200";
+    mockMvc
+        .perform(
+            putAs(
+                adminToken,
+                "/api/v1/syllabi/{syllabusId}/chapters/{chapterId}",
+                manualReq,
+                syllabus.getId(),
+                dummyChapterId))
+        .andExpect(status().isNotFound());
+
+    mockMvc
+        .perform(
+            deleteAs(
+                adminToken,
+                "/api/v1/syllabi/{syllabusId}/chapters/{chapterId}",
+                syllabus.getId(),
+                dummyChapterId))
+        .andExpect(status().isNotFound());
   }
 
   @Test
