@@ -39,6 +39,13 @@ public class AssessmentRequest {
   @Pattern(regexp = "^[0-9a-fA-F]{24}$", message = "ID khung phải là ObjectId 24 ký tự hex")
   private String templateId;
 
+  private List<
+          @Pattern(
+              regexp = "^[0-9a-fA-F]{24}$",
+              message = "ID chương phải là ObjectId 24 ký tự hex")
+          String>
+      chapterIds;
+
   private List<@Valid AssessmentCloWeightDto> cloWeights;
 
   private List<@Valid AssessmentItemDto> items;

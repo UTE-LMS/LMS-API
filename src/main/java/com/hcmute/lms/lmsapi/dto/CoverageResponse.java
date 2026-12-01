@@ -22,6 +22,9 @@ public class CoverageResponse {
   private List<ByClo> byClo;
   private List<ByBloom> byBloom;
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private ChapterCoverageResponse chapterCoverage;
+
   @Data
   @Builder
   @NoArgsConstructor
