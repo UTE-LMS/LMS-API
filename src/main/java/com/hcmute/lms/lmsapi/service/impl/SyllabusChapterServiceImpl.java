@@ -5,7 +5,6 @@ import com.hcmute.lms.lmsapi.document.Syllabus;
 import com.hcmute.lms.lmsapi.document.SyllabusChapter;
 import com.hcmute.lms.lmsapi.dto.AssessmentScoreTemplate;
 import com.hcmute.lms.lmsapi.dto.SyllabusChapterImportResponse;
-import com.hcmute.lms.lmsapi.dto.SyllabusChapterRequest;
 import com.hcmute.lms.lmsapi.dto.SyllabusChapterResponse;
 import com.hcmute.lms.lmsapi.enums.AuditAction;
 import com.hcmute.lms.lmsapi.enums.SyllabusStatus;
@@ -13,7 +12,6 @@ import com.hcmute.lms.lmsapi.exception.AppException;
 import com.hcmute.lms.lmsapi.exception.BusinessRuleViolationException;
 import com.hcmute.lms.lmsapi.exception.ErrorCode;
 import com.hcmute.lms.lmsapi.exception.ResourceNotFoundException;
-import com.hcmute.lms.lmsapi.repository.AssessmentRepository;
 import com.hcmute.lms.lmsapi.repository.CloRepository;
 import com.hcmute.lms.lmsapi.repository.SyllabusChapterRepository;
 import com.hcmute.lms.lmsapi.repository.SyllabusRepository;
@@ -30,9 +28,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Function;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -53,7 +49,6 @@ public class SyllabusChapterServiceImpl implements SyllabusChapterService {
   private final SyllabusChapterRepository chapterRepository;
   private final SyllabusRepository syllabusRepository;
   private final CloRepository cloRepository;
-  private final AssessmentRepository assessmentRepository;
 
   @Autowired(required = false)
   private AuditService auditService;
@@ -236,70 +231,6 @@ public class SyllabusChapterServiceImpl implements SyllabusChapterService {
         .build();
   }
 
-  @Override
-  public SyllabusChapterResponse updateChapter(
-      String syllabusId, String chapterId, SyllabusChapterRequest request) {
-    Syllabus syllabus = requireSyllabus(syllabusId);
-    requireSyllabusEditable(syllabus);
-    SyllabusChapter chapter = requireChapterInSyllabus(syllabusId, chapterId);
-
-    String newCode = request.getCode().trim();
-    if (!newCode.equals(chapter.getCode())
-        && chapterRepository.existsBySyllabusIdAndCode(syllabusId, newCode)) {
-      throw duplicateCode(newCode, syllabusId);
-    }
-
-    List<String> cloIds = validateCloIds(syllabusId, request.getCloIds());
-    chapter.setCode(newCode);
-    chapter.setTitle(request.getTitle().trim());
-    chapter.setDescription(normalizeOptional(request.getDescription()));
-    chapter.setCloIds(cloIds);
-
-    try {
-      SyllabusChapter saved = chapterRepository.save(chapter);
-      log.info(
-          "Cập nhật chương id=[{}] mã [{}] của đề cương id=[{}]",
-          saved.getId(),
-          saved.getCode(),
-          syllabusId);
-      AuditLogHelper.record(
-          auditService, AuditAction.UPDATE, "syllabus_chapters", saved.getId(), null, saved, null);
-      return toResponses(List.of(saved)).get(0);
-    } catch (DuplicateKeyException ex) {
-      throw duplicateCode(newCode, syllabusId);
-    }
-  }
-
-  @Override
-  public void deleteChapter(String syllabusId, String chapterId) {
-    Syllabus syllabus = requireSyllabus(syllabusId);
-    requireSyllabusEditable(syllabus);
-    SyllabusChapter chapter = requireChapterInSyllabus(syllabusId, chapterId);
-
-    if (assessmentRepository.existsByChapterIdsContaining(chapterId)) {
-      throw new AppException(
-          ErrorCode.CONFLICT,
-          HttpStatus.CONFLICT,
-          String.format(
-              "Không thể xóa chương [%s] vì đang được bài đánh giá tham chiếu", chapter.getCode()));
-    }
-
-    chapterRepository.delete(chapter);
-    log.info(
-        "Xóa chương id=[{}] mã [{}] khỏi đề cương id=[{}]",
-        chapter.getId(),
-        chapter.getCode(),
-        syllabusId);
-    AuditLogHelper.record(
-        auditService,
-        AuditAction.DELETE,
-        "syllabus_chapters",
-        chapter.getId(),
-        chapter,
-        null,
-        null);
-  }
-
   private List<String> resolveCloIdsFromCodes(
       String rawCloCodes, Map<String, Clo> cloByUpperCode, int rowNum) {
     if (rawCloCodes == null || rawCloCodes.isEmpty()) {
@@ -397,41 +328,6 @@ public class SyllabusChapterServiceImpl implements SyllabusChapterService {
     }
   }
 
-  private List<String> validateCloIds(String syllabusId, List<String> rawCloIds) {
-    if (rawCloIds == null || rawCloIds.isEmpty()) {
-      return new ArrayList<>();
-    }
-    Set<String> unique = new LinkedHashSet<>();
-    for (String id : rawCloIds) {
-      if (id == null || id.isBlank()) {
-        continue;
-      }
-      String trimmed = id.trim();
-      ObjectIdUtils.requireValid(trimmed, "cloId");
-      if (!unique.add(trimmed)) {
-        throw new BusinessRuleViolationException(
-            "CLO [" + trimmed + "] bị khai báo trùng trong chương");
-      }
-    }
-    if (unique.isEmpty()) {
-      return new ArrayList<>();
-    }
-    Map<String, Clo> found =
-        cloRepository.findAllById(unique).stream()
-            .collect(Collectors.toMap(Clo::getId, Function.identity()));
-    for (String cloId : unique) {
-      Clo clo = found.get(cloId);
-      if (clo == null) {
-        throw new BusinessRuleViolationException("CLO không tồn tại: " + cloId);
-      }
-      if (!syllabusId.equals(clo.getSyllabusId())) {
-        throw new BusinessRuleViolationException(
-            "CLO [" + clo.getCode() + "] không thuộc đề cương này");
-      }
-    }
-    return new ArrayList<>(unique);
-  }
-
   private Syllabus requireSyllabus(String syllabusId) {
     ObjectIdUtils.requireValid(syllabusId, "syllabusId");
     return syllabusRepository
@@ -446,31 +342,11 @@ public class SyllabusChapterServiceImpl implements SyllabusChapterService {
     }
   }
 
-  private SyllabusChapter requireChapterInSyllabus(String syllabusId, String chapterId) {
-    ObjectIdUtils.requireValid(chapterId, "chapterId");
-    SyllabusChapter chapter =
-        chapterRepository
-            .findById(chapterId)
-            .orElseThrow(() -> new ResourceNotFoundException("Chương không tồn tại: " + chapterId));
-    if (!syllabusId.equals(chapter.getSyllabusId())) {
-      throw new ResourceNotFoundException(
-          "Chương [" + chapterId + "] không thuộc đề cương [" + syllabusId + "]");
-    }
-    return chapter;
-  }
-
   private String normalizeOptional(String value) {
     if (value == null) {
       return null;
     }
     String trimmed = value.trim();
     return trimmed.isEmpty() ? null : trimmed;
-  }
-
-  private AppException duplicateCode(String code, String syllabusId) {
-    return new AppException(
-        ErrorCode.CONFLICT,
-        HttpStatus.CONFLICT,
-        String.format("Mã chương [%s] đã tồn tại trong đề cương id=[%s]", code, syllabusId));
   }
 }

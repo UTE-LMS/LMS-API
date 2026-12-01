@@ -13,13 +13,11 @@ import com.hcmute.lms.lmsapi.document.Syllabus;
 import com.hcmute.lms.lmsapi.document.SyllabusChapter;
 import com.hcmute.lms.lmsapi.dto.AssessmentScoreTemplate;
 import com.hcmute.lms.lmsapi.dto.SyllabusChapterImportResponse;
-import com.hcmute.lms.lmsapi.dto.SyllabusChapterRequest;
 import com.hcmute.lms.lmsapi.dto.SyllabusChapterResponse;
 import com.hcmute.lms.lmsapi.enums.SyllabusStatus;
 import com.hcmute.lms.lmsapi.exception.AppException;
 import com.hcmute.lms.lmsapi.exception.BusinessRuleViolationException;
 import com.hcmute.lms.lmsapi.exception.ResourceNotFoundException;
-import com.hcmute.lms.lmsapi.repository.AssessmentRepository;
 import com.hcmute.lms.lmsapi.repository.CloRepository;
 import com.hcmute.lms.lmsapi.repository.SyllabusChapterRepository;
 import com.hcmute.lms.lmsapi.repository.SyllabusRepository;
@@ -49,7 +47,6 @@ class SyllabusChapterServiceImplTest {
   @Mock private SyllabusChapterRepository chapterRepository;
   @Mock private SyllabusRepository syllabusRepository;
   @Mock private CloRepository cloRepository;
-  @Mock private AssessmentRepository assessmentRepository;
 
   @InjectMocks private SyllabusChapterServiceImpl service;
 
@@ -366,106 +363,6 @@ class SyllabusChapterServiceImplTest {
                 service.importChapters(
                     OTHER_SYLLABUS_ID, csvFile("chapters.csv", "code,title\nCH1,Chương 1\n")))
         .isInstanceOf(ResourceNotFoundException.class);
-  }
-
-  @Test
-  @DisplayName("Cập nhật chương và xóa chương không bị tham chiếu thành công")
-  void updateAndDeleteChapter_success() {
-    SyllabusChapter existing =
-        SyllabusChapter.builder()
-            .id(CHAPTER_ID)
-            .syllabusId(SYLLABUS_ID)
-            .code("CH1")
-            .title("Cũ")
-            .cloIds(List.of())
-            .build();
-    when(syllabusRepository.findById(SYLLABUS_ID)).thenReturn(Optional.of(activeSyllabus()));
-    when(chapterRepository.findById(CHAPTER_ID)).thenReturn(Optional.of(existing));
-    when(chapterRepository.existsBySyllabusIdAndCode(SYLLABUS_ID, "CH1B")).thenReturn(false);
-    when(chapterRepository.save(any(SyllabusChapter.class))).thenAnswer(inv -> inv.getArgument(0));
-    when(assessmentRepository.existsByChapterIdsContaining(CHAPTER_ID)).thenReturn(false);
-
-    SyllabusChapterResponse updated =
-        service.updateChapter(
-            SYLLABUS_ID,
-            CHAPTER_ID,
-            SyllabusChapterRequest.builder().code("CH1B").title("Mới").cloIds(List.of()).build());
-    assertThat(updated.getCode()).isEqualTo("CH1B");
-
-    service.deleteChapter(SYLLABUS_ID, CHAPTER_ID);
-    verify(chapterRepository).delete(existing);
-  }
-
-  @Test
-  @DisplayName(
-      "Cập nhật chương: trùng mã -> 409, CLO thuộc đề cương khác -> 422, đề cương ARCHIVED -> 422")
-  void updateChapter_validationAndConflictCases() {
-    SyllabusChapter existing =
-        SyllabusChapter.builder()
-            .id(CHAPTER_ID)
-            .syllabusId(SYLLABUS_ID)
-            .code("CH1")
-            .title("Chương 1")
-            .cloIds(List.of())
-            .build();
-    when(syllabusRepository.findById(SYLLABUS_ID)).thenReturn(Optional.of(activeSyllabus()));
-    when(chapterRepository.findById(CHAPTER_ID)).thenReturn(Optional.of(existing));
-    when(chapterRepository.existsBySyllabusIdAndCode(SYLLABUS_ID, "CH2")).thenReturn(true);
-
-    assertThatThrownBy(
-            () ->
-                service.updateChapter(
-                    SYLLABUS_ID,
-                    CHAPTER_ID,
-                    SyllabusChapterRequest.builder().code("CH2").title("Chương 2").build()))
-        .isInstanceOf(AppException.class)
-        .hasMessageContaining("CH2");
-
-    when(cloRepository.findAllById(any()))
-        .thenReturn(
-            List.of(Clo.builder().id(CLO1_ID).syllabusId(OTHER_SYLLABUS_ID).code("CLO1").build()));
-    assertThatThrownBy(
-            () ->
-                service.updateChapter(
-                    SYLLABUS_ID,
-                    CHAPTER_ID,
-                    SyllabusChapterRequest.builder()
-                        .code("CH1")
-                        .title("Chương 1")
-                        .cloIds(List.of(CLO1_ID))
-                        .build()))
-        .isInstanceOf(BusinessRuleViolationException.class)
-        .hasMessageContaining("không thuộc đề cương");
-
-    Syllabus archived = Syllabus.builder().id(SYLLABUS_ID).status(SyllabusStatus.ARCHIVED).build();
-    when(syllabusRepository.findById(SYLLABUS_ID)).thenReturn(Optional.of(archived));
-    assertThatThrownBy(
-            () ->
-                service.updateChapter(
-                    SYLLABUS_ID,
-                    CHAPTER_ID,
-                    SyllabusChapterRequest.builder().code("CH1").title("Chương 1").build()))
-        .isInstanceOf(BusinessRuleViolationException.class)
-        .hasMessageContaining("ARCHIVED");
-  }
-
-  @Test
-  @DisplayName("Không cho xóa chương đang được bài đánh giá tham chiếu -> 409")
-  void deleteReferencedChapter_throwsConflict() {
-    SyllabusChapter existing =
-        SyllabusChapter.builder()
-            .id(CHAPTER_ID)
-            .syllabusId(SYLLABUS_ID)
-            .code("CH1")
-            .title("Chương 1")
-            .build();
-    when(syllabusRepository.findById(SYLLABUS_ID)).thenReturn(Optional.of(activeSyllabus()));
-    when(chapterRepository.findById(CHAPTER_ID)).thenReturn(Optional.of(existing));
-    when(assessmentRepository.existsByChapterIdsContaining(CHAPTER_ID)).thenReturn(true);
-
-    assertThatThrownBy(() -> service.deleteChapter(SYLLABUS_ID, CHAPTER_ID))
-        .isInstanceOf(AppException.class)
-        .hasMessageContaining("đang được bài đánh giá tham chiếu");
   }
 
   @Test

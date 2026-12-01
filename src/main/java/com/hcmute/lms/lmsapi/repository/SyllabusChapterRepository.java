@@ -11,8 +11,6 @@ public interface SyllabusChapterRepository extends MongoRepository<SyllabusChapt
 
   List<SyllabusChapter> findBySyllabusIdOrderByCodeAsc(String syllabusId);
 
-  boolean existsBySyllabusIdAndCode(String syllabusId, String code);
-
   Optional<SyllabusChapter> findBySyllabusIdAndCode(String syllabusId, String code);
 
   void deleteBySyllabusId(String syllabusId);
