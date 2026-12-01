@@ -6,6 +6,7 @@ import com.hcmute.lms.lmsapi.document.CloMeasurement;
 import com.hcmute.lms.lmsapi.document.CloPiLink;
 import com.hcmute.lms.lmsapi.document.Pi;
 import com.hcmute.lms.lmsapi.document.Syllabus;
+import com.hcmute.lms.lmsapi.document.SyllabusChapter;
 import com.hcmute.lms.lmsapi.document.Verification;
 import com.hcmute.lms.lmsapi.dto.AssessmentScoreTemplate;
 import com.hcmute.lms.lmsapi.dto.SyllabusCsvImportResponse;
@@ -21,6 +22,7 @@ import com.hcmute.lms.lmsapi.repository.CloRepository;
 import com.hcmute.lms.lmsapi.repository.CourseRepository;
 import com.hcmute.lms.lmsapi.repository.PiRepository;
 import com.hcmute.lms.lmsapi.repository.ProgramVersionRepository;
+import com.hcmute.lms.lmsapi.repository.SyllabusChapterRepository;
 import com.hcmute.lms.lmsapi.repository.SyllabusRepository;
 import com.hcmute.lms.lmsapi.service.AuditService;
 import com.hcmute.lms.lmsapi.service.SyllabusImportService;
@@ -47,6 +49,7 @@ public class SyllabusImportServiceImpl implements SyllabusImportService {
   private final CloPiLinkRepository cloPiLinkRepository;
   private final ProgramVersionRepository programVersionRepository;
   private final PiRepository piRepository;
+  private final SyllabusChapterRepository syllabusChapterRepository;
   private final CloMapper cloMapper;
   private final CloPiLinkMapper cloPiLinkMapper;
   private final AuditService auditService;
@@ -87,6 +90,7 @@ public class SyllabusImportServiceImpl implements SyllabusImportService {
         parsed.headerIndex(), "cloCode", "bloomLevel", "defaultPassThreshold");
 
     ParsedSyllabusData data = parseSyllabusRows(parsed, piByCode, programVersionId);
+    Map<String, String> previousCloCodeById = captureExistingCloCodeMap(courseId, trimmedVersion);
     Syllabus syllabus = resolveOrResetDraftSyllabus(courseId, trimmedVersion, effectiveFromTermId);
 
     Verification verified = Verification.builder().status(VerificationStatus.VERIFIED).build();
@@ -96,6 +100,7 @@ public class SyllabusImportServiceImpl implements SyllabusImportService {
     for (Clo clo : savedClos) {
       cloByCode.put(clo.getCode(), clo);
     }
+    remapChapterClosAfterReimport(syllabus.getId(), previousCloCodeById, cloByCode);
 
     List<CloPiLink> savedLinks =
         saveLinks(syllabus.getId(), programVersionId, data.links(), cloByCode, piByCode, verified);
@@ -204,6 +209,45 @@ public class SyllabusImportServiceImpl implements SyllabusImportService {
       map.put(pi.getCode(), pi);
     }
     return map;
+  }
+
+  private Map<String, String> captureExistingCloCodeMap(String courseId, String version) {
+    Optional<Syllabus> existing = syllabusRepository.findByCourseIdAndVersion(courseId, version);
+    if (existing.isEmpty()) {
+      return Map.of();
+    }
+    Map<String, String> codeById = new LinkedHashMap<>();
+    for (Clo clo : cloRepository.findBySyllabusIdOrderByCodeAsc(existing.get().getId())) {
+      codeById.put(clo.getId(), clo.getCode());
+    }
+    return codeById;
+  }
+
+  private void remapChapterClosAfterReimport(
+      String syllabusId, Map<String, String> previousCloCodeById, Map<String, Clo> cloByCode) {
+    if (previousCloCodeById.isEmpty()) {
+      return;
+    }
+    List<SyllabusChapter> chapters =
+        syllabusChapterRepository.findBySyllabusIdOrderByOrderIndexAscCodeAsc(syllabusId);
+    if (chapters.isEmpty()) {
+      return;
+    }
+    for (SyllabusChapter chapter : chapters) {
+      if (chapter.getCloIds() == null || chapter.getCloIds().isEmpty()) {
+        continue;
+      }
+      List<String> remapped = new ArrayList<>();
+      for (String oldCloId : chapter.getCloIds()) {
+        String code = previousCloCodeById.get(oldCloId);
+        Clo newClo = code != null ? cloByCode.get(code) : null;
+        if (newClo != null && !remapped.contains(newClo.getId())) {
+          remapped.add(newClo.getId());
+        }
+      }
+      chapter.setCloIds(remapped);
+    }
+    syllabusChapterRepository.saveAll(chapters);
   }
 
   private Syllabus resolveOrResetDraftSyllabus(
