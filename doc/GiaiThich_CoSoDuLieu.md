@@ -92,12 +92,12 @@ users, audit_logs: dùng chung cho toàn hệ thống
 - `program_versions`: `programId`, `version` (unique cùng `programId`), `applicableCohorts[]`, `totalCredits`, `durationYears`, `status` (`DRAFT | ACTIVE | ARCHIVED`), `verification`.
 
 ### 3.4 `plos` — chuẩn đầu ra chương trình
-- Các trường bắt buộc: `programVersionId`, `code` (`^PLO[1-9][0-9]*$`), `displayOrder`, **`passThreshold` $\in (0, 1]$ (ngưỡng đạt bắt buộc của PLO, không được để trống)**, `verification`.
+- Các trường bắt buộc: `programVersionId`, `code` (`^PLO[1-9][0-9]*$`), **`passThreshold` $\in (0, 1]$ (ngưỡng đạt bắt buộc của PLO, không được để trống)**, `verification`.
 - Các trường tùy chọn: `category`, `contentOriginal`, `contentSummary`, `capabilityLevelRaw` (1–6), `reviewNote`.
 - Chỉ mục: `{ programVersionId: 1, code: 1 }` (unique).
 
 ### 3.5 `pis` — chỉ số thực hiện
-- Các trường bắt buộc: `programVersionId`, `ploId`, `code` (`^PI[1-9][0-9]*\.[1-9][0-9]*$`), `displayOrder`, **`weight` $\in (0, 1]$ (trọng số đóng góp $W_{PI \to PLO}$, tổng các PI thuộc cùng PLO $= 1.0$)**, **`passThreshold` $\in (0, 1]$ (ngưỡng đạt bắt buộc của PI, không được để trống)**, `verification`.
+- Các trường bắt buộc: `programVersionId`, `ploId`, `code` (`^PI[1-9][0-9]*\.[1-9][0-9]*$`), **`weight` $\in (0, 1]$ (trọng số đóng góp $W_{PI \to PLO}$, tổng các PI thuộc cùng PLO $= 1.0$)**, **`passThreshold` $\in (0, 1]$ (ngưỡng đạt bắt buộc của PI, không được để trống)**, `verification`.
 - Đã bỏ cột `targetPassRate` (thay bằng `passThreshold` bắt buộc).
 - Chỉ mục: `{ programVersionId: 1, code: 1 }` (unique), `{ ploId: 1 }`.
 
@@ -126,7 +126,7 @@ users, audit_logs: dùng chung cho toàn hệ thống
   - `syllabusId`, `code`, `name`, `scope` (`SYLLABUS_TEMPLATE | SECTION`), `sectionId`, `templateId`, `type`, `phase`, `scheduledAt`.
   - `status` (`DRAFT | LOCKED | SCORE_ENTERED`), `isLocked` (`true` khi `status` $\in \{ \text{LOCKED}, \text{SCORE_ENTERED} \}$).
   - **`cloWeights[]`:** Danh sách `{ cloId, weight }` ($0 < weight \le 1.0$) biểu diễn tỷ lệ đóng góp $W_{p,j}$ của bài kiểm tra cho từng CLO xuất hiện trong bài (khi khóa bài lẻ: $\sum_p W_{p,j} \le 1.0$; khi chạy tổng hợp học phần Cấp độ 2: $\sum_{p \in P(CLO_j)} W_{p,j} = 1.0$).
-  - `items[]`: Danh sách câu hỏi ẩn danh `{ _id, code, orderIndex, bloomLevel, outcomeMappings: [{ cloId, maxScore }] }` ($maxScore > 0$).
+  - `items[]`: Danh sách câu hỏi ẩn danh `{ _id, code, bloomLevel, outcomeMappings: [{ cloId, maxScore }] }` ($maxScore > 0$).
   - `coverageSummary`: `{ totalItemsSum, byClo[], byBloom[] }`.
 - Đã loại bỏ hoàn toàn: `totalPoints`, `weightInCourse`, `dataGranularity`, `approval`, `exportedFiles`, và các trường nội dung câu hỏi (`title`, `kind`, `maxScore` cấp câu hỏi, `topic`, `questionId`, `questionVersion`, `externalRef`, `rubric`).
 

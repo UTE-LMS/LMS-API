@@ -45,7 +45,6 @@ erDiagram
         ObjectId _id PK
         ObjectId programVersionId FK
         string code "duy nhất cùng programVersionId"
-        int displayOrder
         string category
         string contentOriginal
         string contentSummary
@@ -58,7 +57,6 @@ erDiagram
         ObjectId programVersionId FK
         ObjectId ploId FK
         string code "duy nhất cùng programVersionId"
-        int displayOrder
         string nameOriginalTerm
         string contentOriginal
         string contentShort

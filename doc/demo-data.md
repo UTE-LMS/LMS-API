@@ -34,7 +34,7 @@ Nếu bạn cũng đặt `INITIAL_ADMIN_*`, `InitialAdminSeeder` chạy trước
 |---|---|---|
 | `programs` | `DEMO-CTDT-THU-NGHIEM` | `level`, `degree` để trống |
 | `program_versions` | `DEMO-PHIEN-BAN-THU-NGHIEM`, `DRAFT` | `totalCredits`, `durationYears` trống; `applicableCohorts` rỗng (Q01); xác nhận `NEEDS_CLARIFICATION` |
-| `plos` | `PLO1` (displayOrder 2), `PLO2` (displayOrder 1) | Thứ tự hiển thị cố ý ngược mã để minh họa US-06/AC-4. `contentOriginal` trống; `capabilityLevelRaw` trống; nội dung là câu giả có nhãn |
+| `plos` | `PLO1`, `PLO2` | Sắp xếp theo `code ASC`. `contentOriginal` trống; `capabilityLevelRaw` trống; nội dung là câu giả có nhãn |
 | `pis` | `PI1.1`, `PI1.2` (thuộc `PLO1`), `PI2.1` (thuộc `PLO2`) | `contentOriginal`, `capabilityLevelRaw`, `targetPassRate` trống |
 | `courses` | `DEMO-HP-THU-NGHIEM` | `credits` trống. Chỉ để minh họa ma trận; chưa có đề cương, CLO |
 | `course_pi_contributions` | I cho `PI1.1`, R cho `PI1.2`, M cho `PI2.1` | Vai trò sư phạm, không phải trọng số (F02 mục 4.6) |
