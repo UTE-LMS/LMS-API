@@ -73,7 +73,8 @@ public class SyllabusController {
   @GetMapping(
       value = "/courses/{courseId}/syllabi/import-template",
       produces = {ImportTemplateResponses.CSV_MEDIA_TYPE, ImportTemplateResponses.XLSX_MEDIA_TYPE})
-  @PreAuthorize("hasAnyRole('PROGRAM_MANAGER', 'ADMIN')")
+  @PreAuthorize(
+      "@scopeAuthorizationService.canEditCourseSyllabus(authentication.principal, #courseId)")
   public ResponseEntity<byte[]> getImportTemplateCsv(
       @PathVariable("courseId")
           @Pattern(
@@ -90,7 +91,7 @@ public class SyllabusController {
       value = "/courses/{courseId}/syllabi/import/preview",
       consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   @PreAuthorize(
-      "hasRole('ADMIN') or (hasRole('PROGRAM_MANAGER') and @scopeAuthorizationService.canManageCourseSyllabus(authentication.principal, #courseId))")
+      "@scopeAuthorizationService.canEditCourseSyllabus(authentication.principal, #courseId)")
   public ResponseEntity<SyllabusCsvImportResponse> previewImportSyllabusCsv(
       @PathVariable("courseId")
           @Pattern(
@@ -99,23 +100,17 @@ public class SyllabusController {
           String courseId,
       @RequestParam("version") @NotBlank(message = "Phiên bản đề cương không được để trống")
           String version,
-      @RequestParam("programVersionId")
-          @Pattern(
-              regexp = "^[0-9a-fA-F]{24}$",
-              message = "ID phiên bản CTĐT phải là ObjectId 24 ký tự hex")
-          String programVersionId,
       @RequestParam(value = "effectiveFromTermId", required = false) String effectiveFromTermId,
       @RequestPart("file") MultipartFile file,
       @AuthenticationPrincipal UserPrincipal principal) {
-    return importSyllabusCsv(
-        courseId, version, programVersionId, effectiveFromTermId, file, principal);
+    return importSyllabusCsv(courseId, version, effectiveFromTermId, file, principal);
   }
 
   @PostMapping(
       value = "/courses/{courseId}/syllabi/import",
       consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   @PreAuthorize(
-      "hasRole('ADMIN') or (hasRole('PROGRAM_MANAGER') and @scopeAuthorizationService.canManageCourseSyllabus(authentication.principal, #courseId))")
+      "@scopeAuthorizationService.canEditCourseSyllabus(authentication.principal, #courseId)")
   public ResponseEntity<SyllabusCsvImportResponse> importSyllabusCsv(
       @PathVariable("courseId")
           @Pattern(
@@ -124,11 +119,6 @@ public class SyllabusController {
           String courseId,
       @RequestParam("version") @NotBlank(message = "Phiên bản đề cương không được để trống")
           String version,
-      @RequestParam("programVersionId")
-          @Pattern(
-              regexp = "^[0-9a-fA-F]{24}$",
-              message = "ID phiên bản CTĐT phải là ObjectId 24 ký tự hex")
-          String programVersionId,
       @RequestParam(value = "effectiveFromTermId", required = false) String effectiveFromTermId,
       @RequestPart("file") MultipartFile file,
       @AuthenticationPrincipal UserPrincipal principal) {
@@ -136,12 +126,11 @@ public class SyllabusController {
     String actorId = principal != null ? principal.getId() : null;
     return ResponseEntity.ok(
         syllabusImportService.importSyllabusCsv(
-            courseId, version, programVersionId, effectiveFromTermId, file, actorId));
+            courseId, version, effectiveFromTermId, file, actorId));
   }
 
   @PostMapping("/syllabi/{id}/confirm-import")
-  @PreAuthorize(
-      "hasRole('ADMIN') or (hasRole('PROGRAM_MANAGER') and @scopeAuthorizationService.canManageSyllabus(authentication.principal, #id))")
+  @PreAuthorize("@scopeAuthorizationService.canEditSyllabus(authentication.principal, #id)")
   public ResponseEntity<SyllabusCsvImportResponse> confirmImport(
       @PathVariable("id")
           @Pattern(
@@ -165,8 +154,7 @@ public class SyllabusController {
   }
 
   @PutMapping("/syllabi/{id}/lock")
-  @PreAuthorize(
-      "hasRole('ADMIN') or (hasRole('PROGRAM_MANAGER') and @scopeAuthorizationService.canManageSyllabus(authentication.principal, #id))")
+  @PreAuthorize("@scopeAuthorizationService.canManageSyllabusStatus(authentication.principal, #id)")
   public ResponseEntity<SyllabusResponse> lockSyllabus(
       @PathVariable("id")
           @Pattern(
@@ -179,8 +167,7 @@ public class SyllabusController {
   }
 
   @PutMapping("/syllabi/{id}/status")
-  @PreAuthorize(
-      "hasRole('ADMIN') or (hasRole('PROGRAM_MANAGER') and @scopeAuthorizationService.canManageSyllabus(authentication.principal, #id))")
+  @PreAuthorize("@scopeAuthorizationService.canManageSyllabusStatus(authentication.principal, #id)")
   public ResponseEntity<SyllabusResponse> updateStatus(
       @PathVariable("id")
           @Pattern(

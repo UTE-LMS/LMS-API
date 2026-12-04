@@ -4,7 +4,6 @@ import com.hcmute.lms.lmsapi.document.AuditEntity;
 import com.hcmute.lms.lmsapi.document.Clo;
 import com.hcmute.lms.lmsapi.document.CloMeasurement;
 import com.hcmute.lms.lmsapi.document.CloPiLink;
-import com.hcmute.lms.lmsapi.document.Pi;
 import com.hcmute.lms.lmsapi.document.Syllabus;
 import com.hcmute.lms.lmsapi.document.SyllabusChapter;
 import com.hcmute.lms.lmsapi.document.Verification;
@@ -21,7 +20,6 @@ import com.hcmute.lms.lmsapi.repository.CloPiLinkRepository;
 import com.hcmute.lms.lmsapi.repository.CloRepository;
 import com.hcmute.lms.lmsapi.repository.CourseRepository;
 import com.hcmute.lms.lmsapi.repository.PiRepository;
-import com.hcmute.lms.lmsapi.repository.ProgramVersionRepository;
 import com.hcmute.lms.lmsapi.repository.SyllabusChapterRepository;
 import com.hcmute.lms.lmsapi.repository.SyllabusRepository;
 import com.hcmute.lms.lmsapi.service.AuditService;
@@ -30,10 +28,11 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.stream.Collectors;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -47,7 +46,6 @@ public class SyllabusImportServiceImpl implements SyllabusImportService {
   private final SyllabusRepository syllabusRepository;
   private final CloRepository cloRepository;
   private final CloPiLinkRepository cloPiLinkRepository;
-  private final ProgramVersionRepository programVersionRepository;
   private final PiRepository piRepository;
   private final SyllabusChapterRepository syllabusChapterRepository;
   private final CloMapper cloMapper;
@@ -58,11 +56,10 @@ public class SyllabusImportServiceImpl implements SyllabusImportService {
   public AssessmentScoreTemplate generateTemplateCsv() {
     String csv =
         "\uFEFF"
-            + "cloCode,cloDescription,bloomLevel,defaultPassThreshold,piCode,linkWeight\r\n"
-            + "CLO1,Hiểu và vận dụng lập trình hướng đối tượng,2,0.6,PI1.2,0.5\r\n"
-            + "CLO2,Áp dụng thiết kế lớp và kế thừa,3,0.6,PI6.1,0.5\r\n"
-            + "CLO3,Phân tích bài toán thực tế,4,0.6,PI6.2,0.4\r\n"
-            + "CLO3,Phân tích bài toán thực tế,4,0.6,PI7.1,0.6\r\n";
+            + "cloCode,cloDescription,bloomLevel,defaultPassThreshold\r\n"
+            + "CLO1,Hiểu và vận dụng lập trình hướng đối tượng,2,0.6\r\n"
+            + "CLO2,Áp dụng thiết kế lớp và kế thừa,3,0.6\r\n"
+            + "CLO3,Phân tích bài toán thực tế,4,0.6\r\n";
     return new AssessmentScoreTemplate(
         "syllabus-clo-template.csv", csv.getBytes(StandardCharsets.UTF_8));
   }
@@ -72,7 +69,6 @@ public class SyllabusImportServiceImpl implements SyllabusImportService {
   public SyllabusCsvImportResponse importSyllabusCsv(
       String courseId,
       String version,
-      String programVersionId,
       String effectiveFromTermId,
       MultipartFile file,
       String actorId) {
@@ -84,14 +80,23 @@ public class SyllabusImportServiceImpl implements SyllabusImportService {
       throw new BusinessRuleViolationException("Mã phiên bản đề cương không được để trống");
     }
 
-    Map<String, Pi> piByCode = resolveProgramPis(programVersionId);
     CsvTextParser.ParsedCsv parsed = CsvTextParser.read(file);
     CsvTextParser.requireColumns(
         parsed.headerIndex(), "cloCode", "bloomLevel", "defaultPassThreshold");
 
-    ParsedSyllabusData data = parseSyllabusRows(parsed, piByCode, programVersionId);
-    Map<String, String> previousCloCodeById = captureExistingCloCodeMap(courseId, trimmedVersion);
-    Syllabus syllabus = resolveOrResetDraftSyllabus(courseId, trimmedVersion, effectiveFromTermId);
+    ParsedSyllabusData data = parseSyllabusRows(parsed);
+    Optional<Syllabus> existingSyllabusOpt =
+        syllabusRepository.findByCourseIdAndVersion(courseId, trimmedVersion);
+    Map<String, String> previousCloCodeById = captureExistingCloCodeMap(existingSyllabusOpt);
+    List<CloPiLink> existingLinks =
+        existingSyllabusOpt.isPresent()
+            ? cloPiLinkRepository.findBySyllabusId(existingSyllabusOpt.get().getId())
+            : List.of();
+    ensureNoLinkedCloRemoved(existingLinks, previousCloCodeById, data.cloCodes());
+
+    Syllabus syllabus =
+        resolveOrResetDraftSyllabus(
+            existingSyllabusOpt, courseId, trimmedVersion, effectiveFromTermId);
 
     Verification verified = Verification.builder().status(VerificationStatus.VERIFIED).build();
 
@@ -101,9 +106,8 @@ public class SyllabusImportServiceImpl implements SyllabusImportService {
       cloByCode.put(clo.getCode(), clo);
     }
     remapChapterClosAfterReimport(syllabus.getId(), previousCloCodeById, cloByCode);
-
-    List<CloPiLink> savedLinks =
-        saveLinks(syllabus.getId(), programVersionId, data.links(), cloByCode, piByCode, verified);
+    List<CloPiLink> remappedLinks =
+        remapCloPiLinksAfterReimport(existingLinks, previousCloCodeById, cloByCode);
 
     AuditLogHelper.record(
         auditService,
@@ -111,11 +115,8 @@ public class SyllabusImportServiceImpl implements SyllabusImportService {
         "syllabi",
         syllabus.getId(),
         null,
-        Map.of("cloCount", savedClos.size(), "linkCount", savedLinks.size()),
+        Map.of("cloCount", savedClos.size(), "linkCount", remappedLinks.size()),
         "Import CSV đề cương");
-
-    Map<String, String> piCodeById =
-        piByCode.values().stream().collect(Collectors.toMap(Pi::getId, Pi::getCode, (a, b) -> a));
 
     return SyllabusCsvImportResponse.builder()
         .syllabusId(syllabus.getId())
@@ -124,10 +125,11 @@ public class SyllabusImportServiceImpl implements SyllabusImportService {
         .status(syllabus.getStatus())
         .verificationStatus(VerificationStatus.VERIFIED)
         .cloCount(savedClos.size())
-        .linkCount(savedLinks.size())
+        .linkCount(remappedLinks.size())
         .warnings(data.warnings())
         .clos(cloMapper.toResponseList(savedClos))
-        .links(cloPiLinkMapper.toResponseList(savedLinks, piCodeById))
+        .links(
+            CloPiLinkServiceImpl.toEnrichedResponses(remappedLinks, piRepository, cloPiLinkMapper))
         .build();
   }
 
@@ -197,22 +199,7 @@ public class SyllabusImportServiceImpl implements SyllabusImportService {
         .build();
   }
 
-  private Map<String, Pi> resolveProgramPis(String programVersionId) {
-    Map<String, Pi> map = new LinkedHashMap<>();
-    if (programVersionId == null || programVersionId.isBlank()) {
-      return map;
-    }
-    if (!programVersionRepository.existsById(programVersionId)) {
-      throw new ResourceNotFoundException("Không tìm thấy phiên bản CTĐT: " + programVersionId);
-    }
-    for (Pi pi : piRepository.findByProgramVersionIdOrderByCodeAsc(programVersionId)) {
-      map.put(pi.getCode(), pi);
-    }
-    return map;
-  }
-
-  private Map<String, String> captureExistingCloCodeMap(String courseId, String version) {
-    Optional<Syllabus> existing = syllabusRepository.findByCourseIdAndVersion(courseId, version);
+  private Map<String, String> captureExistingCloCodeMap(Optional<Syllabus> existing) {
     if (existing.isEmpty()) {
       return Map.of();
     }
@@ -221,6 +208,24 @@ public class SyllabusImportServiceImpl implements SyllabusImportService {
       codeById.put(clo.getId(), clo.getCode());
     }
     return codeById;
+  }
+
+  private void ensureNoLinkedCloRemoved(
+      List<CloPiLink> existingLinks,
+      Map<String, String> previousCloCodeById,
+      Set<String> newCodes) {
+    if (existingLinks.isEmpty()) {
+      return;
+    }
+    for (CloPiLink link : existingLinks) {
+      String oldCode = previousCloCodeById.get(link.getCloId());
+      if (oldCode != null && !newCodes.contains(oldCode)) {
+        throw new BusinessRuleViolationException(
+            "Không thể gỡ bỏ CLO '"
+                + oldCode
+                + "' khi import lại đề cương vì đang có liên kết PI thuộc phiên bản CTĐT khác");
+      }
+    }
   }
 
   private void remapChapterClosAfterReimport(
@@ -250,16 +255,32 @@ public class SyllabusImportServiceImpl implements SyllabusImportService {
     syllabusChapterRepository.saveAll(chapters);
   }
 
+  private List<CloPiLink> remapCloPiLinksAfterReimport(
+      List<CloPiLink> existingLinks,
+      Map<String, String> previousCloCodeById,
+      Map<String, Clo> cloByCode) {
+    if (existingLinks.isEmpty()) {
+      return List.of();
+    }
+    for (CloPiLink link : existingLinks) {
+      String code = previousCloCodeById.get(link.getCloId());
+      Clo newClo = code != null ? cloByCode.get(code) : null;
+      if (newClo != null) {
+        link.setCloId(newClo.getId());
+      }
+    }
+    return cloPiLinkRepository.saveAll(existingLinks);
+  }
+
   private Syllabus resolveOrResetDraftSyllabus(
-      String courseId, String version, String effectiveFromTermId) {
-    Optional<Syllabus> existing = syllabusRepository.findByCourseIdAndVersion(courseId, version);
+      Optional<Syllabus> existing, String courseId, String version, String effectiveFromTermId) {
     if (existing.isPresent()) {
       Syllabus syl = existing.get();
       if (syl.getStatus() == SyllabusStatus.ARCHIVED) {
         throw new BusinessRuleViolationException(
             "Đề cương " + version + " đã được lưu trữ (ARCHIVED), hãy nhập với mã phiên bản mới");
       }
-      cloPiLinkRepository.deleteBySyllabusId(syl.getId());
+      // Giữ nguyên clo_pi_links của các CTĐT đang liên kết; chỉ làm mới danh sách CLO rồi remap ID
       cloRepository.deleteBySyllabusId(syl.getId());
       if (effectiveFromTermId != null && !effectiveFromTermId.isBlank()) {
         syl.setEffectiveFromTermId(effectiveFromTermId.trim());
@@ -280,10 +301,9 @@ public class SyllabusImportServiceImpl implements SyllabusImportService {
             .build());
   }
 
-  private ParsedSyllabusData parseSyllabusRows(
-      CsvTextParser.ParsedCsv parsed, Map<String, Pi> piByCode, String programVersionId) {
+  private ParsedSyllabusData parseSyllabusRows(CsvTextParser.ParsedCsv parsed) {
     Map<String, CloDraft> clos = new LinkedHashMap<>();
-    List<LinkDraft> links = new ArrayList<>();
+    Set<String> cloCodes = new LinkedHashSet<>();
     List<String> warnings = new ArrayList<>();
 
     for (int i = 0; i < parsed.rows().size(); i++) {
@@ -306,31 +326,14 @@ public class SyllabusImportServiceImpl implements SyllabusImportService {
               "defaultPassThreshold",
               rowNum);
       String desc = CsvTextParser.cell(parsed.headerIndex(), row, "cloDescription");
-      clos.putIfAbsent(cloCode, new CloDraft(cloCode, desc, bloomLevel, threshold));
-
-      String piCode = CsvTextParser.cell(parsed.headerIndex(), row, "piCode");
-      if (!piCode.isEmpty()) {
-        if (programVersionId == null || programVersionId.isBlank()) {
-          throw new BusinessRuleViolationException(
-              "Cần chọn phiên bản CTĐT để ánh xạ tới mã PI: " + piCode);
-        }
-        if (!piByCode.containsKey(piCode)) {
-          throw new BusinessRuleViolationException(
-              "Dòng "
-                  + rowNum
-                  + ": không tìm thấy PI '"
-                  + piCode
-                  + "' trong phiên bản CTĐT đã chọn");
-        }
-        double weight =
-            CsvTextParser.parseUnitDouble(
-                CsvTextParser.cell(parsed.headerIndex(), row, "linkWeight"), "linkWeight", rowNum);
-        links.add(new LinkDraft(cloCode, piCode, weight));
-      } else {
-        warnings.add(cloCode + " chưa liên kết PI nào.");
+      if (clos.containsKey(cloCode)) {
+        throw new BusinessRuleViolationException(
+            "Dòng " + rowNum + ": mã CLO bị trùng trong tệp: " + cloCode);
       }
+      clos.put(cloCode, new CloDraft(cloCode, desc, bloomLevel, threshold));
+      cloCodes.add(cloCode);
     }
-    return new ParsedSyllabusData(new ArrayList<>(clos.values()), links, warnings);
+    return new ParsedSyllabusData(new ArrayList<>(clos.values()), cloCodes, warnings);
   }
 
   private List<Clo> saveClos(
@@ -351,37 +354,8 @@ public class SyllabusImportServiceImpl implements SyllabusImportService {
     return cloRepository.saveAll(entities);
   }
 
-  private List<CloPiLink> saveLinks(
-      String syllabusId,
-      String programVersionId,
-      List<LinkDraft> drafts,
-      Map<String, Clo> cloByCode,
-      Map<String, Pi> piByCode,
-      Verification verification) {
-    if (drafts.isEmpty()) {
-      return List.of();
-    }
-    List<CloPiLink> entities = new ArrayList<>();
-    for (LinkDraft d : drafts) {
-      Clo clo = cloByCode.get(d.cloCode());
-      Pi pi = piByCode.get(d.piCode());
-      entities.add(
-          CloPiLink.builder()
-              .programVersionId(programVersionId)
-              .syllabusId(syllabusId)
-              .cloId(clo.getId())
-              .piId(pi.getId())
-              .weight(d.weight())
-              .verification(verification)
-              .build());
-    }
-    return cloPiLinkRepository.saveAll(entities);
-  }
-
   private record CloDraft(String code, String description, int bloomLevel, double threshold) {}
 
-  private record LinkDraft(String cloCode, String piCode, double weight) {}
-
   private record ParsedSyllabusData(
-      List<CloDraft> clos, List<LinkDraft> links, List<String> warnings) {}
+      List<CloDraft> clos, Set<String> cloCodes, List<String> warnings) {}
 }

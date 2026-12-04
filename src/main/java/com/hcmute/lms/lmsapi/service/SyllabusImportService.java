@@ -11,7 +11,6 @@ public interface SyllabusImportService {
   SyllabusCsvImportResponse importSyllabusCsv(
       String courseId,
       String version,
-      String programVersionId,
       String effectiveFromTermId,
       MultipartFile file,
       String actorId);

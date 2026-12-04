@@ -7,8 +7,10 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellStyle;
 import org.apache.poi.ss.usermodel.CellType;
@@ -67,11 +69,83 @@ public final class XlsxCsvConverter {
     }
   }
 
+  /** Trả về danh sách tên trang tính trong tệp {@code .xlsx} theo đúng thứ tự. */
+  public static List<String> getSheetNames(byte[] xlsx) {
+    try (Workbook workbook = new XSSFWorkbook(new ByteArrayInputStream(xlsx))) {
+      int count = workbook.getNumberOfSheets();
+      List<String> names = new ArrayList<>(count);
+      for (int i = 0; i < count; i++) {
+        names.add(workbook.getSheetName(i));
+      }
+      return names;
+    } catch (IOException | RuntimeException ex) {
+      if (ex instanceof AppException appException) {
+        throw appException;
+      }
+      throw invalid(
+          "Không đọc được tệp .xlsx (tệp hỏng, bị đặt mật khẩu hoặc không đúng định dạng Excel)");
+    }
+  }
+
+  /** Đổi một trang tính chỉ định theo tên (không phân biệt hoa thường) sang CSV UTF-8. */
+  public static byte[] toCsvBySheetName(byte[] xlsx, String sheetName) {
+    try (Workbook workbook = new XSSFWorkbook(new ByteArrayInputStream(xlsx))) {
+      Sheet matched = null;
+      for (int i = 0; i < workbook.getNumberOfSheets(); i++) {
+        Sheet candidate = workbook.getSheetAt(i);
+        if (candidate.getSheetName().equalsIgnoreCase(sheetName)) {
+          matched = candidate;
+          break;
+        }
+      }
+      if (matched == null) {
+        throw invalid("Tệp Excel thiếu trang tính '" + sheetName + "'");
+      }
+      return sheetToCsv(matched);
+    } catch (IOException | RuntimeException ex) {
+      if (ex instanceof AppException appException) {
+        throw appException;
+      }
+      throw invalid(
+          "Không đọc được tệp .xlsx (tệp hỏng, bị đặt mật khẩu hoặc không đúng định dạng Excel)");
+    }
+  }
+
   /**
    * Ghi bảng (dòng đầu là tiêu đề) thành tệp {@code .xlsx}, dùng để tải tệp mẫu. Mọi ô là văn bản
    * để mã sinh viên dạng "007" không bị Excel đổi thành số 7.
    */
   public static byte[] fromCsv(byte[] csv) {
+    Map<String, byte[]> sheets = new LinkedHashMap<>();
+    sheets.put("Template", csv);
+    return fromMultiSheetCsv(sheets);
+  }
+
+  /** Ghi nhiều trang tính (tên trang tính -> nội dung CSV) thành một tệp {@code .xlsx}. */
+  public static byte[] fromMultiSheetCsv(Map<String, byte[]> sheets) {
+    try (Workbook workbook = new XSSFWorkbook();
+        ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+      CellStyle headerStyle = workbook.createCellStyle();
+      Font bold = workbook.createFont();
+      bold.setBold(true);
+      headerStyle.setFont(bold);
+
+      for (Map.Entry<String, byte[]> entry : sheets.entrySet()) {
+        writeCsvSheet(workbook, entry.getKey(), entry.getValue(), headerStyle);
+      }
+      workbook.write(out);
+      return out.toByteArray();
+    } catch (IOException ex) {
+      throw new AppException(
+          ErrorCode.INTERNAL_ERROR,
+          HttpStatus.INTERNAL_SERVER_ERROR,
+          "Không tạo được tệp mẫu .xlsx",
+          ex);
+    }
+  }
+
+  private static void writeCsvSheet(
+      Workbook workbook, String sheetName, byte[] csv, CellStyle headerStyle) {
     List<List<String>> rows;
     try {
       rows = CsvUtils.parse(new ByteArrayInputStream(csv));
@@ -82,38 +156,22 @@ public final class XlsxCsvConverter {
           "Không tạo được tệp mẫu .xlsx",
           ex);
     }
-    try (Workbook workbook = new XSSFWorkbook();
-        ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-      Sheet sheet = workbook.createSheet("Template");
-      CellStyle headerStyle = workbook.createCellStyle();
-      Font bold = workbook.createFont();
-      bold.setBold(true);
-      headerStyle.setFont(bold);
-
-      int columns = 0;
-      for (int r = 0; r < rows.size(); r++) {
-        List<String> values = rows.get(r);
-        columns = Math.max(columns, values.size());
-        Row row = sheet.createRow(r);
-        for (int c = 0; c < values.size(); c++) {
-          Cell cell = row.createCell(c, CellType.STRING);
-          cell.setCellValue(values.get(c));
-          if (r == 0) {
-            cell.setCellStyle(headerStyle);
-          }
+    Sheet sheet = workbook.createSheet(sheetName);
+    int columns = 0;
+    for (int r = 0; r < rows.size(); r++) {
+      List<String> values = rows.get(r);
+      columns = Math.max(columns, values.size());
+      Row row = sheet.createRow(r);
+      for (int c = 0; c < values.size(); c++) {
+        Cell cell = row.createCell(c, CellType.STRING);
+        cell.setCellValue(values.get(c));
+        if (r == 0) {
+          cell.setCellStyle(headerStyle);
         }
       }
-      for (int c = 0; c < columns; c++) {
-        sheet.setColumnWidth(c, (widestCell(rows, c) + 2) * 256);
-      }
-      workbook.write(out);
-      return out.toByteArray();
-    } catch (IOException ex) {
-      throw new AppException(
-          ErrorCode.INTERNAL_ERROR,
-          HttpStatus.INTERNAL_SERVER_ERROR,
-          "Không tạo được tệp mẫu .xlsx",
-          ex);
+    }
+    for (int c = 0; c < columns; c++) {
+      sheet.setColumnWidth(c, (widestCell(rows, c) + 2) * 256);
     }
   }
 

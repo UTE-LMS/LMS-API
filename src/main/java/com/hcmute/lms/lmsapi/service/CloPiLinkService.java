@@ -1,17 +1,32 @@
 package com.hcmute.lms.lmsapi.service;
 
+import com.hcmute.lms.lmsapi.dto.AssessmentScoreTemplate;
+import com.hcmute.lms.lmsapi.dto.CloPiLinkImportResponse;
 import com.hcmute.lms.lmsapi.dto.CloPiLinkRequest;
 import com.hcmute.lms.lmsapi.dto.CloPiLinkResponse;
 import com.hcmute.lms.lmsapi.dto.CloPiMatrixResponse;
 import java.util.List;
+import org.springframework.web.multipart.MultipartFile;
 
 public interface CloPiLinkService {
 
-  List<CloPiLinkResponse> getLinks(String syllabusId);
+  default List<CloPiLinkResponse> getLinks(String syllabusId) {
+    return getLinks(syllabusId, null);
+  }
+
+  List<CloPiLinkResponse> getLinks(String syllabusId, String programVersionId);
 
   CloPiLinkResponse createLink(String syllabusId, CloPiLinkRequest request);
 
   void deleteLink(String id);
 
   CloPiMatrixResponse getMatrix(String syllabusId, String programVersionId);
+
+  AssessmentScoreTemplate generateImportTemplateCsv(String syllabusId);
+
+  CloPiLinkImportResponse previewImportLinks(
+      String syllabusId, String programVersionId, MultipartFile file);
+
+  CloPiLinkImportResponse importLinks(
+      String syllabusId, String programVersionId, MultipartFile file, String actorId);
 }

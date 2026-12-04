@@ -27,7 +27,10 @@ final class CsvTextParser {
       throw new BusinessRuleViolationException("Tệp CSV không được để trống");
     }
     // .xlsx được đổi sang CSV trước (ADR 0015); .csv giữ nguyên nội dung
-    byte[] csv = ImportFiles.toCsvBytes(file);
+    return readBytes(ImportFiles.toCsvBytes(file));
+  }
+
+  static ParsedCsv readBytes(byte[] csv) {
     List<String> rawLines = new ArrayList<>();
     try (BufferedReader reader =
         new BufferedReader(
