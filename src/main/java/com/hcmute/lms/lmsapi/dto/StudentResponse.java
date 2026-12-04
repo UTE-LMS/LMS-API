@@ -14,6 +14,7 @@ import lombok.NoArgsConstructor;
 public class StudentResponse {
 
   private String id;
+  private String facultyId;
   private String studentCode;
   private String fullName;
   private String cohort;

@@ -146,7 +146,7 @@ class ApiContractIntegrationTest extends IntegrationTestBase {
   @DisplayName(
       "Hợp đồng F02: tập khóa JSON của CTĐT/phiên bản/PLO/PI/ma trận đúng bảng trường trong kế hoạch")
   void f02ResponsesMatchDocumentedFields() throws Exception {
-    String bearer = fixtures.bearerFor(Role.QA, null);
+    String bearer = fixtures.bearerFor(Role.VICE_DEAN, null);
     Program program = fixtures.program();
     ProgramVersion version = fixtures.programVersion(program, ProgramVersionStatus.ACTIVE);
     Plo plo = fixtures.plo(version, "PLO1");

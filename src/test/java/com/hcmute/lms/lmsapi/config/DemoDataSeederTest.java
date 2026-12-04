@@ -292,9 +292,9 @@ class DemoDataSeederTest {
     Map<String, Role> expected =
         Map.of(
             "admin", Role.ADMIN,
-            "manager", Role.PROGRAM_MANAGER,
-            "lecturer", Role.LECTURER,
-            "qa", Role.QA);
+            "dean", Role.DEAN,
+            "vicedean", Role.VICE_DEAN,
+            "lecturer", Role.LECTURER);
     expected.forEach(
         (suffix, role) -> {
           User user = userRepository.findByUsername(seeder.username(suffix)).orElseThrow();
@@ -399,21 +399,21 @@ class DemoDataSeederTest {
     Program program = findProgram(seeder);
     ProgramVersion version = findVersion(program);
 
-    String qa = login(seeder.username("qa"));
-    String manager = login(seeder.username("manager"));
+    String vicedean = login(seeder.username("vicedean"));
+    String dean = login(seeder.username("dean"));
 
     mockMvc
         .perform(
             org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(
                     "/api/v1/program-versions/{v}/plos", version.getId())
-                .header(HttpHeaders.AUTHORIZATION, qa))
+                .header(HttpHeaders.AUTHORIZATION, vicedean))
         .andExpect(status().isOk());
 
     mockMvc
         .perform(
             org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(
                     "/api/v1/program-versions/{v}/plos", version.getId())
-                .header(HttpHeaders.AUTHORIZATION, manager))
+                .header(HttpHeaders.AUTHORIZATION, dean))
         .andExpect(status().isOk());
   }
 

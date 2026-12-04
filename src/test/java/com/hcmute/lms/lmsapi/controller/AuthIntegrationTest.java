@@ -98,7 +98,7 @@ class AuthIntegrationTest {
             .fullName("[DỮ LIỆU THỬ NGHIỆM] Tài khoản bị khóa")
             .status(UserStatus.LOCKED)
             .tokenVersion(0L)
-            .roles(List.of(Role.QA))
+            .roles(List.of(Role.VICE_DEAN))
             .createdAt(Instant.now())
             .updatedAt(Instant.now())
             .build());

@@ -8,6 +8,10 @@ public interface ProgramImportService {
 
   AssessmentScoreTemplate generateTemplateCsv();
 
+  default AssessmentScoreTemplate generateTemplateXlsx() {
+    return generateTemplateCsv();
+  }
+
   default ProgramCsvImportResponse importProgramCsv(
       String programId, String version, MultipartFile file, String actorId) {
     return importProgramCsv(programId, version, null, null, null, file, actorId);

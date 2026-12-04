@@ -40,8 +40,20 @@ public interface AuditLogRepositoryCustom {
    * @param to Thời điểm kết thúc (bao gồm)
    * @param pageable Thông tin phân trang (thứ tự sắp xếp do repository quyết định)
    */
+  default Page<AuditLog> searchLogs(
+      String userId,
+      String collection,
+      String entityId,
+      AuditAction action,
+      Instant from,
+      Instant to,
+      Pageable pageable) {
+    return searchLogs(userId, null, collection, entityId, action, from, to, pageable);
+  }
+
   Page<AuditLog> searchLogs(
       String userId,
+      String facultyId,
       String collection,
       String entityId,
       AuditAction action,

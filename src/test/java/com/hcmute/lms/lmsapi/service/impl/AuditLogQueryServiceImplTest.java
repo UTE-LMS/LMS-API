@@ -12,7 +12,9 @@ import com.hcmute.lms.lmsapi.document.AuditLog;
 import com.hcmute.lms.lmsapi.document.User;
 import com.hcmute.lms.lmsapi.dto.AuditLogResponse;
 import com.hcmute.lms.lmsapi.dto.PageResponse;
+import com.hcmute.lms.lmsapi.dto.UserPrincipal;
 import com.hcmute.lms.lmsapi.enums.AuditAction;
+import com.hcmute.lms.lmsapi.enums.Role;
 import com.hcmute.lms.lmsapi.exception.PageableValidationException;
 import com.hcmute.lms.lmsapi.mapper.AuditLogMapper;
 import com.hcmute.lms.lmsapi.repository.AuditLogRepository;
@@ -28,6 +30,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.AccessDeniedException;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("US-04: AuditLogQueryServiceImpl")
@@ -55,7 +58,7 @@ class AuditLogQueryServiceImplTest {
             .build();
     Pageable pageable = PageRequest.of(1, 5);
     when(auditLogRepository.searchLogs(
-            actorId, "users", "x", AuditAction.LOGIN, from, to, pageable))
+            actorId, null, "users", "x", AuditAction.LOGIN, from, to, pageable))
         .thenReturn(new PageImpl<>(List.of(row), pageable, 6));
     when(userRepository.findAllById(any())).thenReturn(List.of(actor));
     when(auditLogMapper.toResponse(row, actor)).thenReturn(dto);
@@ -91,7 +94,7 @@ class AuditLogQueryServiceImplTest {
   void acceptsFromEqualTo() {
     Instant t = Instant.parse("2026-10-01T00:00:00Z");
     when(auditLogRepository.searchLogs(
-            eq(null), eq(null), eq(null), eq(null), eq(t), eq(t), any(Pageable.class)))
+            eq(null), eq(null), eq(null), eq(null), eq(null), eq(t), eq(t), any(Pageable.class)))
         .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 20), 0));
 
     PageResponse<AuditLogResponse> result =
@@ -108,5 +111,39 @@ class AuditLogQueryServiceImplTest {
         .isInstanceOf(PageableValidationException.class);
     assertThatThrownBy(() -> service.searchAuditLogs(null, null, null, null, null, null, 0, 101))
         .isInstanceOf(PageableValidationException.class);
+  }
+
+  @Test
+  @DisplayName("DEAN/VICE_DEAN tự lọc theo facultyId; hỏi Khoa khác -> AccessDeniedException")
+  void deanScopedAuditLogs_AndCrossFacultyRejected() {
+    String fac1 = "671dcba5f123456789abc301";
+    String fac2 = "671dcba5f123456789abc302";
+    UserPrincipal viceDean =
+        UserPrincipal.builder()
+            .id("vd1")
+            .username("vd1")
+            .facultyId(fac1)
+            .roles(List.of(Role.VICE_DEAN))
+            .build();
+    UserPrincipal lecturer =
+        UserPrincipal.builder().id("lec1").username("lec1").roles(List.of(Role.LECTURER)).build();
+
+    when(auditLogRepository.searchLogs(
+            eq(null), eq(fac1), eq(null), eq(null), eq(null), eq(null), eq(null), any()))
+        .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 20), 0));
+
+    service.searchAuditLogs(null, null, null, null, null, null, null, 0, 20, viceDean);
+    verify(auditLogRepository)
+        .searchLogs(eq(null), eq(fac1), eq(null), eq(null), eq(null), eq(null), eq(null), any());
+
+    assertThatThrownBy(
+            () ->
+                service.searchAuditLogs(null, fac2, null, null, null, null, null, 0, 20, viceDean))
+        .isInstanceOf(AccessDeniedException.class);
+
+    assertThatThrownBy(
+            () ->
+                service.searchAuditLogs(null, null, null, null, null, null, null, 0, 20, lecturer))
+        .isInstanceOf(AccessDeniedException.class);
   }
 }

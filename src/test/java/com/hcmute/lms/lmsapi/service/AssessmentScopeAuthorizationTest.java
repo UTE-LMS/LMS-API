@@ -125,20 +125,40 @@ class AssessmentScopeAuthorizationTest {
 
   @Test
   @DisplayName(
-      "Khung: quyền theo đề cương (ADR 0010) - PM và giảng viên có học phần trong scope ghi được, QA chỉ đọc")
+      "Khung: ADMIN, DEAN/VICE_DEAN cùng khoa ghi được; LECTURER chưa phân công soạn đề cương bị từ chối")
   void templateFollowsSyllabusAccess() {
-    assertThat(
-            service.canAccessAssessment(
-                principal(Role.PROGRAM_MANAGER, COURSE_ID), TEMPLATE_ID, AccessType.WRITE))
+    assertThat(service.canAccessAssessment(principal(Role.ADMIN), TEMPLATE_ID, AccessType.WRITE))
+        .isTrue();
+    assertThat(service.canAccessAssessment(principal(Role.DEAN), TEMPLATE_ID, AccessType.WRITE))
         .isTrue();
     assertThat(
-            service.canAccessAssessment(
-                principal(Role.QA, COURSE_ID), TEMPLATE_ID, AccessType.WRITE))
+            service.canAccessAssessment(principal(Role.VICE_DEAN), TEMPLATE_ID, AccessType.WRITE))
+        .isTrue();
+    assertThat(service.canAccessAssessment(principal(Role.LECTURER), TEMPLATE_ID, AccessType.WRITE))
         .isFalse();
-    assertThat(
-            service.canAccessAssessment(
-                principal(Role.QA, COURSE_ID), TEMPLATE_ID, AccessType.READ))
+
+    // LECTURER được chỉ định vào course.assignedLecturerIds -> ghi được template
+    when(courseRepository.findById(COURSE_ID))
+        .thenReturn(
+            Optional.of(
+                Course.builder()
+                    .id(COURSE_ID)
+                    .facultyId("fac_1")
+                    .assignedLecturerIds(List.of(USER_ID))
+                    .build()));
+    assertThat(service.canAccessAssessment(principal(Role.LECTURER), TEMPLATE_ID, AccessType.WRITE))
         .isTrue();
+  }
+
+  @Test
+  @DisplayName(
+      "canLockAssessment: chỉ ADMIN và LECTURER phụ trách lớp được khóa/mở khóa; DEAN/VICE_DEAN bị chặn")
+  void lockAssessmentAllowsAdminAndAssignedLecturerOnly() {
+    assertThat(service.canLockAssessment(principal(Role.ADMIN), SECTION_ASSESSMENT_ID)).isTrue();
+    assertThat(service.canLockAssessment(principal(Role.LECTURER), SECTION_ASSESSMENT_ID)).isTrue();
+    assertThat(service.canLockAssessment(principal(Role.DEAN), SECTION_ASSESSMENT_ID)).isFalse();
+    assertThat(service.canLockAssessment(principal(Role.VICE_DEAN), SECTION_ASSESSMENT_ID))
+        .isFalse();
   }
 
   @Test

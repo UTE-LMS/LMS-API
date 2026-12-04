@@ -39,7 +39,7 @@ class ProgramApiIntegrationTest extends IntegrationTestBase {
   @BeforeEach
   void setUp() {
     faculty = fixtures.faculty();
-    User managerUser = fixtures.user(Role.PROGRAM_MANAGER);
+    User managerUser = fixtures.user(Role.DEAN);
     managerUser.setFacultyId(faculty.getId());
     managerUser = mongo().save(managerUser);
     manager = fixtures.bearer(managerUser);
@@ -291,11 +291,11 @@ class ProgramApiIntegrationTest extends IntegrationTestBase {
   @ParameterizedTest(name = "{0}")
   @EnumSource(Role.class)
   @DisplayName(
-      "Phân quyền CTĐT: mọi vai trò đọc được; chỉ PROGRAM_MANAGER thuộc Khoa ghi được, ADMIN/QA/LECTURER/PM ngoài Khoa -> 403")
-  void readAllWriteOnlyProgramManager(Role role) throws Exception {
+      "Phân quyền CTĐT: mọi vai trò đọc được; ADMIN và DEAN/VICE_DEAN thuộc Khoa ghi được, LECTURER hoặc ngoài Khoa -> 403")
+  void readAllWriteOnlyAdminAndFacultyManagers(Role role) throws Exception {
     Faculty otherFaculty = fixtures.faculty();
     User actor = fixtures.user(role);
-    if (role == Role.PROGRAM_MANAGER) {
+    if (role.isFacultyManager()) {
       actor.setFacultyId(faculty.getId());
       actor = mongo().save(actor);
     }
@@ -308,8 +308,12 @@ class ProgramApiIntegrationTest extends IntegrationTestBase {
     mockMvc.perform(getAs(bearer, PROGRAMS)).andExpect(status().isOk());
     mockMvc.perform(getAs(bearer, PROGRAM_BY_ID, program.getId())).andExpect(status().isOk());
 
-    boolean mayWrite = role == Role.PROGRAM_MANAGER;
-    var create = mockMvc.perform(postAs(bearer, PROGRAMS, request(fixtures.code("PRG"))));
+    boolean mayWrite = role == Role.ADMIN || role.isFacultyManager();
+    ProgramRequest createReq = request(fixtures.code("PRG"));
+    if (role == Role.ADMIN) {
+      createReq.setFacultyId(faculty.getId());
+    }
+    var create = mockMvc.perform(postAs(bearer, PROGRAMS, createReq));
     var update =
         mockMvc.perform(putAs(bearer, PROGRAM_BY_ID, request(program.getCode()), program.getId()));
     if (mayWrite) {
@@ -320,10 +324,10 @@ class ProgramApiIntegrationTest extends IntegrationTestBase {
       update.andExpect(status().isForbidden());
     }
 
-    if (role == Role.PROGRAM_MANAGER) {
-      String unassignedPm = fixtures.bearerFor(Role.PROGRAM_MANAGER, null);
+    if (role.isFacultyManager()) {
+      String unassignedManager = fixtures.bearerFor(role, null);
       mockMvc
-          .perform(postAs(unassignedPm, PROGRAMS, request(fixtures.code("PRG"))))
+          .perform(postAs(unassignedManager, PROGRAMS, request(fixtures.code("PRG"))))
           .andExpect(status().isForbidden());
 
       ProgramRequest wrongFacultyReq = request(fixtures.code("PRG"));

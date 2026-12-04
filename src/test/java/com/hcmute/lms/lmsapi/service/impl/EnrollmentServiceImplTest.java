@@ -105,7 +105,13 @@ class EnrollmentServiceImplTest {
     when(enrollmentRepository.findById(ENROLLMENT_ID)).thenReturn(Optional.of(enrollment));
     when(sectionRepository.findById(SECTION_ID)).thenReturn(Optional.of(section));
     when(studentRepository.findById(STUDENT_ID))
-        .thenReturn(Optional.of(Student.builder().id(STUDENT_ID).studentCode("SV-1").build()));
+        .thenReturn(
+            Optional.of(
+                Student.builder()
+                    .id(STUDENT_ID)
+                    .studentCode("SV-1")
+                    .fullName("Nguyễn Văn A")
+                    .build()));
     stubOpenTerm();
     when(enrollmentRepository.save(any(Enrollment.class))).thenAnswer(i -> i.getArgument(0));
     when(enrollmentRepository.countBySectionIdAndStatus(SECTION_ID, EnrollmentStatus.ENROLLED))
@@ -116,6 +122,7 @@ class EnrollmentServiceImplTest {
 
     assertThat(response.getStatus()).isEqualTo(EnrollmentStatus.WITHDRAWN);
     assertThat(response.getStudentCode()).isEqualTo("SV-1");
+    assertThat(response.getStudentName()).isEqualTo("Nguyễn Văn A");
     ArgumentCaptor<CourseSection> saved = ArgumentCaptor.forClass(CourseSection.class);
     verify(sectionRepository).save(saved.capture());
     assertThat(saved.getValue().getEnrolledCount()).isEqualTo(1);
@@ -138,6 +145,7 @@ class EnrollmentServiceImplTest {
         service.updateStatus(ENROLLMENT_ID, request(EnrollmentStatus.ENROLLED), "actor");
 
     assertThat(response.getStatus()).isEqualTo(EnrollmentStatus.ENROLLED);
+    assertThat(response.getStudentName()).isNull();
     assertThat(response.getEnrolledAt()).isNotNull();
     assertThat(section.getEnrolledCount()).isEqualTo(3);
   }
@@ -227,8 +235,16 @@ class EnrollmentServiceImplTest {
             List.of("671dcba5f123456789abc701", "671dcba5f123456789abc702")))
         .thenReturn(
             List.of(
-                Student.builder().id("671dcba5f123456789abc702").studentCode("SV-A").build(),
-                Student.builder().id("671dcba5f123456789abc701").studentCode("SV-B").build()));
+                Student.builder()
+                    .id("671dcba5f123456789abc702")
+                    .studentCode("SV-A")
+                    .fullName("Trần Thị A")
+                    .build(),
+                Student.builder()
+                    .id("671dcba5f123456789abc701")
+                    .studentCode("SV-B")
+                    .fullName("Nguyễn Văn B")
+                    .build()));
     when(enrollmentRepository.countBySectionIdAndStatus(SECTION_ID, EnrollmentStatus.ENROLLED))
         .thenReturn(2L);
     when(enrollmentRepository.countBySectionIdAndStatus(SECTION_ID, EnrollmentStatus.WITHDRAWN))
@@ -245,6 +261,9 @@ class EnrollmentServiceImplTest {
     assertThat(response.getEnrollments())
         .extracting(EnrollmentResponse::getStudentCode)
         .containsExactly("SV-A", "SV-B");
+    assertThat(response.getEnrollments())
+        .extracting(EnrollmentResponse::getStudentName)
+        .containsExactly("Trần Thị A", "Nguyễn Văn B");
 
     EnrollmentListResponse searched =
         service.getEnrollments(SECTION_ID, EnrollmentStatus.ENROLLED, "sv-b", 0, 20);
@@ -252,6 +271,9 @@ class EnrollmentServiceImplTest {
     assertThat(searched.getEnrollments())
         .extracting(EnrollmentResponse::getStudentCode)
         .containsExactly("SV-B");
+    assertThat(searched.getEnrollments())
+        .extracting(EnrollmentResponse::getStudentName)
+        .containsExactly("Nguyễn Văn B");
   }
 
   private java.io.InputStream csv(String content) {

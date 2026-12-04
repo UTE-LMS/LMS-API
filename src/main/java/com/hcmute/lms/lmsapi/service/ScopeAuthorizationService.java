@@ -87,17 +87,38 @@ public interface ScopeAuthorizationService {
    */
   boolean canAssignCourse(UserPrincipal principal, String courseId);
 
-  /** Kiểm tra quyền quản lý CTĐT theo Khoa (v0.8): ADMIN hoặc PM cùng facultyId. */
+  /** Kiểm tra quyền quản lý CTĐT theo Khoa: ADMIN hoặc DEAN/VICE_DEAN cùng facultyId. */
   boolean canManageProgram(UserPrincipal principal, String programId);
 
-  /** Kiểm tra quyền quản lý học phần theo Khoa (v0.8): ADMIN hoặc PM cùng facultyId. */
+  /** Kiểm tra quyền quản lý học phần theo Khoa: ADMIN hoặc DEAN/VICE_DEAN cùng facultyId. */
   boolean canManageCourse(UserPrincipal principal, String courseId);
 
-  /** Kiểm tra quyền quản lý đề cương theo Khoa sở hữu học phần (chống TD-29). */
+  /** Kiểm tra quyền quản lý đề cương theo Khoa sở hữu học phần (ADMIN hoặc DEAN/VICE_DEAN). */
   boolean canManageCourseSyllabus(UserPrincipal principal, String courseId);
 
-  /** Kiểm tra quyền quản lý đề cương theo syllabusId (suy qua course.facultyId). */
+  /** Kiểm tra quyền khóa/đổi trạng thái đề cương (ADMIN hoặc DEAN/VICE_DEAN, chặn LECTURER). */
   boolean canManageSyllabus(UserPrincipal principal, String syllabusId);
+
+  /**
+   * Kiểm tra quyền soạn/import/cập nhật đề cương, chương và khung bài đánh giá của học phần: ADMIN,
+   * DEAN/VICE_DEAN cùng Khoa hoặc LECTURER được chỉ định trong {@code course.assignedLecturerIds}.
+   */
+  boolean canEditCourseSyllabus(UserPrincipal principal, String courseId);
+
+  /** Như {@link #canEditCourseSyllabus(UserPrincipal, String)} nhưng tra qua {@code syllabusId}. */
+  boolean canEditSyllabus(UserPrincipal principal, String syllabusId);
+
+  /** Kiểm tra quyền khóa/đổi trạng thái đề cương (bí danh rõ nghĩa của canManageSyllabus). */
+  boolean canManageSyllabusStatus(UserPrincipal principal, String syllabusId);
+
+  /** Kiểm tra quyền khóa/mở khóa ma trận bài đánh giá: chỉ ADMIN hoặc LECTURER phụ trách lớp. */
+  boolean canLockAssessment(UserPrincipal principal, String assessmentId);
+
+  /** Kiểm tra quyền tạo/preview lô nhập điểm theo lớp: chỉ ADMIN hoặc LECTURER phụ trách lớp. */
+  boolean canManageImportBatch(UserPrincipal principal, String sectionId);
+
+  /** Kiểm tra quyền validate/confirm/rollback lô nhập điểm: chỉ ADMIN hoặc LECTURER phụ trách. */
+  boolean canManageImportBatchById(UserPrincipal principal, String batchId);
 
   /** Kiểm tra quyền xem/truy cập lượt tính toán đo lường 4 cấp độ (F06). */
   boolean canAccessCalculationRun(

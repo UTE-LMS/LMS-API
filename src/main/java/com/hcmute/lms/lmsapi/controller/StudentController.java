@@ -7,6 +7,7 @@ import com.hcmute.lms.lmsapi.dto.StudentBatchStatusUpdateRequest;
 import com.hcmute.lms.lmsapi.dto.StudentBatchStatusUpdateResponse;
 import com.hcmute.lms.lmsapi.dto.StudentResponse;
 import com.hcmute.lms.lmsapi.dto.StudentStatusUpdateRequest;
+import com.hcmute.lms.lmsapi.dto.UserPrincipal;
 import com.hcmute.lms.lmsapi.enums.StudentStatus;
 import com.hcmute.lms.lmsapi.service.StudentService;
 import com.hcmute.lms.lmsapi.util.ImportTemplateResponses;
@@ -20,6 +21,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -32,18 +34,21 @@ import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
-/** API quản lý danh sách sinh viên và cập nhật trạng thái hàng loạt dành riêng cho ADMIN. */
+/**
+ * API quản lý danh sách sinh viên và cập nhật trạng thái hàng loạt theo ma trận phân quyền (ADMIN,
+ * DEAN/VICE_DEAN theo khoa, LECTURER xem theo lớp phụ trách).
+ */
 @Slf4j
 @Validated
 @RestController
 @RequestMapping("/api/v1/students")
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('ADMIN')")
 public class StudentController {
 
   private final StudentService studentService;
 
   @GetMapping
+  @PreAuthorize("isAuthenticated()")
   public ResponseEntity<PageResponse<StudentResponse>> getStudents(
       @RequestParam(defaultValue = "0", required = false)
           @Min(value = 0, message = "Chỉ số trang (page) phải lớn hơn hoặc bằng 0")
@@ -54,39 +59,47 @@ public class StudentController {
           Integer size,
       @RequestParam(required = false) String search,
       @RequestParam(required = false) String cohort,
-      @RequestParam(required = false) StudentStatus status) {
+      @RequestParam(required = false) StudentStatus status,
+      @RequestParam(required = false) String facultyId,
+      @AuthenticationPrincipal UserPrincipal principal) {
     PageableValidationUtils.validate(page, size);
     int resolvedPage = page != null ? page : PageableValidationUtils.DEFAULT_PAGE;
     int resolvedSize = size != null ? size : PageableValidationUtils.DEFAULT_SIZE;
     return ResponseEntity.ok(
-        studentService.getStudents(resolvedPage, resolvedSize, search, cohort, status));
+        studentService.getStudents(
+            resolvedPage, resolvedSize, search, cohort, status, facultyId, principal));
   }
 
   @PutMapping("/{id}/status")
+  @PreAuthorize("hasAnyRole('ADMIN', 'DEAN', 'VICE_DEAN')")
   public ResponseEntity<StudentResponse> updateStudentStatus(
       @PathVariable("id")
           @Pattern(
               regexp = "^[0-9a-fA-F]{24}$",
               message = "ID sinh viên phải là ObjectId 24 ký tự hex")
           String id,
-      @Valid @RequestBody StudentStatusUpdateRequest request) {
+      @Valid @RequestBody StudentStatusUpdateRequest request,
+      @AuthenticationPrincipal UserPrincipal principal) {
     log.info("API request: PUT /api/v1/students/{}/status to [{}]", id, request.getStatus());
-    return ResponseEntity.ok(studentService.updateStudentStatus(id, request));
+    return ResponseEntity.ok(studentService.updateStudentStatus(id, request, principal));
   }
 
   @PutMapping("/status")
+  @PreAuthorize("hasAnyRole('ADMIN', 'DEAN', 'VICE_DEAN')")
   public ResponseEntity<StudentBatchStatusUpdateResponse> updateStudentsStatusBatch(
-      @Valid @RequestBody StudentBatchStatusUpdateRequest request) {
+      @Valid @RequestBody StudentBatchStatusUpdateRequest request,
+      @AuthenticationPrincipal UserPrincipal principal) {
     log.info(
         "API request: PUT /api/v1/students/status count=[{}] to [{}]",
         request.getStudentIds() != null ? request.getStudentIds().size() : 0,
         request.getStatus());
-    return ResponseEntity.ok(studentService.updateStudentsStatusBatch(request));
+    return ResponseEntity.ok(studentService.updateStudentsStatusBatch(request, principal));
   }
 
   @GetMapping(
       value = "/import-template",
       produces = {ImportTemplateResponses.CSV_MEDIA_TYPE, ImportTemplateResponses.XLSX_MEDIA_TYPE})
+  @PreAuthorize("hasAnyRole('ADMIN', 'DEAN', 'VICE_DEAN')")
   public ResponseEntity<byte[]> getImportTemplate(
       @RequestParam(name = "format", defaultValue = "csv") String format) {
     log.info("API request: GET /api/v1/students/import-template");
@@ -95,17 +108,19 @@ public class StudentController {
   }
 
   @PostMapping(value = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+  @PreAuthorize("hasAnyRole('ADMIN', 'DEAN', 'VICE_DEAN')")
   public ResponseEntity<CsvImportResultResponse> importStudents(
-      @RequestPart("file") MultipartFile file) {
+      @RequestPart("file") MultipartFile file, @AuthenticationPrincipal UserPrincipal principal) {
     log.info(
         "API request: POST /api/v1/students/import with file [{}]",
         file != null ? file.getOriginalFilename() : "null");
-    return ResponseEntity.ok(studentService.importStudents(file));
+    return ResponseEntity.ok(studentService.importStudents(file, principal));
   }
 
   @GetMapping(
       value = "/status-import-template",
       produces = {ImportTemplateResponses.CSV_MEDIA_TYPE, ImportTemplateResponses.XLSX_MEDIA_TYPE})
+  @PreAuthorize("hasAnyRole('ADMIN', 'DEAN', 'VICE_DEAN')")
   public ResponseEntity<byte[]> getStatusImportTemplate(
       @RequestParam(name = "format", defaultValue = "csv") String format) {
     log.info("API request: GET /api/v1/students/status-import-template");
@@ -114,11 +129,12 @@ public class StudentController {
   }
 
   @PostMapping(value = "/status-import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+  @PreAuthorize("hasAnyRole('ADMIN', 'DEAN', 'VICE_DEAN')")
   public ResponseEntity<CsvImportResultResponse> importStudentStatuses(
-      @RequestPart("file") MultipartFile file) {
+      @RequestPart("file") MultipartFile file, @AuthenticationPrincipal UserPrincipal principal) {
     log.info(
         "API request: POST /api/v1/students/status-import with file [{}]",
         file != null ? file.getOriginalFilename() : "null");
-    return ResponseEntity.ok(studentService.importStudentStatuses(file));
+    return ResponseEntity.ok(studentService.importStudentStatuses(file, principal));
   }
 }

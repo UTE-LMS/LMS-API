@@ -66,11 +66,11 @@ class SectionIntegrationTest extends IntegrationTestBase {
     Faculty otherFaculty = fixtures.faculty();
 
     adminToken = fixtures.bearerFor(Role.ADMIN);
-    User pmInScope = fixtures.user(Role.PROGRAM_MANAGER);
+    User pmInScope = fixtures.user(Role.DEAN);
     pmInScope.setFacultyId(faculty.getId());
     pmInScopeToken = fixtures.bearer(mongo().save(pmInScope));
 
-    User pmOutOfScope = fixtures.user(Role.PROGRAM_MANAGER);
+    User pmOutOfScope = fixtures.user(Role.VICE_DEAN);
     pmOutOfScope.setFacultyId(otherFaculty.getId());
     pmOutOfScopeToken = fixtures.bearer(mongo().save(pmOutOfScope));
 
@@ -181,7 +181,7 @@ class SectionIntegrationTest extends IntegrationTestBase {
   @Test
   @DisplayName("US-19/AC-2: người dùng không có vai trò LECTURER hoặc bị khóa -> 422")
   void us19_ac2_lecturerMustBeActiveLecturer() throws Exception {
-    User notLecturer = fixtures.user(Role.QA);
+    User notLecturer = fixtures.user(Role.DEAN);
     mockMvc
         .perform(
             postAs(

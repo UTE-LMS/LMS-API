@@ -106,15 +106,11 @@ public class ReportServiceImpl implements ReportService {
     UserPrincipal principal =
         auth != null && auth.getPrincipal() instanceof UserPrincipal p ? p : null;
 
-    boolean isGlobal =
-        principal == null
-            || principal.getRoles() == null
-            || principal.getRoles().contains(Role.ADMIN)
-            || principal.getRoles().contains(Role.QA);
+    boolean isGlobal = principal == null || principal.getRoles() == null || principal.isAdmin();
 
     if (!isGlobal) {
-      boolean isPm = principal.getRoles().contains(Role.PROGRAM_MANAGER);
-      boolean isLecturer = principal.getRoles().contains(Role.LECTURER);
+      boolean isPm = principal.isFacultyManager();
+      boolean isLecturer = Role.hasRole(principal.getRoles(), Role.LECTURER);
       if (isLecturer && !isPm) {
         if (type == ReportType.COURSE_PI || type == ReportType.PROGRAM_PLO) {
           throw new AccessDeniedException("Giảng viên không có quyền xem loại báo cáo này");
@@ -145,8 +141,8 @@ public class ReportServiceImpl implements ReportService {
     }
 
     if (!isGlobal) {
-      boolean isPm = principal.getRoles().contains(Role.PROGRAM_MANAGER);
-      boolean isLecturer = principal.getRoles().contains(Role.LECTURER);
+      boolean isPm = principal.isFacultyManager();
+      boolean isLecturer = Role.hasRole(principal.getRoles(), Role.LECTURER);
       if (isLecturer && !isPm) {
         List<String> mySectionIds =
             courseSectionRepository.findByLecturerIdsContaining(principal.getId()).stream()
@@ -399,10 +395,7 @@ public class ReportServiceImpl implements ReportService {
     if (auth == null || !(auth.getPrincipal() instanceof UserPrincipal principal)) {
       return;
     }
-    boolean isGlobal =
-        principal.getRoles() == null
-            || principal.getRoles().contains(Role.ADMIN)
-            || principal.getRoles().contains(Role.QA);
+    boolean isGlobal = principal.getRoles() == null || principal.isAdmin();
     if (isGlobal) {
       return;
     }
@@ -411,8 +404,8 @@ public class ReportServiceImpl implements ReportService {
       throw new AccessDeniedException("Không có quyền sinh báo cáo từ lượt tính toán này");
     }
 
-    boolean isPm = principal.getRoles().contains(Role.PROGRAM_MANAGER);
-    boolean isLecturer = principal.getRoles().contains(Role.LECTURER);
+    boolean isPm = principal.isFacultyManager();
+    boolean isLecturer = Role.hasRole(principal.getRoles(), Role.LECTURER);
 
     if (isLecturer && !isPm) {
       if (request.getType() == ReportType.COURSE_PI

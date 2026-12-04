@@ -103,9 +103,9 @@ public class FacultyController {
     return ResponseEntity.ok(facultyService.updateFacultyStatus(id, request));
   }
 
-  @GetMapping("/{facultyId}/program-managers")
+  @GetMapping("/{facultyId}/managers")
   @PreAuthorize(
-      "hasRole('ADMIN') or (hasRole('PROGRAM_MANAGER') and authentication.principal.facultyId == #facultyId)")
+      "hasRole('ADMIN') or (hasAnyRole('DEAN', 'VICE_DEAN') and authentication.principal.facultyId == #facultyId)")
   public ResponseEntity<List<UserResponse>> getProgramManagers(
       @PathVariable("facultyId")
           @Pattern(regexp = "^[0-9a-fA-F]{24}$", message = "ID Khoa phải là ObjectId 24 ký tự hex")
@@ -113,18 +113,18 @@ public class FacultyController {
     return ResponseEntity.ok(facultyService.getProgramManagers(facultyId));
   }
 
-  @PostMapping("/{facultyId}/program-managers")
+  @PostMapping("/{facultyId}/managers")
   @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<UserResponse> assignProgramManager(
       @PathVariable("facultyId")
           @Pattern(regexp = "^[0-9a-fA-F]{24}$", message = "ID Khoa phải là ObjectId 24 ký tự hex")
           String facultyId,
       @Valid @RequestBody FacultyAssignPmRequest request) {
-    log.info("API request: POST /api/v1/faculties/{}/program-managers", facultyId);
+    log.info("API request: POST /api/v1/faculties/{}/managers", facultyId);
     return ResponseEntity.ok(facultyService.assignProgramManager(facultyId, request));
   }
 
-  @DeleteMapping("/{facultyId}/program-managers/{userId}")
+  @DeleteMapping("/{facultyId}/managers/{userId}")
   @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<Void> unassignProgramManager(
       @PathVariable("facultyId")
@@ -135,16 +135,16 @@ public class FacultyController {
               regexp = "^[0-9a-fA-F]{24}$",
               message = "ID người dùng phải là ObjectId 24 ký tự hex")
           String userId) {
-    log.info("API request: DELETE /api/v1/faculties/{}/program-managers/{}", facultyId, userId);
+    log.info("API request: DELETE /api/v1/faculties/{}/managers/{}", facultyId, userId);
     facultyService.unassignProgramManager(facultyId, userId);
     return ResponseEntity.noContent().build();
   }
 
-  @PostMapping("/transfer-program-manager")
+  @PostMapping("/transfer-manager")
   @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<UserResponse> transferProgramManager(
       @Valid @RequestBody FacultyTransferPmRequest request) {
-    log.info("API request: POST /api/v1/faculties/transfer-program-manager");
+    log.info("API request: POST /api/v1/faculties/transfer-manager");
     return ResponseEntity.ok(facultyService.transferProgramManager(request));
   }
 

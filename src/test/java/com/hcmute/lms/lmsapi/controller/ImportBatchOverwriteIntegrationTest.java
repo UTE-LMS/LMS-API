@@ -353,12 +353,13 @@ class ImportBatchOverwriteIntegrationTest extends ScoreImportIntegrationBase {
   }
 
   @Test
-  @DisplayName("ADMIN, QA, PROGRAM_MANAGER hoặc giảng viên không phụ trách lớp -> 403 Forbidden")
+  @DisplayName(
+      "VICE_DEAN, DEAN hoặc giảng viên không phụ trách lớp -> 403 Forbidden; ADMIN được phép")
   void overwrite_unauthorizedUsers_return403() throws Exception {
-    String qaToken = fixtures.bearerFor(Role.QA);
-    String pmToken = fixtures.bearerFor(Role.PROGRAM_MANAGER);
+    String viceDeanToken = fixtures.bearerFor(Role.VICE_DEAN);
+    String deanToken = fixtures.bearerFor(Role.DEAN);
 
-    for (String bearer : List.of(otherLecturerToken, adminToken, qaToken, pmToken)) {
+    for (String bearer : List.of(otherLecturerToken, viceDeanToken, deanToken)) {
       mockMvc
           .perform(
               rawUpload(

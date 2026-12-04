@@ -8,11 +8,14 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.hcmute.lms.lmsapi.document.Course;
+import com.hcmute.lms.lmsapi.document.User;
 import com.hcmute.lms.lmsapi.dto.CourseImportResultResponse;
 import com.hcmute.lms.lmsapi.dto.CourseRequest;
 import com.hcmute.lms.lmsapi.dto.CourseResponse;
 import com.hcmute.lms.lmsapi.dto.CourseUpdateRequest;
 import com.hcmute.lms.lmsapi.dto.PageResponse;
+import com.hcmute.lms.lmsapi.enums.Role;
+import com.hcmute.lms.lmsapi.enums.UserStatus;
 import com.hcmute.lms.lmsapi.exception.AppException;
 import com.hcmute.lms.lmsapi.exception.BusinessRuleViolationException;
 import com.hcmute.lms.lmsapi.exception.ErrorCode;
@@ -20,6 +23,7 @@ import com.hcmute.lms.lmsapi.exception.ResourceNotFoundException;
 import com.hcmute.lms.lmsapi.mapper.CourseMapper;
 import com.hcmute.lms.lmsapi.repository.CourseRepository;
 import com.hcmute.lms.lmsapi.repository.ProgramCourseRepository;
+import com.hcmute.lms.lmsapi.repository.UserRepository;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
@@ -34,6 +38,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("CourseServiceImpl Unit Tests (F03 / US-09)")
@@ -44,6 +49,7 @@ class CourseServiceImplTest {
   @Mock private CourseRepository courseRepository;
   @Mock private ProgramCourseRepository programCourseRepository;
   @Mock private CourseMapper courseMapper;
+  @Mock private UserRepository userRepository;
 
   @InjectMocks private CourseServiceImpl courseService;
 
@@ -314,5 +320,56 @@ class CourseServiceImplTest {
 
     // Xác nhận đã lưu 1 môn thành công
     verify(courseRepository).save(any(Course.class));
+  }
+
+  @Test
+  @DisplayName("updateSyllabusLecturers khử trùng, kiểm tra ACTIVE LECTURER và ném 422/404 đúng")
+  void updateSyllabusLecturers_SuccessAndValidation() {
+    ReflectionTestUtils.setField(courseService, "userRepository", userRepository);
+    String lecId1 = "671dcba5f123456789abc111";
+    String deanId = "671dcba5f123456789abc112";
+    Course course = Course.builder().id(COURSE_ID).code("CS101").build();
+    User lecturer =
+        User.builder()
+            .id(lecId1)
+            .fullName("GV 1")
+            .roles(List.of(Role.LECTURER))
+            .status(UserStatus.ACTIVE)
+            .build();
+    User nonLecturer =
+        User.builder()
+            .id(deanId)
+            .fullName("Dean")
+            .roles(List.of(Role.DEAN))
+            .status(UserStatus.ACTIVE)
+            .build();
+
+    when(courseRepository.findById(COURSE_ID)).thenReturn(Optional.of(course));
+    when(userRepository.findAllById(any())).thenReturn(List.of(lecturer));
+    when(courseRepository.save(any(Course.class))).thenAnswer(inv -> inv.getArgument(0));
+    when(courseMapper.toResponse(any(Course.class)))
+        .thenAnswer(
+            inv -> {
+              Course c = inv.getArgument(0);
+              return CourseResponse.builder()
+                  .id(c.getId())
+                  .assignedLecturerIds(c.getAssignedLecturerIds())
+                  .build();
+            });
+
+    CourseResponse response =
+        courseService.updateSyllabusLecturers(COURSE_ID, List.of(lecId1, lecId1));
+    assertThat(response.getAssignedLecturerIds()).containsExactly(lecId1);
+
+    when(userRepository.findAllById(any())).thenReturn(List.of(nonLecturer));
+    assertThatThrownBy(() -> courseService.updateSyllabusLecturers(COURSE_ID, List.of(deanId)))
+        .isInstanceOf(BusinessRuleViolationException.class)
+        .hasMessageContaining("LECTURER");
+
+    when(courseRepository.findById("671dcba5f123456789abc999")).thenReturn(Optional.empty());
+    assertThatThrownBy(
+            () ->
+                courseService.updateSyllabusLecturers("671dcba5f123456789abc999", List.of(lecId1)))
+        .isInstanceOf(ResourceNotFoundException.class);
   }
 }

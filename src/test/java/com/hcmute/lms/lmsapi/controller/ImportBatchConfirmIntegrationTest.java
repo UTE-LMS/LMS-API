@@ -306,18 +306,22 @@ class ImportBatchConfirmIntegrationTest extends ScoreImportIntegrationBase {
 
   @Test
   @DisplayName(
-      "Chung: người ngoài lớp không xác nhận/hủy được lô (403); ADMIN không có quyền ghi điểm (403); lô vẫn VALIDATED")
+      "Chung: người ngoài lớp và DEAN không xác nhận/hủy được lô (403); ADMIN và GV lớp xác nhận được; lô vẫn VALIDATED")
   void authorizationOnConfirmAndRollback() throws Exception {
     String id = uploadAndValidate(threeStudentsCsv(), "BLANK");
+    String deanToken = fixtures.bearerFor(com.hcmute.lms.lmsapi.enums.Role.DEAN);
 
     for (String action : new String[] {"confirm", "rollback"}) {
       mockMvc.perform(postAction(otherLecturerToken, id, action)).andExpect(status().isForbidden());
-      mockMvc.perform(postAction(adminToken, id, action)).andExpect(status().isForbidden());
+      mockMvc.perform(postAction(deanToken, id, action)).andExpect(status().isForbidden());
       mockMvc.perform(postAction(null, id, action)).andExpect(status().isUnauthorized());
     }
 
     assertThat(batchDocument(id).getString("status")).isEqualTo("VALIDATED");
     assertThat(scoresOfSection()).isEmpty();
+
+    mockMvc.perform(postAction(adminToken, id, "rollback")).andExpect(status().isOk());
+    assertThat(batchDocument(id).getString("status")).isEqualTo("ROLLED_BACK");
   }
 
   @Test

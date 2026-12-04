@@ -7,6 +7,8 @@ import com.hcmute.lms.lmsapi.dto.ProgramVersionResponse;
 import com.hcmute.lms.lmsapi.dto.ProgramVersionStatusUpdateRequest;
 import com.hcmute.lms.lmsapi.dto.UserPrincipal;
 import com.hcmute.lms.lmsapi.enums.ProgramVersionStatus;
+import com.hcmute.lms.lmsapi.exception.AppException;
+import com.hcmute.lms.lmsapi.exception.ErrorCode;
 import com.hcmute.lms.lmsapi.service.ProgramImportService;
 import com.hcmute.lms.lmsapi.service.ProgramVersionService;
 import com.hcmute.lms.lmsapi.util.ImportTemplateResponses;
@@ -18,8 +20,11 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import java.util.Locale;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -85,19 +90,33 @@ public class ProgramVersionController {
   @GetMapping(
       value = "/import-template",
       produces = {ImportTemplateResponses.CSV_MEDIA_TYPE, ImportTemplateResponses.XLSX_MEDIA_TYPE})
-  @PreAuthorize("hasRole('PROGRAM_MANAGER')")
+  @PreAuthorize("hasAnyRole('ADMIN', 'DEAN', 'VICE_DEAN')")
   public ResponseEntity<byte[]> getImportTemplateCsv(
       @RequestParam(name = "format", defaultValue = "csv") String format) {
-    log.info("API request: GET /api/v1/program-versions/import-template");
-    AssessmentScoreTemplate template = programImportService.generateTemplateCsv();
-    return ImportTemplateResponses.of(template, format);
+    log.info("API request: GET /api/v1/program-versions/import-template format=[{}]", format);
+    String normalized = format == null ? "csv" : format.trim().toLowerCase(Locale.ROOT);
+    if ("xlsx".equals(normalized)) {
+      AssessmentScoreTemplate xlsx = programImportService.generateTemplateXlsx();
+      return ResponseEntity.ok()
+          .header(
+              HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + xlsx.fileName() + "\"")
+          .contentType(MediaType.parseMediaType(ImportTemplateResponses.XLSX_MEDIA_TYPE))
+          .body(xlsx.content());
+    }
+    if ("csv".equals(normalized)) {
+      return ImportTemplateResponses.of(programImportService.generateTemplateCsv(), "csv");
+    }
+    throw new AppException(
+        ErrorCode.VALIDATION_ERROR,
+        HttpStatus.BAD_REQUEST,
+        "Định dạng tệp mẫu không hợp lệ: " + format + " (chỉ nhận csv hoặc xlsx)");
   }
 
   @PostMapping(
       value = {"/import", "/import/preview"},
       consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   @PreAuthorize(
-      "hasRole('PROGRAM_MANAGER') and @scopeAuthorizationService.canAccessProgram(authentication.principal, #programId, T(com.hcmute.lms.lmsapi.enums.AccessType).WRITE)")
+      "hasRole('ADMIN') or (hasAnyRole('DEAN', 'VICE_DEAN') and @scopeAuthorizationService.canAccessProgram(authentication.principal, #programId, T(com.hcmute.lms.lmsapi.enums.AccessType).WRITE))")
   public ResponseEntity<ProgramCsvImportResponse> importProgramCsv(
       @RequestParam("programId")
           @Pattern(
@@ -129,7 +148,7 @@ public class ProgramVersionController {
 
   @PostMapping("/{id}/confirm-import")
   @PreAuthorize(
-      "hasRole('PROGRAM_MANAGER') and @scopeAuthorizationService.canAccessProgramVersion(authentication.principal, #id, T(com.hcmute.lms.lmsapi.enums.AccessType).WRITE)")
+      "hasRole('ADMIN') or (hasAnyRole('DEAN', 'VICE_DEAN') and @scopeAuthorizationService.canAccessProgramVersion(authentication.principal, #id, T(com.hcmute.lms.lmsapi.enums.AccessType).WRITE))")
   public ResponseEntity<ProgramCsvImportResponse> confirmImport(
       @PathVariable("id")
           @Pattern(
@@ -144,7 +163,7 @@ public class ProgramVersionController {
 
   @PutMapping("/{id}/lock")
   @PreAuthorize(
-      "hasRole('PROGRAM_MANAGER') and @scopeAuthorizationService.canAccessProgramVersion(authentication.principal, #id, T(com.hcmute.lms.lmsapi.enums.AccessType).WRITE)")
+      "hasRole('ADMIN') or (hasAnyRole('DEAN', 'VICE_DEAN') and @scopeAuthorizationService.canAccessProgramVersion(authentication.principal, #id, T(com.hcmute.lms.lmsapi.enums.AccessType).WRITE))")
   public ResponseEntity<ProgramVersionResponse> lockProgramVersion(
       @PathVariable("id")
           @Pattern(
@@ -162,7 +181,7 @@ public class ProgramVersionController {
 
   @PutMapping("/{id}/status")
   @PreAuthorize(
-      "hasRole('PROGRAM_MANAGER') and @scopeAuthorizationService.canAccessProgramVersion(authentication.principal, #id, T(com.hcmute.lms.lmsapi.enums.AccessType).WRITE)")
+      "hasRole('ADMIN') or (hasAnyRole('DEAN', 'VICE_DEAN') and @scopeAuthorizationService.canAccessProgramVersion(authentication.principal, #id, T(com.hcmute.lms.lmsapi.enums.AccessType).WRITE))")
   public ResponseEntity<ProgramVersionResponse> updateProgramVersionStatus(
       @PathVariable("id")
           @Pattern(

@@ -47,7 +47,7 @@ class AdminAndFacultyCsvImportIntegrationTest extends IntegrationTestBase {
     pmFaculty = fixtures.faculty();
     otherFaculty = fixtures.faculty();
 
-    User pmUser = fixtures.user(Role.PROGRAM_MANAGER);
+    User pmUser = fixtures.user(Role.DEAN);
     pmUser.setFacultyId(pmFaculty.getId());
     pmUser = mongo().save(pmUser);
     pmToken = fixtures.bearer(pmUser);
@@ -119,10 +119,10 @@ class AdminAndFacultyCsvImportIntegrationTest extends IntegrationTestBase {
 
     String csv =
         "username,email,password,fullName,roles,facultyCode\n"
-            + "itest_imp_pm,itest_imp_pm@hcmute.edu.vn,Password123!,PM Import,PROGRAM_MANAGER,"
+            + "itest_imp_pm,itest_imp_pm@hcmute.edu.vn,Password123!,PM Import,DEAN,"
             + pmFaculty.getCode()
             + "\n"
-            + "itest_imp_gv,itest_imp_gv@hcmute.edu.vn,Password123!,GV Import,LECTURER;QA,\n"
+            + "itest_imp_gv,itest_imp_gv@hcmute.edu.vn,Password123!,GV Import,LECTURER;VICE_DEAN,\n"
             + "itest_imp_bad,bad-email,Password123!,Bad Email,LECTURER,\n";
     MockMultipartFile file =
         new MockMultipartFile(
@@ -144,12 +144,12 @@ class AdminAndFacultyCsvImportIntegrationTest extends IntegrationTestBase {
         .andExpect(jsonPath("$.failureCount").value(1));
 
     User pm = userRepository.findByUsername("itest_imp_pm").orElseThrow();
-    assertThat(pm.getRoles()).containsExactly(Role.PROGRAM_MANAGER);
+    assertThat(pm.getRoles()).containsExactly(Role.DEAN);
     assertThat(pm.getFacultyId()).isEqualTo(pmFaculty.getId());
     assertThat(pm.getStatus()).isEqualTo(UserStatus.ACTIVE);
 
     User gv = userRepository.findByUsername("itest_imp_gv").orElseThrow();
-    assertThat(gv.getRoles()).containsExactlyInAnyOrder(Role.LECTURER, Role.QA);
+    assertThat(gv.getRoles()).containsExactlyInAnyOrder(Role.LECTURER, Role.VICE_DEAN);
     assertThat(gv.getFacultyId()).isNull();
     assertThat(gv.getStatus()).isEqualTo(UserStatus.ACTIVE);
   }

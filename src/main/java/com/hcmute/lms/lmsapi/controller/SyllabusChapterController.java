@@ -50,9 +50,7 @@ public class SyllabusChapterController {
   @GetMapping(
       value = "/import-template",
       produces = {ImportTemplateResponses.CSV_MEDIA_TYPE, ImportTemplateResponses.XLSX_MEDIA_TYPE})
-  @PreAuthorize(
-      "hasRole('ADMIN') or (hasRole('PROGRAM_MANAGER') and"
-          + " @scopeAuthorizationService.canManageSyllabus(authentication.principal, #syllabusId))")
+  @PreAuthorize("@scopeAuthorizationService.canEditSyllabus(authentication.principal, #syllabusId)")
   public ResponseEntity<byte[]> getImportTemplate(
       @PathVariable("syllabusId")
           @Pattern(regexp = ID_PATTERN, message = "ID đề cương phải là ObjectId 24 ký tự hex")
@@ -65,9 +63,7 @@ public class SyllabusChapterController {
   }
 
   @PostMapping(value = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-  @PreAuthorize(
-      "hasRole('ADMIN') or (hasRole('PROGRAM_MANAGER') and"
-          + " @scopeAuthorizationService.canManageSyllabus(authentication.principal, #syllabusId))")
+  @PreAuthorize("@scopeAuthorizationService.canEditSyllabus(authentication.principal, #syllabusId)")
   public ResponseEntity<SyllabusChapterImportResponse> importChapters(
       @PathVariable("syllabusId")
           @Pattern(regexp = ID_PATTERN, message = "ID đề cương phải là ObjectId 24 ký tự hex")
@@ -81,9 +77,7 @@ public class SyllabusChapterController {
   }
 
   @PutMapping("/{chapterId}")
-  @PreAuthorize(
-      "hasRole('ADMIN') or (hasRole('PROGRAM_MANAGER') and"
-          + " @scopeAuthorizationService.canManageSyllabus(authentication.principal, #syllabusId))")
+  @PreAuthorize("@scopeAuthorizationService.canEditSyllabus(authentication.principal, #syllabusId)")
   public ResponseEntity<SyllabusChapterResponse> updateChapter(
       @PathVariable("syllabusId")
           @Pattern(regexp = ID_PATTERN, message = "ID đề cương phải là ObjectId 24 ký tự hex")
@@ -97,9 +91,7 @@ public class SyllabusChapterController {
   }
 
   @DeleteMapping("/{chapterId}")
-  @PreAuthorize(
-      "hasRole('ADMIN') or (hasRole('PROGRAM_MANAGER') and"
-          + " @scopeAuthorizationService.canManageSyllabus(authentication.principal, #syllabusId))")
+  @PreAuthorize("@scopeAuthorizationService.canEditSyllabus(authentication.principal, #syllabusId)")
   public ResponseEntity<Void> deleteChapter(
       @PathVariable("syllabusId")
           @Pattern(regexp = ID_PATTERN, message = "ID đề cương phải là ObjectId 24 ký tự hex")

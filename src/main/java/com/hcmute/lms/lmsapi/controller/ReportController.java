@@ -42,7 +42,7 @@ public class ReportController {
   private final ReportService reportService;
 
   @PostMapping
-  @PreAuthorize("hasAnyRole('ADMIN', 'PROGRAM_MANAGER', 'QA', 'LECTURER')")
+  @PreAuthorize("hasAnyRole('ADMIN', 'DEAN', 'VICE_DEAN', 'LECTURER')")
   public ResponseEntity<ReportResponse> generateReport(
       @Valid @RequestBody ReportCreateRequest request,
       @AuthenticationPrincipal UserPrincipal principal) {
@@ -81,7 +81,7 @@ public class ReportController {
   }
 
   @PostMapping("/{id}/export")
-  @PreAuthorize("hasAnyRole('ADMIN', 'PROGRAM_MANAGER', 'QA', 'LECTURER')")
+  @PreAuthorize("hasAnyRole('ADMIN', 'DEAN', 'VICE_DEAN', 'LECTURER')")
   public ResponseEntity<byte[]> exportReport(
       @PathVariable("id")
           @Pattern(regexp = ID_PATTERN, message = "reportId phải là ObjectId 24 ký tự hex")

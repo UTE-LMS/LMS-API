@@ -76,13 +76,12 @@ users, audit_logs: dùng chung cho toàn hệ thống
 ## Nhóm A — Người dùng
 
 ### 3.1 `users` — người dùng và phân quyền
-- Các trường: `username`, `email`, `passwordHash`, `fullName`, `status` (`ACTIVE` / `LOCKED`), `tokenVersion`, `roleAssignments[]` (`role` $\in$ `ADMIN | PROGRAM_MANAGER | LECTURER | QA`, `scope = { programIds[], courseIds[], sectionIds[] }`).
-- 4 vai trò chuẩn hóa hệ thống (theo ADR 0014 & OBE Schema v0.7):
-  - `ADMIN`: Quản trị toàn hệ thống (phạm vi toàn cục `GLOBAL`).
-  - `PROGRAM_MANAGER`: Quản lý chương trình đào tạo, học thuật, phân công học phần, quản lý đề cương & bài đánh giá mẫu.
-  - `LECTURER`: Giảng viên phụ trách lớp học phần (`SECTION`), thiết lập ma trận câu hỏi – CLO, tự khóa ma trận (`POST /lock`), tải CSV và nhập điểm.
-  - `QA`: Cán bộ Đảm bảo chất lượng & Khảo thí, xem báo cáo đo lường chất lượng, thẩm định CTĐT (thay thế hoàn toàn `VIEWER` và `QA_OFFICER`).
-  *(Lưu ý: Không còn vai trò `DEPARTMENT_HEAD` do đã bỏ luồng duyệt ma trận; `STUDENT` là thực thể dữ liệu học vụ trong `students`/`enrollments` để tính mẫu số, không đăng nhập hệ thống)*.
+- Các trường: `username`, `email`, `passwordHash`, `fullName`, `facultyId`, `status` (`ACTIVE` / `LOCKED`), `tokenVersion`, `roles[]` (`role` $\in$ `ADMIN | DEAN | VICE_DEAN | LECTURER`).
+- 4 vai trò chuẩn hóa hệ thống (theo `doc/phan-quyen.md` & ADR 0017):
+  - `ADMIN`: Quản trị toàn hệ thống (toàn quyền hệ thống và thao tác trên tất cả Khoa).
+  - `DEAN` / `VICE_DEAN`: Trưởng khoa / Phó trưởng khoa (dùng chung quyền quản lý học thuật trong phạm vi `facultyId`: quản lý CTĐT, phiên bản CTĐT, học phần thuộc Khoa, chỉ định giảng viên biên soạn đề cương, quản lý đề cương/CLO/PI, lớp học phần thuộc Khoa, sinh viên thuộc Khoa, tính toán/báo cáo/nhật ký Khoa).
+  - `LECTURER`: Giảng viên (biên soạn đề cương/CLO/chương/bài đánh giá mẫu khi được chỉ định trong `courses.assignedLecturerIds`; quản lý bài đánh giá, khóa/mở khóa ma trận câu hỏi – CLO, nhập điểm, tính toán & xem báo cáo cho lớp học phần mình phụ trách).
+  *(Lưu ý: Không còn các vai trò `PROGRAM_MANAGER`, `QA`, `DEPARTMENT_HEAD`; `STUDENT` là thực thể dữ liệu học vụ trong `students`/`enrollments`, không đăng nhập hệ thống)*.
 - Chỉ mục: `username` (unique), `email` (unique).
 
 ## Nhóm B — Chương trình đào tạo
@@ -102,7 +101,7 @@ users, audit_logs: dùng chung cho toàn hệ thống
 - Chỉ mục: `{ programVersionId: 1, code: 1 }` (unique), `{ ploId: 1 }`.
 
 ### 3.6 `courses`, 3.7 `program_courses`, 3.8 `course_pi_contributions`
-- `courses`: `code` (unique), `name`, `credits`, `extra`.
+- `courses`: `code` (unique), `name`, `credits`, `facultyId`, `assignedLecturerIds[]` (danh sách giảng viên được Khoa/Admin chỉ định biên soạn đề cương và bài đánh giá mẫu), `isActive`, `extra`.
 - `program_courses`: `{ programVersionId, courseId }` (unique), `semester`, `credits`, `type` (`COMPULSORY | ELECTIVE`), `category`, `prerequisiteCourseIds[]`, `previousCourseIds[]`.
 - `course_pi_contributions`: `{ programVersionId, courseId, piId }` (unique), `contribution` (`I | R | M`, không dùng làm trọng số tính điểm), `verification`.
 
@@ -135,7 +134,7 @@ users, audit_logs: dùng chung cho toàn hệ thống
 ### 3.13 `terms`, 3.14 `course_sections`, 3.15 `students`, 3.16 `enrollments`
 - `terms`: `code` (unique), `academicYear`, `startDate`, `endDate`, `status` (`OPEN | SCORE_LOCKED | CLOSED`).
 - `course_sections`: `code` (unique), `courseId`, `syllabusId`, `termId`, `lecturerIds[]`, `enrolledCount`, `status` (`OPEN | CLOSED | LOCKED`).
-- `students`: `studentRef` (unique), `userId`, `cohort`, `majorCode`, `programVersionId`, `fullName`, `email`, `status`.
+- `students`: `studentCode` (unique), `facultyId` (liên kết Khoa quản lý sinh viên), `cohort`, `fullName`, `status`.
 - `enrollments`: `{ sectionId, studentId }` (unique), `status` (`ENROLLED | WITHDRAWN`), `enrolledAt`. Tập sinh viên có `status = ENROLLED` của lớp là mẫu số $N_{\text{section}}$.
 
 ## Nhóm F — Nhập điểm CLO
@@ -171,4 +170,4 @@ users, audit_logs: dùng chung cho toàn hệ thống
 ### 3.23 `reports`, 3.24 `improvement_actions`, 3.25 `audit_logs`
 - `reports`: `type` (`SECTION_CLO | COURSE_PI | PROGRAM_PLO`), `title`, `params`, `runId`, `programVersionId`, `summary`, `limitations`, `exports[]`, `generatedBy`, `createdAt` (đã bỏ `ruleId`).
 - `improvement_actions`: `programVersionId`, `courseId`, `issue`, `actionPlan`, `expectedTarget`, `ownerId`, `targetTermId`, `dueDate`, `priority`, `status`, `evaluation`, `history[]`.
-- `audit_logs`: `at`, `userId`, `action` (`SCORE_UPDATE | IMPORT_CONFIRM | ASSESSMENT_LOCK | ASSESSMENT_UNLOCK | RUN_CALCULATION | LOGIN`), `entity`, `before`, `after`, `reason`, `ip` (đã bỏ `RULE_CONFIRM`).
+- `audit_logs`: `at`, `userId`, `facultyId` (liên kết Khoa để `DEAN`/`VICE_DEAN` tra cứu nhật ký thao tác thuộc phạm vi Khoa), `action` (`SCORE_UPDATE | IMPORT_CONFIRM | ASSESSMENT_LOCK | ASSESSMENT_UNLOCK | RUN_CALCULATION | LOGIN`), `entity`, `before`, `after`, `reason`, `ip` (đã bỏ `RULE_CONFIRM`).

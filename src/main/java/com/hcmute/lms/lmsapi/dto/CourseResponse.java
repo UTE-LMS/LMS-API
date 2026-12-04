@@ -1,5 +1,6 @@
 package com.hcmute.lms.lmsapi.dto;
 
+import java.util.List;
 import java.util.Map;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -18,5 +19,6 @@ public class CourseResponse {
   private String name;
   private Integer credits;
   private boolean isActive;
+  private List<String> assignedLecturerIds;
   private Map<String, Object> extra;
 }

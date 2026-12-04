@@ -57,7 +57,7 @@ public class SectionController {
   }
 
   @GetMapping("/lecturers")
-  @PreAuthorize("hasAnyRole('ADMIN', 'PROGRAM_MANAGER')")
+  @PreAuthorize("hasAnyRole('ADMIN', 'DEAN', 'VICE_DEAN')")
   public ResponseEntity<List<UserResponse>> getActiveLecturers(
       @RequestParam(required = false) String facultyId) {
     log.debug("API request: GET /api/v1/sections/lecturers facultyId=[{}]", facultyId);
@@ -120,7 +120,7 @@ public class SectionController {
   @GetMapping(
       value = "/import-template",
       produces = {ImportTemplateResponses.CSV_MEDIA_TYPE, ImportTemplateResponses.XLSX_MEDIA_TYPE})
-  @PreAuthorize("hasAnyRole('ADMIN', 'PROGRAM_MANAGER')")
+  @PreAuthorize("hasAnyRole('ADMIN', 'DEAN', 'VICE_DEAN')")
   public ResponseEntity<byte[]> getImportTemplate(
       @RequestParam(name = "format", defaultValue = "csv") String format) {
     log.info("API request: GET /api/v1/sections/import-template");
@@ -129,7 +129,7 @@ public class SectionController {
   }
 
   @PostMapping(value = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-  @PreAuthorize("hasAnyRole('ADMIN', 'PROGRAM_MANAGER')")
+  @PreAuthorize("hasAnyRole('ADMIN', 'DEAN', 'VICE_DEAN')")
   public ResponseEntity<CsvImportResultResponse> importSections(
       @RequestPart("file") MultipartFile file, @AuthenticationPrincipal UserPrincipal principal) {
     log.info("API request: POST /api/v1/sections/import file=[{}]", file.getOriginalFilename());

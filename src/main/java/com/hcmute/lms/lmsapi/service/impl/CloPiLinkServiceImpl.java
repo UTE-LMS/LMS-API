@@ -1,16 +1,24 @@
 package com.hcmute.lms.lmsapi.service.impl;
 
+import com.hcmute.lms.lmsapi.document.AuditEntity;
 import com.hcmute.lms.lmsapi.document.Clo;
 import com.hcmute.lms.lmsapi.document.CloPiLink;
 import com.hcmute.lms.lmsapi.document.Pi;
+import com.hcmute.lms.lmsapi.document.Program;
+import com.hcmute.lms.lmsapi.document.ProgramVersion;
 import com.hcmute.lms.lmsapi.document.Syllabus;
+import com.hcmute.lms.lmsapi.document.Verification;
+import com.hcmute.lms.lmsapi.dto.AssessmentScoreTemplate;
 import com.hcmute.lms.lmsapi.dto.CloPiLinkCellDto;
+import com.hcmute.lms.lmsapi.dto.CloPiLinkImportResponse;
 import com.hcmute.lms.lmsapi.dto.CloPiLinkRequest;
 import com.hcmute.lms.lmsapi.dto.CloPiLinkResponse;
 import com.hcmute.lms.lmsapi.dto.CloPiMatrixResponse;
 import com.hcmute.lms.lmsapi.dto.CloResponse;
 import com.hcmute.lms.lmsapi.dto.PiResponse;
 import com.hcmute.lms.lmsapi.enums.AuditAction;
+import com.hcmute.lms.lmsapi.enums.SyllabusStatus;
+import com.hcmute.lms.lmsapi.enums.VerificationStatus;
 import com.hcmute.lms.lmsapi.exception.AppException;
 import com.hcmute.lms.lmsapi.exception.BusinessRuleViolationException;
 import com.hcmute.lms.lmsapi.exception.ErrorCode;
@@ -22,12 +30,17 @@ import com.hcmute.lms.lmsapi.repository.CloPiLinkRepository;
 import com.hcmute.lms.lmsapi.repository.CloRepository;
 import com.hcmute.lms.lmsapi.repository.PiRepository;
 import com.hcmute.lms.lmsapi.repository.ProgramCourseRepository;
+import com.hcmute.lms.lmsapi.repository.ProgramRepository;
 import com.hcmute.lms.lmsapi.repository.ProgramVersionRepository;
 import com.hcmute.lms.lmsapi.repository.SyllabusRepository;
 import com.hcmute.lms.lmsapi.service.AuditService;
 import com.hcmute.lms.lmsapi.service.CloPiLinkService;
 import com.hcmute.lms.lmsapi.util.ObjectIdUtils;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -39,6 +52,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 @Slf4j
 @Service
@@ -52,6 +67,9 @@ public class CloPiLinkServiceImpl implements CloPiLinkService {
   private final ProgramVersionRepository programVersionRepository;
 
   @Autowired(required = false)
+  private ProgramRepository programRepository;
+
+  @Autowired(required = false)
   private AuditService auditService;
 
   private final ProgramCourseRepository programCourseRepository;
@@ -60,9 +78,16 @@ public class CloPiLinkServiceImpl implements CloPiLinkService {
   private final PiMapper piMapper;
 
   @Override
-  public List<CloPiLinkResponse> getLinks(String syllabusId) {
+  public List<CloPiLinkResponse> getLinks(String syllabusId, String programVersionId) {
     requireSyllabus(syllabusId);
-    List<CloPiLink> links = cloPiLinkRepository.findBySyllabusId(syllabusId);
+    List<CloPiLink> links;
+    if (programVersionId != null && !programVersionId.isBlank()) {
+      String cleanPvId = programVersionId.trim();
+      ObjectIdUtils.requireValid(cleanPvId, "programVersionId");
+      links = cloPiLinkRepository.findBySyllabusIdAndProgramVersionId(syllabusId, cleanPvId);
+    } else {
+      links = cloPiLinkRepository.findBySyllabusId(syllabusId);
+    }
     return toEnrichedResponses(links, piRepository, cloPiLinkMapper);
   }
 
@@ -85,6 +110,204 @@ public class CloPiLinkServiceImpl implements CloPiLinkService {
   }
 
   @Override
+  public AssessmentScoreTemplate generateImportTemplateCsv(String syllabusId) {
+    requireSyllabus(syllabusId);
+    List<Clo> clos = cloRepository.findBySyllabusIdOrderByCodeAsc(syllabusId);
+    if (clos.isEmpty()) {
+      throw new BusinessRuleViolationException(
+          "Đề cương chưa có CLO nào để tạo tệp mẫu ánh xạ CLO-PI");
+    }
+    StringBuilder sb = new StringBuilder("\uFEFFcloCode,piCode,linkWeight\r\n");
+    for (Clo clo : clos) {
+      sb.append(csvField(clo.getCode())).append(",,\r\n");
+    }
+    return new AssessmentScoreTemplate(
+        "clo-pi-links-template.csv", sb.toString().getBytes(StandardCharsets.UTF_8));
+  }
+
+  @Override
+  public CloPiLinkImportResponse previewImportLinks(
+      String syllabusId, String programVersionId, MultipartFile file) {
+    ParsedImportResult parsed = parseAndValidateImport(syllabusId, programVersionId, file, null);
+    List<CloPiLinkResponse> responses =
+        cloPiLinkMapper.toResponseList(parsed.links(), parsed.piCodeById());
+    return CloPiLinkImportResponse.builder()
+        .syllabusId(syllabusId)
+        .programVersionId(programVersionId.trim())
+        .linkCount(responses.size())
+        .preview(true)
+        .warnings(parsed.warnings())
+        .links(responses)
+        .build();
+  }
+
+  @Override
+  @Transactional
+  public CloPiLinkImportResponse importLinks(
+      String syllabusId, String programVersionId, MultipartFile file, String actorId) {
+    String cleanPvId = programVersionId != null ? programVersionId.trim() : "";
+    ParsedImportResult parsed = parseAndValidateImport(syllabusId, cleanPvId, file, actorId);
+
+    cloPiLinkRepository.deleteBySyllabusIdAndProgramVersionId(syllabusId, cleanPvId);
+    List<CloPiLink> savedLinks =
+        parsed.links().isEmpty() ? List.of() : cloPiLinkRepository.saveAll(parsed.links());
+
+    if (auditService != null) {
+      Map<String, Object> afterPayload = new HashMap<>();
+      afterPayload.put("programVersionId", cleanPvId);
+      afterPayload.put("linkCount", savedLinks.size());
+      if (parsed.facultyId() != null) {
+        afterPayload.put("facultyId", parsed.facultyId());
+      }
+      auditService.record(
+          AuditAction.IMPORT,
+          AuditEntity.builder().collection("clo_pi_links").id(syllabusId).build(),
+          null,
+          afterPayload,
+          "Import ánh xạ CLO-PI cho phiên bản CTĐT " + cleanPvId,
+          actorId,
+          null);
+    }
+
+    List<CloPiLinkResponse> responses =
+        cloPiLinkMapper.toResponseList(savedLinks, parsed.piCodeById());
+    return CloPiLinkImportResponse.builder()
+        .syllabusId(syllabusId)
+        .programVersionId(cleanPvId)
+        .linkCount(responses.size())
+        .preview(false)
+        .warnings(parsed.warnings())
+        .links(responses)
+        .build();
+  }
+
+  private ParsedImportResult parseAndValidateImport(
+      String syllabusId, String programVersionId, MultipartFile file, String actorId) {
+    Syllabus syllabus = requireSyllabus(syllabusId);
+    if (syllabus.getStatus() == SyllabusStatus.ARCHIVED) {
+      throw new BusinessRuleViolationException(
+          "Đề cương đã lưu trữ (ARCHIVED), không thể cập nhật ánh xạ CLO-PI");
+    }
+
+    ObjectIdUtils.requireValid(programVersionId, "programVersionId");
+    String cleanPvId = programVersionId.trim();
+    ProgramVersion pv =
+        programVersionRepository
+            .findById(cleanPvId)
+            .orElseThrow(
+                () -> new ResourceNotFoundException("Phiên bản CTĐT không tồn tại: " + cleanPvId));
+
+    if (syllabus.getCourseId() != null
+        && !programCourseRepository.existsByProgramVersionIdAndCourseId(
+            cleanPvId, syllabus.getCourseId())) {
+      throw new BusinessRuleViolationException(
+          String.format(
+              "Học phần id=[%s] của đề cương không thuộc phiên bản CTĐT id=[%s]",
+              syllabus.getCourseId(), cleanPvId));
+    }
+
+    Map<String, Clo> cloByCode = new LinkedHashMap<>();
+    for (Clo clo : cloRepository.findBySyllabusIdOrderByCodeAsc(syllabusId)) {
+      cloByCode.put(clo.getCode(), clo);
+    }
+    if (cloByCode.isEmpty()) {
+      throw new BusinessRuleViolationException("Đề cương chưa có CLO nào để ánh xạ");
+    }
+
+    Map<String, Pi> piByCode = new LinkedHashMap<>();
+    Map<String, String> piCodeById = new LinkedHashMap<>();
+    for (Pi pi : piRepository.findByProgramVersionIdOrderByCodeAsc(cleanPvId)) {
+      piByCode.put(pi.getCode(), pi);
+      piCodeById.put(pi.getId(), pi.getCode());
+    }
+
+    CsvTextParser.ParsedCsv parsed = CsvTextParser.read(file);
+    CsvTextParser.requireColumns(parsed.headerIndex(), "cloCode", "piCode", "linkWeight");
+
+    Verification verified =
+        Verification.builder()
+            .status(VerificationStatus.VERIFIED)
+            .verifiedBy(actorId)
+            .verifiedAt(actorId != null ? Instant.now() : null)
+            .build();
+
+    List<CloPiLink> links = new ArrayList<>();
+    List<String> warnings = new ArrayList<>();
+    Set<String> seenPairs = new LinkedHashSet<>();
+
+    for (int i = 0; i < parsed.rows().size(); i++) {
+      int rowNum = i + 2;
+      List<String> row = parsed.rows().get(i);
+      String cloCode = CsvTextParser.cell(parsed.headerIndex(), row, "cloCode");
+      String piCode = CsvTextParser.cell(parsed.headerIndex(), row, "piCode");
+      String rawWeight = CsvTextParser.cell(parsed.headerIndex(), row, "linkWeight");
+
+      if (cloCode.isEmpty()) {
+        throw new BusinessRuleViolationException("Dòng " + rowNum + ": thiếu cloCode");
+      }
+      Clo clo = cloByCode.get(cloCode);
+      if (clo == null) {
+        throw new BusinessRuleViolationException(
+            "Dòng " + rowNum + ": không tìm thấy CLO '" + cloCode + "' trong đề cương");
+      }
+
+      if (piCode.isEmpty() && rawWeight.isEmpty()) {
+        warnings.add(cloCode + " chưa ánh xạ PI nào.");
+        continue;
+      }
+      if (piCode.isEmpty() || rawWeight.isEmpty()) {
+        throw new BusinessRuleViolationException(
+            "Dòng "
+                + rowNum
+                + ": cần điền đủ cả piCode và linkWeight (hoặc để trống cả hai để bỏ qua)");
+      }
+
+      Pi pi = piByCode.get(piCode);
+      if (pi == null) {
+        throw new BusinessRuleViolationException(
+            "Dòng " + rowNum + ": không tìm thấy PI '" + piCode + "' trong phiên bản CTĐT đã chọn");
+      }
+
+      double weight = CsvTextParser.parseUnitDouble(rawWeight, "linkWeight", rowNum);
+      String pairKey = cloCode + "::" + piCode;
+      if (!seenPairs.add(pairKey)) {
+        throw new BusinessRuleViolationException(
+            "Dòng " + rowNum + ": cặp ánh xạ (" + cloCode + ", " + piCode + ") bị trùng trong tệp");
+      }
+
+      links.add(
+          CloPiLink.builder()
+              .programVersionId(cleanPvId)
+              .syllabusId(syllabusId)
+              .cloId(clo.getId())
+              .piId(pi.getId())
+              .weight(weight)
+              .verification(verified)
+              .build());
+    }
+
+    String facultyId = resolveProgramFacultyId(pv.getProgramId());
+    return new ParsedImportResult(links, warnings, piCodeById, facultyId);
+  }
+
+  private String resolveProgramFacultyId(String programId) {
+    if (programRepository == null || programId == null) {
+      return null;
+    }
+    return programRepository.findById(programId).map(Program::getFacultyId).orElse(null);
+  }
+
+  private static String csvField(String value) {
+    if (value == null) {
+      return "";
+    }
+    if (value.contains(",") || value.contains("\"")) {
+      return "\"" + value.replace("\"", "\"\"") + "\"";
+    }
+    return value;
+  }
+
+  @Override
   public CloPiLinkResponse createLink(String syllabusId, CloPiLinkRequest request) {
     Syllabus syllabus = requireSyllabus(syllabusId);
 
@@ -95,7 +318,6 @@ public class CloPiLinkServiceImpl implements CloPiLinkService {
     }
 
     // TD-28: Kiểm tra học phần của đề cương phải thuộc phiên bản CTĐT được liên kết
-    // (program_courses)
     if (syllabus.getCourseId() != null
         && !programCourseRepository.existsByProgramVersionIdAndCourseId(
             request.getProgramVersionId(), syllabus.getCourseId())) {
@@ -113,7 +335,6 @@ public class CloPiLinkServiceImpl implements CloPiLinkService {
     }
 
     Pi pi = requirePi(request.getPiId());
-    // US-12/AC-2: PI khác programVersionId -> 422
     if (!request.getProgramVersionId().equals(pi.getProgramVersionId())) {
       throw new BusinessRuleViolationException(
           String.format(
@@ -121,7 +342,6 @@ public class CloPiLinkServiceImpl implements CloPiLinkService {
               request.getPiId(), request.getProgramVersionId()));
     }
 
-    // US-12/AC-2: Trùng (cloId, piId) -> 409
     if (cloPiLinkRepository.existsByCloIdAndPiId(request.getCloId(), request.getPiId())) {
       throw conflict(
           String.format(
@@ -220,4 +440,10 @@ public class CloPiLinkServiceImpl implements CloPiLinkService {
   private AppException conflict(String message) {
     return new AppException(ErrorCode.CONFLICT, HttpStatus.CONFLICT, message);
   }
+
+  private record ParsedImportResult(
+      List<CloPiLink> links,
+      List<String> warnings,
+      Map<String, String> piCodeById,
+      String facultyId) {}
 }

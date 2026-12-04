@@ -187,9 +187,9 @@ public class FacultyServiceImpl implements FacultyService {
   @Override
   public List<UserResponse> getProgramManagers(String facultyId) {
     Faculty faculty = requireFaculty(facultyId);
-    List<User> pms =
-        userRepository.findByFacultyIdAndRolesContaining(facultyId, Role.PROGRAM_MANAGER);
-    return userMapper.toResponseList(pms, Map.of(faculty.getId(), faculty));
+    List<User> managers =
+        userRepository.findByFacultyIdAndRolesIn(facultyId, Role.facultyManagerRoles());
+    return userMapper.toResponseList(managers, Map.of(faculty.getId(), faculty));
   }
 
   @Override
@@ -311,11 +311,10 @@ public class FacultyServiceImpl implements FacultyService {
           "USER_NOT_ACTIVE", "Tài khoản người dùng chưa kích hoạt hoặc đang bị khóa: " + userId);
     }
 
-    boolean hasPmRole = user.getRoles() != null && user.getRoles().contains(Role.PROGRAM_MANAGER);
-    if (!hasPmRole) {
+    if (!Role.hasFacultyManager(user.getRoles())) {
       throw new BusinessRuleViolationException(
-          "USER_NOT_PROGRAM_MANAGER",
-          "Người dùng [" + user.getUsername() + "] không có vai trò PROGRAM_MANAGER");
+          "USER_NOT_FACULTY_MANAGER",
+          "Người dùng [" + user.getUsername() + "] không có vai trò DEAN hoặc VICE_DEAN");
     }
     return user;
   }
@@ -342,7 +341,7 @@ public class FacultyServiceImpl implements FacultyService {
 
   private FacultyResponse toResponse(Faculty faculty) {
     long pmCount =
-        userRepository.countByFacultyIdAndRolesContaining(faculty.getId(), Role.PROGRAM_MANAGER);
+        userRepository.countByFacultyIdAndRolesIn(faculty.getId(), Role.facultyManagerRoles());
     return FacultyResponse.builder()
         .id(faculty.getId())
         .code(faculty.getCode())

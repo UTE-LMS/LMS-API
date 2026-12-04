@@ -72,8 +72,8 @@ class FacultyAndDecentralizedRbacIntegrationTest extends IntegrationTestBase {
   @Test
   void adminManagesFacultiesAndEnforcesOnePmPerFacultyAndTokenInvalidation() throws Exception {
     User admin = fixtures.user(Role.ADMIN, null);
-    User pm1 = fixtures.user(Role.PROGRAM_MANAGER, null);
-    User pm2 = fixtures.user(Role.PROGRAM_MANAGER, null);
+    User pm1 = fixtures.user(Role.DEAN, null);
+    User pm2 = fixtures.user(Role.VICE_DEAN, null);
     String adminBearer = fixtures.bearer(admin);
     String pm1OldBearer = fixtures.bearer(pm1);
 
@@ -105,12 +105,12 @@ class FacultyAndDecentralizedRbacIntegrationTest extends IntegrationTestBase {
             .andReturn();
     createdFacultyId2 = JsonPath.read(f2Res.getResponse().getContentAsString(), "$.id");
 
-    // Gán PM1 và PM2 vào Khoa 1 (1 Khoa có nhiều PM)
+    // Gán PM1 và PM2 vào Khoa 1 (1 Khoa có nhiều DEAN/VICE_DEAN)
     mockMvc
         .perform(
             postAs(
                 adminBearer,
-                "/api/v1/faculties/" + createdFacultyId1 + "/program-managers",
+                "/api/v1/faculties/" + createdFacultyId1 + "/managers",
                 FacultyAssignPmRequest.builder().userId(pm1.getId()).build()))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.facultyId").value(createdFacultyId1))
@@ -127,16 +127,16 @@ class FacultyAndDecentralizedRbacIntegrationTest extends IntegrationTestBase {
         .perform(
             postAs(
                 adminBearer,
-                "/api/v1/faculties/" + createdFacultyId1 + "/program-managers",
+                "/api/v1/faculties/" + createdFacultyId1 + "/managers",
                 FacultyAssignPmRequest.builder().userId(pm2.getId()).build()))
         .andExpect(status().isOk());
 
-    // Vi phạm bất biến 1 PM - 1 Khoa: gán PM1 vào Khoa 2 -> 409 Conflict
+    // Vi phạm bất biến 1 manager - 1 Khoa: gán PM1 vào Khoa 2 -> 409 Conflict
     mockMvc
         .perform(
             postAs(
                 adminBearer,
-                "/api/v1/faculties/" + createdFacultyId2 + "/program-managers",
+                "/api/v1/faculties/" + createdFacultyId2 + "/managers",
                 FacultyAssignPmRequest.builder().userId(pm1.getId()).build()))
         .andExpect(status().isConflict());
 
@@ -145,7 +145,7 @@ class FacultyAndDecentralizedRbacIntegrationTest extends IntegrationTestBase {
         .perform(
             postAs(
                 adminBearer,
-                "/api/v1/faculties/transfer-program-manager",
+                "/api/v1/faculties/transfer-manager",
                 FacultyTransferPmRequest.builder()
                     .userId(pm1.getId())
                     .targetFacultyId(createdFacultyId2)
@@ -163,8 +163,7 @@ class FacultyAndDecentralizedRbacIntegrationTest extends IntegrationTestBase {
     mockMvc
         .perform(
             deleteAs(
-                adminBearer,
-                "/api/v1/faculties/" + createdFacultyId1 + "/program-managers/" + pm2.getId()))
+                adminBearer, "/api/v1/faculties/" + createdFacultyId1 + "/managers/" + pm2.getId()))
         .andExpect(status().isNoContent());
 
     mockMvc.perform(getAs(pm2OldBearer, "/api/v1/faculties")).andExpect(status().isUnauthorized());
@@ -186,12 +185,12 @@ class FacultyAndDecentralizedRbacIntegrationTest extends IntegrationTestBase {
     createdFacultyId1 = f1.getId();
     createdFacultyId2 = f2.getId();
 
-    User pm1 = fixtures.user(Role.PROGRAM_MANAGER, null);
+    User pm1 = fixtures.user(Role.DEAN, null);
     pm1.setFacultyId(f1.getId());
     pm1 = userRepository.save(pm1);
     String pm1Bearer = fixtures.bearer(pm1);
 
-    User pm2 = fixtures.user(Role.PROGRAM_MANAGER, null);
+    User pm2 = fixtures.user(Role.VICE_DEAN, null);
     pm2.setFacultyId(f2.getId());
     pm2 = userRepository.save(pm2);
     String pm2Bearer = fixtures.bearer(pm2);
@@ -265,7 +264,6 @@ class FacultyAndDecentralizedRbacIntegrationTest extends IntegrationTestBase {
             multipart("/api/v1/courses/" + course2Id + "/syllabi/import/preview")
                 .file(csv)
                 .param("version", "2026")
-                .param("programVersionId", pv1.getId())
                 .header(HttpHeaders.AUTHORIZATION, pm1Bearer))
         .andExpect(status().isForbidden());
 
@@ -336,7 +334,7 @@ class FacultyAndDecentralizedRbacIntegrationTest extends IntegrationTestBase {
             Faculty.builder().code(fCode).name("Khoa Lock " + fCode).isActive(true).build());
     createdFacultyId1 = f1.getId();
 
-    User pm = fixtures.user(Role.PROGRAM_MANAGER, null);
+    User pm = fixtures.user(Role.DEAN, null);
     pm.setFacultyId(f1.getId());
     pm = userRepository.save(pm);
     String pmBearer = fixtures.bearer(pm);

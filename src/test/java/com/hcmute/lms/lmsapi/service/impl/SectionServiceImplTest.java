@@ -265,7 +265,7 @@ class SectionServiceImplTest {
         .hasMessageContaining("ACTIVE");
 
     when(userRepository.findAllById(List.of(LECTURER_ID)))
-        .thenReturn(List.of(lecturer(UserStatus.ACTIVE, Role.QA)));
+        .thenReturn(List.of(lecturer(UserStatus.ACTIVE, Role.DEAN)));
     assertThatThrownBy(() -> service.createSection(request()))
         .isInstanceOf(BusinessRuleViolationException.class)
         .hasMessageContaining("LECTURER");

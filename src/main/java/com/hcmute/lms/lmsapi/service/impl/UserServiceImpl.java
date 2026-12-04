@@ -339,7 +339,8 @@ public class UserServiceImpl implements UserService {
     String csv =
         "\uFEFF"
             + "username,email,password,fullName,roles,facultyCode\r\n"
-            + "pm_fit,pm_fit@hcmute.edu.vn,Password123!,Trưởng ngành CNTT,PROGRAM_MANAGER,FIT\r\n"
+            + "dean_fit,dean_fit@hcmute.edu.vn,Password123!,Trưởng khoa CNTT,DEAN,FIT\r\n"
+            + "vicedean_fit,vicedean_fit@hcmute.edu.vn,Password123!,Phó trưởng khoa CNTT,VICE_DEAN,FIT\r\n"
             + "gv_an,gv_an@hcmute.edu.vn,Password123!,Nguyễn Văn An,LECTURER,\r\n";
     return new AssessmentScoreTemplate("users-template.csv", csv.getBytes(StandardCharsets.UTF_8));
   }

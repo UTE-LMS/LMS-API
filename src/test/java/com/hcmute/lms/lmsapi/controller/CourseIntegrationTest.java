@@ -59,7 +59,7 @@ class CourseIntegrationTest extends IntegrationTestBase {
     course3 = mongo().save(course3);
 
     adminToken = fixtures.bearerFor(Role.ADMIN);
-    pmToken = fixtures.bearerFor(Role.PROGRAM_MANAGER);
+    pmToken = fixtures.bearerFor(Role.DEAN);
     lecturerToken = fixtures.bearerFor(Role.LECTURER);
   }
 
@@ -101,7 +101,7 @@ class CourseIntegrationTest extends IntegrationTestBase {
             .credits(2)
             .build();
 
-    // 1. PROGRAM_MANAGER tạo course -> 403 Forbidden (ADR 0010)
+    // 1. DEAN chưa gán Khoa tạo course -> 403 Forbidden
     mockMvc
         .perform(postAs(pmToken, "/api/v1/courses", courseReq))
         .andExpect(status().isForbidden());
