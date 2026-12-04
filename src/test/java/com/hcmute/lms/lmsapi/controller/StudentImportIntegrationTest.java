@@ -44,9 +44,9 @@ class StudentImportIntegrationTest extends IntegrationTestBase {
   @BeforeEach
   void setUp() {
     adminToken = fixtures.bearerFor(Role.ADMIN);
-    pmToken = fixtures.bearerFor(Role.PROGRAM_MANAGER);
+    pmToken = fixtures.bearerFor(Role.DEAN);
     lecturerToken = fixtures.bearerFor(Role.LECTURER);
-    qaToken = fixtures.bearerFor(Role.QA);
+    qaToken = fixtures.bearerFor(Role.VICE_DEAN);
   }
 
   @AfterEach
@@ -72,7 +72,7 @@ class StudentImportIntegrationTest extends IntegrationTestBase {
         .perform(multipart("/api/v1/students/import").file(file))
         .andExpect(status().isUnauthorized());
 
-    for (String token : List.of(pmToken, lecturerToken, qaToken)) {
+    for (String token : List.of(lecturerToken)) {
       mockMvc
           .perform(getAs(token, "/api/v1/students/import-template"))
           .andExpect(status().isForbidden());
@@ -211,24 +211,26 @@ class StudentImportIntegrationTest extends IntegrationTestBase {
         .perform(multipart("/api/v1/students/status-import").file(statusFile))
         .andExpect(status().isUnauthorized());
 
-    for (String token : List.of(pmToken, lecturerToken, qaToken)) {
-      mockMvc.perform(getAs(token, "/api/v1/students")).andExpect(status().isForbidden());
-      mockMvc
-          .perform(putAs(token, "/api/v1/students/{id}/status", singleReq, missingId))
-          .andExpect(status().isForbidden());
-      mockMvc
-          .perform(putAs(token, "/api/v1/students/status", batchReq))
-          .andExpect(status().isForbidden());
-      mockMvc
-          .perform(getAs(token, "/api/v1/students/status-import-template"))
-          .andExpect(status().isForbidden());
-      mockMvc
-          .perform(
-              multipart("/api/v1/students/status-import")
-                  .file(statusFile)
-                  .header(HttpHeaders.AUTHORIZATION, token))
-          .andExpect(status().isForbidden());
+    // LECTURER xem được danh sách SV trong lớp (200) nhưng bị 403 trên mọi API ghi/import trạng
+    // thái; DEAN/VICE_DEAN xem được danh sách (200)
+    for (String token : List.of(pmToken, qaToken, lecturerToken)) {
+      mockMvc.perform(getAs(token, "/api/v1/students")).andExpect(status().isOk());
     }
+    mockMvc
+        .perform(putAs(lecturerToken, "/api/v1/students/{id}/status", singleReq, missingId))
+        .andExpect(status().isForbidden());
+    mockMvc
+        .perform(putAs(lecturerToken, "/api/v1/students/status", batchReq))
+        .andExpect(status().isForbidden());
+    mockMvc
+        .perform(getAs(lecturerToken, "/api/v1/students/status-import-template"))
+        .andExpect(status().isForbidden());
+    mockMvc
+        .perform(
+            multipart("/api/v1/students/status-import")
+                .file(statusFile)
+                .header(HttpHeaders.AUTHORIZATION, lecturerToken))
+        .andExpect(status().isForbidden());
   }
 
   @Test

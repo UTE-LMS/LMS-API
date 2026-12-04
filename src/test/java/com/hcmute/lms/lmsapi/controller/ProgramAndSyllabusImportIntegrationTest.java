@@ -43,7 +43,7 @@ class ProgramAndSyllabusImportIntegrationTest extends IntegrationTestBase {
     course.setFacultyId(faculty.getId());
     course = mongo().save(course);
 
-    User pmUser = fixtures.user(Role.PROGRAM_MANAGER);
+    User pmUser = fixtures.user(Role.DEAN);
     pmUser.setFacultyId(faculty.getId());
     pmUser = mongo().save(pmUser);
     pmToken = fixtures.bearer(pmUser);
@@ -54,23 +54,27 @@ class ProgramAndSyllabusImportIntegrationTest extends IntegrationTestBase {
 
   @Test
   @DisplayName(
-      "Import CTĐT & Import Đề cương bởi PROGRAM_MANAGER -> xác nhận -> chỉ đọc GET -> QA verification")
+      "Import CTĐT (.xlsx 2 sheet) & Import Đề cương & Import CLO-PI bởi DEAN/ADMIN -> xác nhận -> chỉ đọc GET")
   void fullImportConfirmAndReadOnlyFlow() throws Exception {
-    // 1. Tải template CTĐT (ADMIN bị 403)
+    // 1. Tải template CTĐT (.xlsx 2 sheet; LECTURER bị 403; ADMIN và DEAN được phép)
     mockMvc
-        .perform(getAs(adminToken, "/api/v1/program-versions/import-template"))
+        .perform(getAs(lecturerToken, "/api/v1/program-versions/import-template"))
         .andExpect(status().isForbidden());
 
     mockMvc
-        .perform(getAs(pmToken, "/api/v1/program-versions/import-template"))
+        .perform(getAs(adminToken, "/api/v1/program-versions/import-template"))
+        .andExpect(status().isOk());
+
+    mockMvc
+        .perform(getAs(pmToken, "/api/v1/program-versions/import-template?format=xlsx"))
         .andExpect(status().isOk())
         .andExpect(
             header()
                 .string(
                     HttpHeaders.CONTENT_DISPOSITION,
-                    org.hamcrest.Matchers.containsString("program-version-template.csv")));
+                    org.hamcrest.Matchers.containsString("program-version-template.xlsx")));
 
-    // 2. Import CTĐT CSV (LECTURER và ADMIN bị 403)
+    // 2. Import CTĐT CSV (LECTURER bị 403; ADMIN được phép)
     String programCsv =
         "ploCode,ploName,ploPassThreshold,piCode,piName,piWeight,piPassThreshold,courseCodes\n"
             + "PLO1,Kiến thức nền tảng,0.6,PI1.1,Phân tích yêu cầu,1.0,0.5,"
@@ -82,7 +86,6 @@ class ProgramAndSyllabusImportIntegrationTest extends IntegrationTestBase {
             "file", "ctdt.csv", "text/csv", programCsv.getBytes(StandardCharsets.UTF_8));
 
     assertProgramImportForbidden(lecturerToken, programFile);
-    assertProgramImportForbidden(adminToken, programFile);
 
     MvcResult pvImportRes =
         mockMvc
@@ -112,19 +115,22 @@ class ProgramAndSyllabusImportIntegrationTest extends IntegrationTestBase {
                 .header(HttpHeaders.AUTHORIZATION, pmToken))
         .andExpect(status().isOk());
 
-    // 3. Xác nhận Import CTĐT (ACTIVE & VERIFIED) — ADMIN bị 403
+    // 3. Xác nhận Import CTĐT (ACTIVE & VERIFIED) — LECTURER bị 403
     mockMvc
         .perform(
             postAs(
-                adminToken, "/api/v1/program-versions/{id}/confirm-import", null, programVersionId))
+                lecturerToken,
+                "/api/v1/program-versions/{id}/confirm-import",
+                null,
+                programVersionId))
         .andExpect(status().isForbidden());
     mockMvc
-        .perform(putAs(adminToken, "/api/v1/program-versions/{id}/lock", null, programVersionId))
+        .perform(putAs(lecturerToken, "/api/v1/program-versions/{id}/lock", null, programVersionId))
         .andExpect(status().isForbidden());
     mockMvc
         .perform(
             putAs(
-                adminToken,
+                lecturerToken,
                 "/api/v1/program-versions/{id}/status",
                 java.util.Map.of("status", "ARCHIVED"),
                 programVersionId))
@@ -172,10 +178,11 @@ class ProgramAndSyllabusImportIntegrationTest extends IntegrationTestBase {
                     HttpHeaders.CONTENT_DISPOSITION,
                     org.hamcrest.Matchers.containsString("syllabus-clo-template.csv")));
 
-    // 6. Import Đề cương CSV — quyền của PROGRAM_MANAGER; LECTURER bị 403
+    // 6. Import Đề cương CSV (không còn programVersionId) — LECTURER ngoài danh sách biên soạn bị
+    // 403
     String syllabusCsv =
-        "cloCode,cloDescription,bloomLevel,defaultPassThreshold,piCode,linkWeight\n"
-            + "CLO1,Phân tích bài toán,3,0.5,PI1.1,1.0\n";
+        "cloCode,cloDescription,bloomLevel,defaultPassThreshold\n"
+            + "CLO1,Phân tích bài toán,3,0.5\n";
 
     MockMultipartFile syllabusFile =
         new MockMultipartFile(
@@ -186,7 +193,6 @@ class ProgramAndSyllabusImportIntegrationTest extends IntegrationTestBase {
             multipart("/api/v1/courses/{courseId}/syllabi/import", course.getId())
                 .file(syllabusFile)
                 .param("version", "2026.1")
-                .param("programVersionId", programVersionId)
                 .header(HttpHeaders.AUTHORIZATION, lecturerToken))
         .andExpect(status().isForbidden());
 
@@ -196,31 +202,63 @@ class ProgramAndSyllabusImportIntegrationTest extends IntegrationTestBase {
                 multipart("/api/v1/courses/{courseId}/syllabi/import", course.getId())
                     .file(syllabusFile)
                     .param("version", "2026.1")
-                    .param("programVersionId", programVersionId)
                     .header(HttpHeaders.AUTHORIZATION, pmToken))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.verificationStatus").value("VERIFIED"))
             .andExpect(jsonPath("$.cloCount").value(1))
-            .andExpect(jsonPath("$.linkCount").value(1))
+            .andExpect(jsonPath("$.linkCount").value(0))
             .andReturn();
 
     String syllabusId =
         JsonPath.read(sylImportRes.getResponse().getContentAsString(), "$.syllabusId");
 
-    // 7. Xác nhận Import Đề cương (VERIFIED)
+    // 7. Import liên kết CLO-PI cho Phiên bản CTĐT từ template điền sẵn cloCode
+    mockMvc
+        .perform(
+            getAs(
+                pmToken,
+                "/api/v1/syllabi/{id}/clo-pi-links/import-template?programVersionId="
+                    + programVersionId,
+                syllabusId))
+        .andExpect(status().isOk())
+        .andExpect(
+            org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
+                .string(org.hamcrest.Matchers.containsString("CLO1")));
+
+    MockMultipartFile linkFile =
+        new MockMultipartFile(
+            "file",
+            "clo-pi-links.csv",
+            "text/csv",
+            "cloCode,piCode,linkWeight\nCLO1,PI1.1,1.0\n".getBytes(StandardCharsets.UTF_8));
+
+    mockMvc
+        .perform(
+            multipart("/api/v1/syllabi/{id}/clo-pi-links/import", syllabusId)
+                .file(linkFile)
+                .param("programVersionId", programVersionId)
+                .header(HttpHeaders.AUTHORIZATION, pmToken))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.linkCount").value(1));
+
+    // Xác nhận Import Đề cương (VERIFIED)
     mockMvc
         .perform(postAs(pmToken, "/api/v1/syllabi/{id}/confirm-import", null, syllabusId))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.verificationStatus").value("VERIFIED"));
 
-    // 8. Đọc CLO, liên kết CLO-PI, ma trận và duyệt CONFIRMED + QA verify liên kết
+    // 8. Đọc CLO, liên kết CLO-PI, ma trận và duyệt CONFIRMED
     mockMvc
         .perform(getAs(lecturerToken, "/api/v1/syllabi/{id}/clos", syllabusId))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$", hasSize(1)));
 
     mockMvc
-        .perform(getAs(lecturerToken, "/api/v1/syllabi/{id}/clo-pi-links", syllabusId))
+        .perform(
+            getAs(
+                lecturerToken,
+                "/api/v1/syllabi/{id}/clo-pi-links?programVersionId=" + programVersionId,
+                syllabusId))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$", hasSize(1)))
         .andExpect(jsonPath("$[0].piCode").value("PI1.1"));
@@ -294,9 +332,10 @@ class ProgramAndSyllabusImportIntegrationTest extends IntegrationTestBase {
 
     String pvId = JsonPath.read(pvRes.getResponse().getContentAsString(), "$.programVersionId");
 
-    // 2. Tải template khung học phần (ADMIN bị 403)
+    // 2. Tải template khung học phần (LECTURER bị 403; ADMIN được phép)
     mockMvc
-        .perform(getAs(adminToken, "/api/v1/program-versions/{id}/courses/import-template", pvId))
+        .perform(
+            getAs(lecturerToken, "/api/v1/program-versions/{id}/courses/import-template", pvId))
         .andExpect(status().isForbidden());
 
     mockMvc
@@ -325,9 +364,8 @@ class ProgramAndSyllabusImportIntegrationTest extends IntegrationTestBase {
         new MockMultipartFile(
             "file", "program-courses.csv", "text/csv", coursesCsv.getBytes(StandardCharsets.UTF_8));
 
-    // LECTURER và ADMIN bị 403
+    // LECTURER bị 403
     assertCourseImportForbidden(lecturerToken, pvId, coursesFile);
-    assertCourseImportForbidden(adminToken, pvId, coursesFile);
 
     mockMvc
         .perform(

@@ -9,6 +9,8 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.hcmute.lms.lmsapi.document.CourseSection;
+import com.hcmute.lms.lmsapi.document.Enrollment;
 import com.hcmute.lms.lmsapi.document.Student;
 import com.hcmute.lms.lmsapi.dto.AssessmentScoreTemplate;
 import com.hcmute.lms.lmsapi.dto.CsvImportResultResponse;
@@ -17,10 +19,16 @@ import com.hcmute.lms.lmsapi.dto.StudentBatchStatusUpdateRequest;
 import com.hcmute.lms.lmsapi.dto.StudentBatchStatusUpdateResponse;
 import com.hcmute.lms.lmsapi.dto.StudentResponse;
 import com.hcmute.lms.lmsapi.dto.StudentStatusUpdateRequest;
+import com.hcmute.lms.lmsapi.dto.UserPrincipal;
+import com.hcmute.lms.lmsapi.enums.EnrollmentStatus;
+import com.hcmute.lms.lmsapi.enums.Role;
 import com.hcmute.lms.lmsapi.enums.StudentStatus;
 import com.hcmute.lms.lmsapi.exception.AppException;
 import com.hcmute.lms.lmsapi.exception.BusinessRuleViolationException;
 import com.hcmute.lms.lmsapi.exception.ResourceNotFoundException;
+import com.hcmute.lms.lmsapi.repository.CourseSectionRepository;
+import com.hcmute.lms.lmsapi.repository.EnrollmentRepository;
+import com.hcmute.lms.lmsapi.repository.FacultyRepository;
 import com.hcmute.lms.lmsapi.repository.StudentRepository;
 import com.hcmute.lms.lmsapi.util.XlsxCsvConverter;
 import java.nio.charset.StandardCharsets;
@@ -37,6 +45,7 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.access.AccessDeniedException;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("StudentServiceImpl: Quản lý, import sinh viên và cập nhật trạng thái hàng loạt")
@@ -84,7 +93,8 @@ class StudentServiceImplTest {
   void getStudents_ReturnsPageResponse() {
     PageRequest pageable = PageRequest.of(0, 10);
     Student s1 = student(ID_1, "23110001", StudentStatus.ACTIVE);
-    when(studentRepository.searchStudents("2311", "K23", StudentStatus.ACTIVE, pageable))
+    when(studentRepository.searchStudents(
+            "2311", "K23", StudentStatus.ACTIVE, null, null, pageable))
         .thenReturn(new PageImpl<>(List.of(s1), pageable, 1));
 
     PageResponse<StudentResponse> response =
@@ -319,5 +329,68 @@ class StudentServiceImplTest {
         .isInstanceOf(BusinessRuleViolationException.class)
         .hasMessageContaining("status");
     verify(studentRepository, never()).saveAll(any());
+  }
+
+  @Test
+  @DisplayName("Phân quyền sinh viên: DEAN lọc theo Khoa & bị 403 chéo Khoa; LECTURER lọc theo lớp")
+  void studentScope_DeanAndLecturerFiltering() {
+    FacultyRepository facultyRepo = org.mockito.Mockito.mock(FacultyRepository.class);
+    CourseSectionRepository sectionRepo = org.mockito.Mockito.mock(CourseSectionRepository.class);
+    EnrollmentRepository enrollmentRepo = org.mockito.Mockito.mock(EnrollmentRepository.class);
+    StudentServiceImpl scopedService =
+        new StudentServiceImpl(studentRepository, facultyRepo, sectionRepo, enrollmentRepo);
+
+    String fac1 = "671dcba5f123456789abc201";
+    String fac2 = "671dcba5f123456789abc202";
+    UserPrincipal dean =
+        UserPrincipal.builder()
+            .id("u1")
+            .username("dean1")
+            .facultyId(fac1)
+            .roles(List.of(Role.DEAN))
+            .build();
+    UserPrincipal unassignedDean =
+        UserPrincipal.builder()
+            .id("u2")
+            .username("dean2")
+            .facultyId(null)
+            .roles(List.of(Role.VICE_DEAN))
+            .build();
+    UserPrincipal lecturer =
+        UserPrincipal.builder().id("lec1").username("lec1").roles(List.of(Role.LECTURER)).build();
+
+    // DEAN hỏi Khoa khác -> AccessDeniedException
+    assertThatThrownBy(() -> scopedService.getStudents(0, 10, null, null, null, fac2, dean))
+        .isInstanceOf(AccessDeniedException.class);
+    // Quản lý Khoa chưa gán Khoa -> trả về danh sách rỗng
+    assertThat(
+            scopedService.getStudents(0, 10, null, null, null, null, unassignedDean).getContent())
+        .isEmpty();
+
+    // DEAN cập nhật trạng thái SV thuộc Khoa khác -> AccessDeniedException
+    Student otherStudent = student(ID_2, "23110099", StudentStatus.ACTIVE);
+    otherStudent.setFacultyId(fac2);
+    when(studentRepository.findById(ID_2)).thenReturn(Optional.of(otherStudent));
+    assertThatThrownBy(
+            () ->
+                scopedService.updateStudentStatus(
+                    ID_2,
+                    StudentStatusUpdateRequest.builder().status(StudentStatus.SUSPENDED).build(),
+                    dean))
+        .isInstanceOf(AccessDeniedException.class);
+
+    // LECTURER đọc SV -> lọc đúng studentIds trong lớp mình phụ trách
+    when(sectionRepo.findByLecturerIdsContaining("lec1"))
+        .thenReturn(List.of(CourseSection.builder().id("sec1").build()));
+    when(enrollmentRepo.findBySectionIdInAndStatus(List.of("sec1"), EnrollmentStatus.ENROLLED))
+        .thenReturn(List.of(Enrollment.builder().sectionId("sec1").studentId(ID_1).build()));
+    when(studentRepository.searchStudents(
+            null, null, null, null, java.util.Set.of(ID_1), PageRequest.of(0, 10)))
+        .thenReturn(new PageImpl<>(List.of(student(ID_1, "23110001", StudentStatus.ACTIVE))));
+
+    PageResponse<StudentResponse> lecPage =
+        scopedService.getStudents(0, 10, null, null, null, null, lecturer);
+    assertThat(lecPage.getContent()).hasSize(1);
+    assertThat(lecPage.getContent().get(0).getStudentCode()).isEqualTo("23110001");
   }
 }

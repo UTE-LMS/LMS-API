@@ -54,19 +54,19 @@ class SyllabusChapterImportIntegrationTest extends IntegrationTestBase {
     clo1 = fixtures.clo(syllabus, "CLO1");
     clo2 = fixtures.clo(syllabus, "CLO2");
 
-    User pmInScope = fixtures.user(Role.PROGRAM_MANAGER);
+    User pmInScope = fixtures.user(Role.DEAN);
     pmInScope.setFacultyId(faculty.getId());
     pmInScope = mongo().save(pmInScope);
     pmInScopeToken = fixtures.bearer(pmInScope);
 
-    User pmOutOfScope = fixtures.user(Role.PROGRAM_MANAGER);
+    User pmOutOfScope = fixtures.user(Role.VICE_DEAN);
     pmOutOfScope.setFacultyId(otherFaculty.getId());
     pmOutOfScope = mongo().save(pmOutOfScope);
     pmOutOfScopeToken = fixtures.bearer(pmOutOfScope);
 
     adminToken = fixtures.bearerFor(Role.ADMIN);
     lecturerToken = fixtures.bearerFor(Role.LECTURER);
-    qaToken = fixtures.bearerFor(Role.QA);
+    qaToken = fixtures.bearerFor(Role.VICE_DEAN);
   }
 
   private MockMultipartFile csvFile(String filename, String content) {

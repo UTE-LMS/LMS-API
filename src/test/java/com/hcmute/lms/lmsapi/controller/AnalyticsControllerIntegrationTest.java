@@ -151,7 +151,8 @@ class AnalyticsControllerIntegrationTest extends IntegrationTestBase {
                     .build());
     createdAggIds.add(agg1.getId());
 
-    // 6. Tạo tokens cho 4 vai trò (PM phân quyền theo facultyId, LECTURER theo section.lecturerIds)
+    // 6. Tạo tokens cho các vai trò (DEAN/VICE_DEAN phân quyền theo facultyId, LECTURER theo
+    // section.lecturerIds)
     Faculty faculty = fixtures.faculty();
     program.setFacultyId(faculty.getId());
     program = mongo().save(program);
@@ -159,15 +160,18 @@ class AnalyticsControllerIntegrationTest extends IntegrationTestBase {
     course = mongo().save(course);
 
     adminToken = fixtures.bearerFor(Role.ADMIN);
-    qaToken = fixtures.bearerFor(Role.QA);
+    User viceDeanUser = fixtures.user(Role.VICE_DEAN);
+    viceDeanUser.setFacultyId(faculty.getId());
+    viceDeanUser = mongo().save(viceDeanUser);
+    qaToken = fixtures.bearer(viceDeanUser);
 
-    User pmUser = fixtures.user(Role.PROGRAM_MANAGER);
+    User pmUser = fixtures.user(Role.DEAN);
     pmUser.setFacultyId(faculty.getId());
     pmUser = mongo().save(pmUser);
     pmToken = fixtures.bearer(pmUser);
 
     Faculty otherFaculty = fixtures.faculty();
-    User otherPmUser = fixtures.user(Role.PROGRAM_MANAGER);
+    User otherPmUser = fixtures.user(Role.DEAN);
     otherPmUser.setFacultyId(otherFaculty.getId());
     otherPmUser = mongo().save(otherPmUser);
     otherPmToken = fixtures.bearer(otherPmUser);
@@ -217,8 +221,8 @@ class AnalyticsControllerIntegrationTest extends IntegrationTestBase {
   }
 
   @Test
-  @DisplayName("QA với Strict Empty Scope có quyền đọc toàn hệ thống (200 OK)")
-  void testQaStrictEmptyScopeCanQuery() throws Exception {
+  @DisplayName("VICE_DEAN trong phạm vi phụ trách có quyền đọc dữ liệu phân tích (200 OK)")
+  void testViceDeanInScopeCanQuery() throws Exception {
     mockMvc
         .perform(
             getAs(

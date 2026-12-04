@@ -11,9 +11,13 @@ import static org.mockito.Mockito.when;
 import com.hcmute.lms.lmsapi.document.Clo;
 import com.hcmute.lms.lmsapi.document.CloPiLink;
 import com.hcmute.lms.lmsapi.document.Pi;
+import com.hcmute.lms.lmsapi.document.ProgramVersion;
 import com.hcmute.lms.lmsapi.document.Syllabus;
+import com.hcmute.lms.lmsapi.dto.AssessmentScoreTemplate;
+import com.hcmute.lms.lmsapi.dto.CloPiLinkImportResponse;
 import com.hcmute.lms.lmsapi.dto.CloPiLinkRequest;
 import com.hcmute.lms.lmsapi.dto.CloPiLinkResponse;
+import com.hcmute.lms.lmsapi.enums.SyllabusStatus;
 import com.hcmute.lms.lmsapi.exception.AppException;
 import com.hcmute.lms.lmsapi.exception.BusinessRuleViolationException;
 import com.hcmute.lms.lmsapi.exception.ErrorCode;
@@ -27,6 +31,7 @@ import com.hcmute.lms.lmsapi.repository.ProgramCourseRepository;
 import com.hcmute.lms.lmsapi.repository.ProgramVersionRepository;
 import com.hcmute.lms.lmsapi.repository.SyllabusRepository;
 import com.hcmute.lms.lmsapi.service.ScopeAuthorizationService;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Optional;
 import org.bson.types.ObjectId;
@@ -34,9 +39,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.mock.web.MockMultipartFile;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("CloPiLinkServiceImpl Unit Tests (F03 / US-12)")
@@ -185,5 +192,113 @@ class CloPiLinkServiceImplTest {
     assertThat(result).isNotNull();
     assertThat(result.getCloId()).isEqualTo(cloId);
     verify(cloPiLinkRepository).save(link);
+  }
+
+  @Test
+  @DisplayName("generateImportTemplateCsv điền sẵn danh sách cloCode tăng dần")
+  void generateImportTemplateCsv_PreFillsSortedCloCodes() {
+    Clo c1 = Clo.builder().id(cloId).syllabusId(syllabusId).code("CLO1").build();
+    Clo c2 =
+        Clo.builder().id(new ObjectId().toHexString()).syllabusId(syllabusId).code("CLO2").build();
+    when(syllabusRepository.findById(syllabusId)).thenReturn(Optional.of(syllabus));
+    when(cloRepository.findBySyllabusIdOrderByCodeAsc(syllabusId)).thenReturn(List.of(c1, c2));
+
+    AssessmentScoreTemplate template = cloPiLinkService.generateImportTemplateCsv(syllabusId);
+    String csv = new String(template.content(), StandardCharsets.UTF_8);
+
+    assertThat(template.fileName()).isEqualTo("clo-pi-links-template.csv");
+    assertThat(csv).contains("cloCode,piCode,linkWeight");
+    assertThat(csv).contains("CLO1,,").contains("CLO2,,");
+  }
+
+  @Test
+  @DisplayName(
+      "previewImportLinks không ghi DB; importLinks chỉ thay thế đúng (syllabusId, programVersionId)")
+  void previewAndImportLinks_ReplacesOnlySelectedProgramVersion() {
+    String courseId = new ObjectId().toHexString();
+    syllabus =
+        Syllabus.builder()
+            .id(syllabusId)
+            .courseId(courseId)
+            .status(SyllabusStatus.CONFIRMED)
+            .build();
+    clo = Clo.builder().id(cloId).syllabusId(syllabusId).code("CLO1").build();
+    ProgramVersion pv = ProgramVersion.builder().id(programVersionId).build();
+
+    when(syllabusRepository.findById(syllabusId)).thenReturn(Optional.of(syllabus));
+    when(programVersionRepository.findById(programVersionId)).thenReturn(Optional.of(pv));
+    when(programCourseRepository.existsByProgramVersionIdAndCourseId(programVersionId, courseId))
+        .thenReturn(true);
+    when(cloRepository.findBySyllabusIdOrderByCodeAsc(syllabusId)).thenReturn(List.of(clo));
+    when(piRepository.findByProgramVersionIdOrderByCodeAsc(programVersionId))
+        .thenReturn(List.of(pi));
+    when(cloPiLinkMapper.toResponseList(any(), anyMap())).thenReturn(List.of(response));
+    when(cloPiLinkRepository.saveAll(any())).thenAnswer(inv -> inv.getArgument(0));
+
+    MockMultipartFile file =
+        new MockMultipartFile(
+            "file",
+            "links.csv",
+            "text/csv",
+            "cloCode,piCode,linkWeight\nCLO1,PI1.1,0.5\n".getBytes(StandardCharsets.UTF_8));
+
+    CloPiLinkImportResponse preview =
+        cloPiLinkService.previewImportLinks(syllabusId, programVersionId, file);
+    assertThat(preview.isPreview()).isTrue();
+    assertThat(preview.getLinkCount()).isEqualTo(1);
+    verify(cloPiLinkRepository, org.mockito.Mockito.never())
+        .deleteBySyllabusIdAndProgramVersionId(any(), any());
+
+    CloPiLinkImportResponse imported =
+        cloPiLinkService.importLinks(syllabusId, programVersionId, file, "actor-1");
+    assertThat(imported.isPreview()).isFalse();
+    assertThat(imported.getLinkCount()).isEqualTo(1);
+    verify(cloPiLinkRepository).deleteBySyllabusIdAndProgramVersionId(syllabusId, programVersionId);
+
+    @SuppressWarnings("unchecked")
+    ArgumentCaptor<List<CloPiLink>> captor = ArgumentCaptor.forClass(List.class);
+    verify(cloPiLinkRepository).saveAll(captor.capture());
+    assertThat(captor.getValue().get(0).getProgramVersionId()).isEqualTo(programVersionId);
+  }
+
+  @Test
+  @DisplayName("importLinks từ chối 422 khi đề cương ARCHIVED, TD-28, trùng cặp hoặc weight sai")
+  void importLinks_ValidationErrors() {
+    String courseId = new ObjectId().toHexString();
+    Syllabus archived =
+        Syllabus.builder()
+            .id(syllabusId)
+            .courseId(courseId)
+            .status(SyllabusStatus.ARCHIVED)
+            .build();
+    when(syllabusRepository.findById(syllabusId)).thenReturn(Optional.of(archived));
+    MockMultipartFile validFile =
+        new MockMultipartFile(
+            "file",
+            "links.csv",
+            "text/csv",
+            "cloCode,piCode,linkWeight\nCLO1,PI1.1,0.5\n".getBytes(StandardCharsets.UTF_8));
+
+    assertThatThrownBy(
+            () -> cloPiLinkService.importLinks(syllabusId, programVersionId, validFile, "a"))
+        .isInstanceOf(BusinessRuleViolationException.class)
+        .hasMessageContaining("ARCHIVED");
+
+    Syllabus active =
+        Syllabus.builder()
+            .id(syllabusId)
+            .courseId(courseId)
+            .status(SyllabusStatus.CONFIRMED)
+            .build();
+    when(syllabusRepository.findById(syllabusId)).thenReturn(Optional.of(active));
+    when(programVersionRepository.findById(programVersionId))
+        .thenReturn(Optional.of(ProgramVersion.builder().id(programVersionId).build()));
+    when(programCourseRepository.existsByProgramVersionIdAndCourseId(programVersionId, courseId))
+        .thenReturn(false);
+
+    assertThatThrownBy(
+            () -> cloPiLinkService.importLinks(syllabusId, programVersionId, validFile, "a"))
+        .isInstanceOf(BusinessRuleViolationException.class)
+        .hasMessageContaining("không thuộc phiên bản CTĐT");
   }
 }

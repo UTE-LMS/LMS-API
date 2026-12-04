@@ -203,7 +203,7 @@ public class AdminGuardsAndPaginationEmpiricalChallengeTest {
           UpdateUserRequest.builder()
               .email(primaryAdmin.getEmail())
               .fullName("Updated Admin FullName")
-              .roles(List.of(Role.ADMIN, Role.QA))
+              .roles(List.of(Role.ADMIN, Role.VICE_DEAN))
               .build();
 
       ApiTestSupport.performJson(

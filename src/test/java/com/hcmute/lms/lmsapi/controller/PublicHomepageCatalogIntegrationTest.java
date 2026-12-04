@@ -206,7 +206,7 @@ class PublicHomepageCatalogIntegrationTest extends IntegrationTestBase {
     Course course = fixtures.course();
 
     mockMvc
-        .perform(get("/api/v1/faculties/{id}/program-managers", faculty.getId()))
+        .perform(get("/api/v1/faculties/{id}/managers", faculty.getId()))
         .andExpect(status().isUnauthorized());
     mockMvc
         .perform(get("/api/v1/program-versions/import-template"))

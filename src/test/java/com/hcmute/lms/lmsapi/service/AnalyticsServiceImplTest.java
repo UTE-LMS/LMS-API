@@ -98,7 +98,7 @@ class AnalyticsServiceImplTest {
   @InjectMocks private AnalyticsServiceImpl analyticsService;
 
   private UserPrincipal adminPrincipal;
-  private UserPrincipal qaPrincipal;
+  private UserPrincipal viceDeanPrincipal;
   private UserPrincipal pmPrincipal;
   private UserPrincipal lecturerPrincipal;
   private CalculationRun successRun;
@@ -112,15 +112,20 @@ class AnalyticsServiceImplTest {
             .roles(List.of(Role.ADMIN))
             .build();
 
-    qaPrincipal =
-        UserPrincipal.builder().id("user_qa").username("qa").roles(List.of(Role.QA)).build();
+    viceDeanPrincipal =
+        UserPrincipal.builder()
+            .id("user_vicedean")
+            .username("vicedean")
+            .facultyId("fac_1")
+            .roles(List.of(Role.VICE_DEAN))
+            .build();
 
     pmPrincipal =
         UserPrincipal.builder()
-            .id("user_pm")
-            .username("pm")
+            .id("user_dean")
+            .username("dean")
             .facultyId("fac_1")
-            .roles(List.of(Role.PROGRAM_MANAGER))
+            .roles(List.of(Role.DEAN))
             .build();
 
     lecturerPrincipal =
@@ -177,14 +182,17 @@ class AnalyticsServiceImplTest {
     }
 
     @Test
-    @DisplayName("QA với Strict Empty Scope có toàn quyền đọc toàn hệ thống")
-    void shouldAllowQaWithStrictEmptyScopeAccess() {
+    @DisplayName("VICE_DEAN trong phạm vi Khoa có quyền đọc kết quả CTĐT của Khoa")
+    void shouldAllowViceDeanInScopeAccess() {
       AnalyticsQueryRequest req =
           AnalyticsQueryRequest.builder()
               .dimension(AnalyticsDimension.COHORT)
               .programVersionId("pv_any")
               .build();
 
+      when(scopeAuthorizationService.canAccessProgramVersion(
+              viceDeanPrincipal, "pv_any", AccessType.READ))
+          .thenReturn(true);
       when(calculationRunRepository.findByProgramVersionIdOrderByStartedAtDesc("pv_any"))
           .thenReturn(List.of(successRun));
       when(ploRepository.findByProgramVersionIdOrderByCodeAsc("pv_any")).thenReturn(List.of());
@@ -193,7 +201,8 @@ class AnalyticsServiceImplTest {
       when(studentResultRepository.findByRunIdAndLevel("run_success_1", ResultLevel.PLO))
           .thenReturn(List.of());
 
-      AnalyticsMatrixResponse response = analyticsService.getAnalyticsMatrix(req, qaPrincipal);
+      AnalyticsMatrixResponse response =
+          analyticsService.getAnalyticsMatrix(req, viceDeanPrincipal);
       assertThat(response).isNotNull();
       assertThat(response.getDimension()).isEqualTo(AnalyticsDimension.COHORT);
     }

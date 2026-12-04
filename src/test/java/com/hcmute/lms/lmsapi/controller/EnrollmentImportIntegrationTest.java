@@ -317,9 +317,9 @@ class EnrollmentImportIntegrationTest extends IntegrationTestBase {
     mockMvc
         .perform(importAs(lecturerToken, ApiTestFixtures.missingId(), csv))
         .andExpect(status().isForbidden());
-    // PROGRAM_MANAGER chỉ xem, không nhập danh sách lớp
+    // DEAN/VICE_DEAN ngoài Khoa chỉ xem, không nhập danh sách lớp -> 403
     mockMvc
-        .perform(importAs(fixtures.bearerFor(Role.PROGRAM_MANAGER), section.getId(), csv))
+        .perform(importAs(fixtures.bearerFor(Role.DEAN, null), section.getId(), csv))
         .andExpect(status().isForbidden());
 
     mockMvc

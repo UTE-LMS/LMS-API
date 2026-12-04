@@ -106,7 +106,7 @@ public class BearerTokenResolverAndSecurityChallengerTest {
             .fullName("[DỮ LIỆU THỬ NGHIỆM] Challenger Locked User")
             .status(UserStatus.LOCKED)
             .tokenVersion(0L)
-            .roles(List.of(Role.QA))
+            .roles(List.of(Role.DEAN))
             .createdAt(Instant.now())
             .updatedAt(Instant.now())
             .build());

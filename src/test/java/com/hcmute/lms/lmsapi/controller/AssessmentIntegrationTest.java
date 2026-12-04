@@ -43,6 +43,7 @@ class AssessmentIntegrationTest extends IntegrationTestBase {
 
   private static final String AUDIT_ENTITY_ID = "entity._id";
 
+  private Course course;
   private Syllabus syllabus;
   private Clo clo1;
   private Clo clo2;
@@ -59,7 +60,7 @@ class AssessmentIntegrationTest extends IntegrationTestBase {
 
   @BeforeEach
   void setUpFixtures() {
-    Course course = fixtures.course();
+    course = fixtures.course();
     syllabus = fixtures.syllabus(course, SyllabusStatus.CONFIRMED);
     clo1 = fixtures.clo(syllabus, "CLO1");
     clo2 = fixtures.clo(syllabus, "CLO2");
@@ -68,10 +69,10 @@ class AssessmentIntegrationTest extends IntegrationTestBase {
 
     Faculty faculty = fixtures.faculty();
     course.setFacultyId(faculty.getId());
-    course = mongo().save(course);
-
     lecturer = fixtures.user(Role.LECTURER);
-    departmentHead = fixtures.user(Role.PROGRAM_MANAGER);
+    course.setAssignedLecturerIds(List.of(lecturer.getId()));
+    course = mongo().save(course);
+    departmentHead = fixtures.user(Role.DEAN);
     departmentHead.setFacultyId(faculty.getId());
     departmentHead = mongo().save(departmentHead);
     User otherLecturer = fixtures.user(Role.LECTURER);
@@ -324,9 +325,13 @@ class AssessmentIntegrationTest extends IntegrationTestBase {
 
   @Test
   @DisplayName(
-      "US-15/AC-4 & RBAC: giảng viên lớp khác, ADMIN, PM, TBM không được tạo bài cho lớp -> 403")
-  void us15_ac4_onlyTheSectionLecturerCreates() throws Exception {
-    for (String token : List.of(otherLecturerToken, adminToken, pmToken, deptHeadToken)) {
+      "US-15/AC-4 & RBAC: giảng viên lớp khác & DEAN ngoài Khoa -> 403; ADMIN và DEAN cùng Khoa tạo được; DEAN không khóa được -> 403")
+  void us15_ac4_onlySectionLecturerOrAdminCreates() throws Exception {
+    User otherDean = fixtures.user(Role.DEAN);
+    otherDean.setFacultyId(fixtures.faculty().getId());
+    String otherDeanToken = fixtures.bearer(mongo().save(otherDean));
+
+    for (String token : List.of(otherLecturerToken, otherDeanToken)) {
       mockMvc
           .perform(
               postAs(
@@ -336,6 +341,28 @@ class AssessmentIntegrationTest extends IntegrationTestBase {
                   section.getId()))
           .andExpect(status().isForbidden());
     }
+    mockMvc
+        .perform(
+            postAs(
+                adminToken,
+                "/api/v1/sections/{id}/assessments",
+                sectionRequest().build(),
+                section.getId()))
+        .andExpect(status().isCreated());
+    MvcResult deanCreated =
+        mockMvc
+            .perform(
+                postAs(
+                    deptHeadToken,
+                    "/api/v1/sections/{id}/assessments",
+                    sectionRequest().build(),
+                    section.getId()))
+            .andExpect(status().isCreated())
+            .andReturn();
+    String deanCreatedId = read(deanCreated, "$.id");
+    mockMvc
+        .perform(postAs(deptHeadToken, "/api/v1/assessments/{id}/lock", null, deanCreatedId))
+        .andExpect(status().isForbidden());
     mockMvc
         .perform(
             postAs(

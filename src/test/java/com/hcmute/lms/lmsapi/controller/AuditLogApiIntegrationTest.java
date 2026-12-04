@@ -235,12 +235,10 @@ class AuditLogApiIntegrationTest extends IntegrationTestBase {
   // ------------------------------------------------------------------ AC-3
 
   @Test
-  @DisplayName("US-04/AC-3: vai trò không phải ADMIN nhận 403")
-  void nonAdminRolesAreForbidden() throws Exception {
-    for (Role role : new Role[] {Role.PROGRAM_MANAGER, Role.LECTURER, Role.QA}) {
-      String bearer = fixtures.bearerFor(role);
-      ApiTestSupport.expectForbidden(mockMvc, getAs(bearer, URL));
-    }
+  @DisplayName("US-04/AC-3: LECTURER nhận 403 khi xem audit logs")
+  void lecturerIsForbidden() throws Exception {
+    String bearer = fixtures.bearerFor(Role.LECTURER);
+    ApiTestSupport.expectForbidden(mockMvc, getAs(bearer, URL));
   }
 
   @Test
