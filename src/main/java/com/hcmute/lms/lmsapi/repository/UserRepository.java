@@ -3,6 +3,7 @@ package com.hcmute.lms.lmsapi.repository;
 import com.hcmute.lms.lmsapi.document.User;
 import com.hcmute.lms.lmsapi.enums.Role;
 import com.hcmute.lms.lmsapi.enums.UserStatus;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.mongodb.repository.MongoRepository;
@@ -75,4 +76,10 @@ public interface UserRepository extends MongoRepository<User, String>, UserRepos
 
   @Query(value = "{ 'facultyId': ObjectId(?0), 'roles': ?1 }", count = true)
   long countByFacultyIdAndRolesContaining(String facultyId, Role role);
+
+  @Query(value = "{ 'facultyId': ObjectId(?0), 'roles': { $in: ?1 } }")
+  List<User> findByFacultyIdAndRolesIn(String facultyId, Collection<Role> roles);
+
+  @Query(value = "{ 'facultyId': ObjectId(?0), 'roles': { $in: ?1 } }", count = true)
+  long countByFacultyIdAndRolesIn(String facultyId, Collection<Role> roles);
 }

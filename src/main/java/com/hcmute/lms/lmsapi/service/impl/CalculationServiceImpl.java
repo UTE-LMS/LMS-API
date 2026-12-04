@@ -208,11 +208,7 @@ public class CalculationServiceImpl implements CalculationService {
     Pageable pageable = PageRequest.of(page, size);
 
     UserPrincipal principal = getCurrentUserPrincipal();
-    boolean isGlobal =
-        principal == null
-            || principal.getRoles() == null
-            || principal.getRoles().contains(Role.ADMIN)
-            || principal.getRoles().contains(Role.QA);
+    boolean isGlobal = principal == null || principal.getRoles() == null || principal.isAdmin();
 
     Page<CalculationRun> runPage;
     if (isGlobal) {
@@ -222,8 +218,8 @@ public class CalculationServiceImpl implements CalculationService {
                   programVersionId.trim(), pageable)
               : calculationRunRepository.findAllByOrderByStartedAtDesc(pageable);
     } else {
-      boolean isPm = principal.getRoles().contains(Role.PROGRAM_MANAGER);
-      boolean isLecturer = principal.getRoles().contains(Role.LECTURER);
+      boolean isPm = principal.isFacultyManager();
+      boolean isLecturer = Role.hasRole(principal.getRoles(), Role.LECTURER);
 
       if (isLecturer && !isPm) {
         // Phương án A: Giảng viên chỉ được xem lượt tính scope = SECTION có lớp mình dạy
@@ -405,18 +401,14 @@ public class CalculationServiceImpl implements CalculationService {
       throw new AccessDeniedException("Không có quyền truy cập kết quả của lượt tính toán này");
     }
 
-    boolean isGlobal =
-        principal == null
-            || principal.getRoles() == null
-            || principal.getRoles().contains(Role.ADMIN)
-            || principal.getRoles().contains(Role.QA);
+    boolean isGlobal = principal == null || principal.getRoles() == null || principal.isAdmin();
 
     if (isGlobal) {
       return List.of();
     }
 
-    boolean isPm = principal.getRoles().contains(Role.PROGRAM_MANAGER);
-    boolean isLecturer = principal.getRoles().contains(Role.LECTURER);
+    boolean isPm = principal.isFacultyManager();
+    boolean isLecturer = Role.hasRole(principal.getRoles(), Role.LECTURER);
     if (isLecturer && !isPm) {
       if (run.getScope() != CalculationScope.SECTION) {
         throw new AccessDeniedException(
@@ -1326,13 +1318,13 @@ public class CalculationServiceImpl implements CalculationService {
     if (principal == null || principal.getRoles() == null || principal.getRoles().isEmpty()) {
       return;
     }
-    // ADMIN và QA có quyền chạy tính toán toàn diện
-    if (principal.getRoles().contains(Role.ADMIN) || principal.getRoles().contains(Role.QA)) {
+    // ADMIN có quyền chạy tính toán toàn diện
+    if (principal.isAdmin()) {
       return;
     }
 
-    boolean isPm = principal.getRoles().contains(Role.PROGRAM_MANAGER);
-    boolean isLecturer = principal.getRoles().contains(Role.LECTURER);
+    boolean isPm = principal.isFacultyManager();
+    boolean isLecturer = Role.hasRole(principal.getRoles(), Role.LECTURER);
 
     if (isLecturer && !isPm) {
       if (request.getScope() != CalculationScope.SECTION) {

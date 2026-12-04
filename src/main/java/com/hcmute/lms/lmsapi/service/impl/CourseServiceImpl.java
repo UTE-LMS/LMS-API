@@ -3,6 +3,7 @@ package com.hcmute.lms.lmsapi.service.impl;
 import com.hcmute.lms.lmsapi.document.Course;
 import com.hcmute.lms.lmsapi.document.Faculty;
 import com.hcmute.lms.lmsapi.document.ProgramCourse;
+import com.hcmute.lms.lmsapi.document.User;
 import com.hcmute.lms.lmsapi.dto.AssessmentScoreTemplate;
 import com.hcmute.lms.lmsapi.dto.CourseImportResultResponse;
 import com.hcmute.lms.lmsapi.dto.CourseImportRowError;
@@ -12,6 +13,8 @@ import com.hcmute.lms.lmsapi.dto.CourseUpdateRequest;
 import com.hcmute.lms.lmsapi.dto.PageResponse;
 import com.hcmute.lms.lmsapi.enums.AuditAction;
 import com.hcmute.lms.lmsapi.enums.ProgramVersionStatus;
+import com.hcmute.lms.lmsapi.enums.Role;
+import com.hcmute.lms.lmsapi.enums.UserStatus;
 import com.hcmute.lms.lmsapi.exception.AppException;
 import com.hcmute.lms.lmsapi.exception.BusinessRuleViolationException;
 import com.hcmute.lms.lmsapi.exception.ErrorCode;
@@ -21,6 +24,7 @@ import com.hcmute.lms.lmsapi.repository.CourseRepository;
 import com.hcmute.lms.lmsapi.repository.FacultyRepository;
 import com.hcmute.lms.lmsapi.repository.ProgramCourseRepository;
 import com.hcmute.lms.lmsapi.repository.ProgramVersionRepository;
+import com.hcmute.lms.lmsapi.repository.UserRepository;
 import com.hcmute.lms.lmsapi.service.AuditService;
 import com.hcmute.lms.lmsapi.service.CourseService;
 import com.hcmute.lms.lmsapi.util.CsvUtils;
@@ -69,6 +73,9 @@ public class CourseServiceImpl implements CourseService {
 
   @Autowired(required = false)
   private AuditService auditService;
+
+  @Autowired(required = false)
+  private UserRepository userRepository;
 
   @Override
   public PageResponse<CourseResponse> getCourses(
@@ -242,6 +249,80 @@ public class CourseServiceImpl implements CourseService {
     courseRepository.deleteById(id);
     log.info("Course deleted successfully: id={}", id);
     AuditLogHelper.record(auditService, AuditAction.DELETE, "courses", id, null, null, null);
+  }
+
+  @Override
+  public CourseResponse updateSyllabusLecturers(String id, List<String> lecturerIds) {
+    ObjectIdUtils.requireValid(id, "id");
+    Course course =
+        courseRepository
+            .findById(id)
+            .orElseThrow(() -> new ResourceNotFoundException("Course", "id", id));
+
+    List<String> normalizedIds = new ArrayList<>();
+    if (lecturerIds != null) {
+      for (String rawId : lecturerIds) {
+        if (rawId == null || rawId.isBlank()) {
+          continue;
+        }
+        String cleanId = rawId.trim();
+        ObjectIdUtils.requireValid(cleanId, "lecturerId");
+        if (!normalizedIds.contains(cleanId)) {
+          normalizedIds.add(cleanId);
+        }
+      }
+    }
+
+    if (!normalizedIds.isEmpty() && userRepository != null) {
+      List<User> users = new ArrayList<>(userRepository.findAllById(normalizedIds));
+      Map<String, User> userById = new HashMap<>();
+      for (User u : users) {
+        userById.put(u.getId(), u);
+      }
+      for (String lecturerId : normalizedIds) {
+        User u = userById.get(lecturerId);
+        if (u == null) {
+          throw new ResourceNotFoundException("Không tìm thấy giảng viên: " + lecturerId);
+        }
+        if (u.getStatus() != UserStatus.ACTIVE) {
+          throw new BusinessRuleViolationException(
+              "USER_NOT_ACTIVE", "Tài khoản giảng viên đang bị khóa: " + u.getUsername());
+        }
+        if (!Role.hasRole(u.getRoles(), Role.LECTURER)) {
+          throw new BusinessRuleViolationException(
+              "USER_NOT_LECTURER",
+              "Người dùng [" + u.getUsername() + "] không có vai trò LECTURER");
+        }
+      }
+    }
+
+    List<String> previous =
+        course.getAssignedLecturerIds() != null
+            ? List.copyOf(course.getAssignedLecturerIds())
+            : List.of();
+    course.setAssignedLecturerIds(normalizedIds);
+    course = courseRepository.save(course);
+    log.info(
+        "Cập nhật danh sách giảng viên biên soạn đề cương cho học phần id=[{}]: count=[{}]",
+        id,
+        normalizedIds.size());
+    AuditLogHelper.record(
+        auditService,
+        AuditAction.UPDATE,
+        "courses",
+        course.getId(),
+        Map.of(
+            "facultyId",
+            course.getFacultyId() != null ? course.getFacultyId() : "",
+            "assignedLecturerIds",
+            previous),
+        Map.of(
+            "facultyId",
+            course.getFacultyId() != null ? course.getFacultyId() : "",
+            "assignedLecturerIds",
+            normalizedIds),
+        "Chỉ định giảng viên biên soạn đề cương");
+    return courseMapper.toResponse(course);
   }
 
   private void ensureCourseNotInActiveProgramVersions(String courseId) {

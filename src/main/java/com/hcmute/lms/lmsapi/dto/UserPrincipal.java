@@ -44,7 +44,7 @@ public class UserPrincipal implements Principal {
   /** Phiên bản token bảo mật lưu trong CSDL. */
   private long tokenVersion;
 
-  /** Định danh Khoa quản lý của người dùng (dành cho PROGRAM_MANAGER). */
+  /** Định danh Khoa quản lý của người dùng (dành cho DEAN / VICE_DEAN). */
   private String facultyId;
 
   /** Tài khoản đang bị bắt buộc đổi mật khẩu trước khi dùng hệ thống. */
@@ -71,6 +71,14 @@ public class UserPrincipal implements Principal {
         .filter(Objects::nonNull)
         .map(role -> new SimpleGrantedAuthority("ROLE_" + role.name()))
         .toList();
+  }
+
+  public boolean isAdmin() {
+    return Role.hasRole(roles, Role.ADMIN);
+  }
+
+  public boolean isFacultyManager() {
+    return Role.hasFacultyManager(roles);
   }
 
   /**

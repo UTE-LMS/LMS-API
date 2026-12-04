@@ -40,7 +40,7 @@ public class CalculationController {
   private final CalculationService calculationService;
 
   @PostMapping
-  @PreAuthorize("hasAnyRole('ADMIN', 'PROGRAM_MANAGER', 'LECTURER', 'QA')")
+  @PreAuthorize("hasAnyRole('ADMIN', 'DEAN', 'VICE_DEAN', 'LECTURER')")
   public ResponseEntity<CalculationRunResponse> triggerCalculation(
       @Valid @RequestBody CalculationRunRequest request,
       @AuthenticationPrincipal UserPrincipal principal) {

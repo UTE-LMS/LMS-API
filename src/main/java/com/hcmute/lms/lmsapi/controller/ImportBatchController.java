@@ -54,10 +54,8 @@ public class ImportBatchController {
 
   @PostMapping(value = BATCHES_PATH, consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   @PreAuthorize(
-      "hasRole('LECTURER') and"
-          + " @scopeAuthorizationService.canAccessSection(authentication.principal, #sectionId, "
-          + WRITE
-          + ")")
+      "hasAnyRole('ADMIN', 'LECTURER') and"
+          + " @scopeAuthorizationService.canManageImportBatch(authentication.principal, #sectionId)")
   public ResponseEntity<ImportBatchResponse> createBatch(
       @PathVariable("sectionId")
           @Pattern(regexp = ID_PATTERN, message = "ID lớp học phần phải là ObjectId 24 ký tự hex")
@@ -99,10 +97,8 @@ public class ImportBatchController {
   /** Xem trước tệp (.csv/.xlsx): trả tên cột để giao diện tự ánh xạ, không tạo lô. */
   @PostMapping(value = BATCHES_PATH + "/preview", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   @PreAuthorize(
-      "hasRole('LECTURER') and"
-          + " @scopeAuthorizationService.canAccessSection(authentication.principal, #sectionId, "
-          + WRITE
-          + ")")
+      "hasAnyRole('ADMIN', 'LECTURER') and"
+          + " @scopeAuthorizationService.canManageImportBatch(authentication.principal, #sectionId)")
   public ResponseEntity<ImportFilePreviewResponse> previewFile(
       @PathVariable("sectionId")
           @Pattern(regexp = ID_PATTERN, message = "ID lớp học phần phải là ObjectId 24 ký tự hex")
@@ -160,10 +156,8 @@ public class ImportBatchController {
 
   @PostMapping("/import-batches/{id}/validate")
   @PreAuthorize(
-      "hasRole('LECTURER') and"
-          + " @scopeAuthorizationService.canAccessImportBatch(authentication.principal, #id, "
-          + WRITE
-          + ")")
+      "hasAnyRole('ADMIN', 'LECTURER') and"
+          + " @scopeAuthorizationService.canManageImportBatchById(authentication.principal, #id)")
   public ResponseEntity<ImportBatchResponse> validateBatch(
       @PathVariable("id")
           @Pattern(regexp = ID_PATTERN, message = "ID lô nhập phải là ObjectId 24 ký tự hex")
@@ -175,10 +169,8 @@ public class ImportBatchController {
 
   @PostMapping("/import-batches/{id}/confirm")
   @PreAuthorize(
-      "hasRole('LECTURER') and"
-          + " @scopeAuthorizationService.canAccessImportBatch(authentication.principal, #id, "
-          + WRITE
-          + ")")
+      "hasAnyRole('ADMIN', 'LECTURER') and"
+          + " @scopeAuthorizationService.canManageImportBatchById(authentication.principal, #id)")
   public ResponseEntity<ImportBatchResponse> confirmBatch(
       @PathVariable("id")
           @Pattern(regexp = ID_PATTERN, message = "ID lô nhập phải là ObjectId 24 ký tự hex")
@@ -190,10 +182,8 @@ public class ImportBatchController {
 
   @PostMapping("/import-batches/{id}/rollback")
   @PreAuthorize(
-      "hasRole('LECTURER') and"
-          + " @scopeAuthorizationService.canAccessImportBatch(authentication.principal, #id, "
-          + WRITE
-          + ")")
+      "hasAnyRole('ADMIN', 'LECTURER') and"
+          + " @scopeAuthorizationService.canManageImportBatchById(authentication.principal, #id)")
   public ResponseEntity<ImportBatchResponse> rollbackBatch(
       @PathVariable("id")
           @Pattern(regexp = ID_PATTERN, message = "ID lô nhập phải là ObjectId 24 ký tự hex")

@@ -69,10 +69,8 @@ public class AssessmentController {
 
   @PostMapping("/syllabi/{syllabusId}/assessment-templates")
   @PreAuthorize(
-      "hasAnyRole('LECTURER', 'PROGRAM_MANAGER') and"
-          + " @scopeAuthorizationService.canAccessSyllabus(authentication.principal, #syllabusId, "
-          + WRITE
-          + ")")
+      "hasAnyRole('ADMIN', 'DEAN', 'VICE_DEAN', 'LECTURER') and"
+          + " @scopeAuthorizationService.canEditSyllabus(authentication.principal, #syllabusId)")
   public ResponseEntity<AssessmentResponse> createTemplate(
       @PathVariable("syllabusId")
           @Pattern(regexp = ID_PATTERN, message = "ID đề cương phải là ObjectId 24 ký tự hex")
@@ -102,7 +100,7 @@ public class AssessmentController {
 
   @PostMapping("/sections/{sectionId}/assessments")
   @PreAuthorize(
-      "hasRole('LECTURER') and"
+      "hasAnyRole('ADMIN', 'DEAN', 'VICE_DEAN', 'LECTURER') and"
           + " @scopeAuthorizationService.canAccessSection(authentication.principal, #sectionId, "
           + WRITE
           + ")")
@@ -139,7 +137,7 @@ public class AssessmentController {
       value = "/sections/{sectionId}/assessments/import/preview",
       consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   @PreAuthorize(
-      "hasRole('LECTURER') and"
+      "hasAnyRole('ADMIN', 'DEAN', 'VICE_DEAN', 'LECTURER') and"
           + " @scopeAuthorizationService.canAccessSection(authentication.principal, #sectionId, "
           + WRITE
           + ")")
@@ -157,7 +155,7 @@ public class AssessmentController {
       value = "/sections/{sectionId}/assessments/import",
       consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   @PreAuthorize(
-      "hasRole('LECTURER') and"
+      "hasAnyRole('ADMIN', 'DEAN', 'VICE_DEAN', 'LECTURER') and"
           + " @scopeAuthorizationService.canAccessSection(authentication.principal, #sectionId, "
           + WRITE
           + ")")
@@ -175,10 +173,8 @@ public class AssessmentController {
       value = "/syllabi/{syllabusId}/assessment-templates/import/preview",
       consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   @PreAuthorize(
-      "hasAnyRole('LECTURER', 'PROGRAM_MANAGER') and"
-          + " @scopeAuthorizationService.canAccessSyllabus(authentication.principal, #syllabusId, "
-          + WRITE
-          + ")")
+      "hasAnyRole('ADMIN', 'DEAN', 'VICE_DEAN', 'LECTURER') and"
+          + " @scopeAuthorizationService.canEditSyllabus(authentication.principal, #syllabusId)")
   public ResponseEntity<AssessmentImportPreviewResponse> previewTemplateAssessmentImport(
       @PathVariable("syllabusId")
           @Pattern(regexp = ID_PATTERN, message = "ID đề cương phải là ObjectId 24 ký tự hex")
@@ -193,10 +189,8 @@ public class AssessmentController {
       value = "/syllabi/{syllabusId}/assessment-templates/import",
       consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   @PreAuthorize(
-      "hasAnyRole('LECTURER', 'PROGRAM_MANAGER') and"
-          + " @scopeAuthorizationService.canAccessSyllabus(authentication.principal, #syllabusId, "
-          + WRITE
-          + ")")
+      "hasAnyRole('ADMIN', 'DEAN', 'VICE_DEAN', 'LECTURER') and"
+          + " @scopeAuthorizationService.canEditSyllabus(authentication.principal, #syllabusId)")
   public ResponseEntity<AssessmentResponse> importTemplateAssessment(
       @PathVariable("syllabusId")
           @Pattern(regexp = ID_PATTERN, message = "ID đề cương phải là ObjectId 24 ký tự hex")
@@ -211,7 +205,7 @@ public class AssessmentController {
       value = "/assessments/{id}/items/import/preview",
       consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   @PreAuthorize(
-      "hasAnyRole('LECTURER', 'PROGRAM_MANAGER') and"
+      "hasAnyRole('ADMIN', 'DEAN', 'VICE_DEAN', 'LECTURER') and"
           + " @scopeAuthorizationService.canAccessAssessment(authentication.principal, #id, "
           + WRITE
           + ")")
@@ -228,7 +222,7 @@ public class AssessmentController {
       value = "/assessments/{id}/items/import",
       consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   @PreAuthorize(
-      "hasAnyRole('LECTURER', 'PROGRAM_MANAGER') and"
+      "hasAnyRole('ADMIN', 'DEAN', 'VICE_DEAN', 'LECTURER') and"
           + " @scopeAuthorizationService.canAccessAssessment(authentication.principal, #id, "
           + WRITE
           + ")")
@@ -256,7 +250,7 @@ public class AssessmentController {
 
   @PutMapping("/assessments/{id}")
   @PreAuthorize(
-      "hasAnyRole('LECTURER', 'PROGRAM_MANAGER') and"
+      "hasAnyRole('ADMIN', 'DEAN', 'VICE_DEAN', 'LECTURER') and"
           + " @scopeAuthorizationService.canAccessAssessment(authentication.principal, #id, "
           + WRITE
           + ")")
@@ -271,7 +265,7 @@ public class AssessmentController {
 
   @PutMapping("/assessments/{id}/items")
   @PreAuthorize(
-      "hasAnyRole('LECTURER', 'PROGRAM_MANAGER') and"
+      "hasAnyRole('ADMIN', 'DEAN', 'VICE_DEAN', 'LECTURER') and"
           + " @scopeAuthorizationService.canAccessAssessment(authentication.principal, #id, "
           + WRITE
           + ")")
@@ -298,10 +292,8 @@ public class AssessmentController {
 
   @PostMapping("/assessments/{id}/lock")
   @PreAuthorize(
-      "hasRole('LECTURER') and"
-          + " @scopeAuthorizationService.canAccessAssessment(authentication.principal, #id, "
-          + WRITE
-          + ")")
+      "hasAnyRole('ADMIN', 'LECTURER') and"
+          + " @scopeAuthorizationService.canLockAssessment(authentication.principal, #id)")
   public ResponseEntity<AssessmentResponse> lock(
       @PathVariable("id")
           @Pattern(regexp = ID_PATTERN, message = "ID bài đánh giá phải là ObjectId 24 ký tự hex")
@@ -313,10 +305,8 @@ public class AssessmentController {
 
   @PostMapping("/assessments/{id}/unlock")
   @PreAuthorize(
-      "hasRole('LECTURER') and"
-          + " @scopeAuthorizationService.canAccessAssessment(authentication.principal, #id, "
-          + WRITE
-          + ")")
+      "hasAnyRole('ADMIN', 'LECTURER') and"
+          + " @scopeAuthorizationService.canLockAssessment(authentication.principal, #id)")
   public ResponseEntity<AssessmentResponse> unlock(
       @PathVariable("id")
           @Pattern(regexp = ID_PATTERN, message = "ID bài đánh giá phải là ObjectId 24 ký tự hex")
@@ -328,7 +318,7 @@ public class AssessmentController {
 
   @DeleteMapping("/assessments/{id}")
   @PreAuthorize(
-      "hasRole('LECTURER') and"
+      "hasAnyRole('ADMIN', 'DEAN', 'VICE_DEAN', 'LECTURER') and"
           + " @scopeAuthorizationService.canAccessAssessment(authentication.principal, #id, "
           + WRITE
           + ")")

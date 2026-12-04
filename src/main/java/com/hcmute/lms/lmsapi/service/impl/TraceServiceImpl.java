@@ -204,16 +204,12 @@ public class TraceServiceImpl implements TraceService {
     if (auth == null || !(auth.getPrincipal() instanceof UserPrincipal principal)) {
       return;
     }
-    boolean isGlobal =
-        principal.getRoles() == null
-            || principal.getRoles().contains(Role.ADMIN)
-            || principal.getRoles().contains(Role.QA);
+    boolean isGlobal = principal.getRoles() == null || principal.isAdmin();
     if (isGlobal) {
       return;
     }
     // Giảng viên chỉ được truy vết kết quả có sectionId (kết quả cấp lớp)
-    if (principal.getRoles().contains(Role.LECTURER)
-        && !principal.getRoles().contains(Role.PROGRAM_MANAGER)) {
+    if (Role.hasRole(principal.getRoles(), Role.LECTURER) && !principal.isFacultyManager()) {
       throw new AccessDeniedException("Giảng viên không có quyền truy vết kết quả cấp CTĐT");
     }
     if (result.getProgramVersionId() != null

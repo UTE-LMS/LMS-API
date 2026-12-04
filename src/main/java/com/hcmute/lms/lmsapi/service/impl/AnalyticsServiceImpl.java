@@ -297,11 +297,10 @@ public class AnalyticsServiceImpl implements AnalyticsService {
       throw new AccessDeniedException("Người dùng chưa được xác thực");
     }
     List<Role> roles = principal.getRoles() != null ? principal.getRoles() : List.of();
-    boolean isAdmin = roles.contains(Role.ADMIN);
-    boolean isQa = roles.contains(Role.QA);
-    boolean isPm = roles.contains(Role.PROGRAM_MANAGER);
-    boolean isLecturer = roles.contains(Role.LECTURER);
-    return new RoleFlags(isAdmin, isQa, isAdmin || isQa, isPm, isLecturer);
+    boolean isAdmin = Role.hasRole(roles, Role.ADMIN);
+    boolean isPm = Role.hasFacultyManager(roles);
+    boolean isLecturer = Role.hasRole(roles, Role.LECTURER);
+    return new RoleFlags(isAdmin, false, isAdmin, isPm, isLecturer);
   }
 
   private void verifyScope(AnalyticsQueryRequest request, UserPrincipal principal) {

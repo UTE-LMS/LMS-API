@@ -8,6 +8,7 @@ import com.hcmute.lms.lmsapi.mapper.AuditLogMapper;
 import com.hcmute.lms.lmsapi.repository.AuditLogRepository;
 import com.hcmute.lms.lmsapi.service.AuditService;
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.bson.types.ObjectId;
@@ -83,6 +84,7 @@ public class AuditServiceImpl implements AuditService {
     // 4. Ủy thác chuyển đổi và làm sạch dữ liệu cho AuditLogMapper (SRP & DIP)
     AuditLog auditLog =
         auditLogMapper.toDocument(action, entity, before, after, reason, validatedUserId, ip);
+    auditLog.setFacultyId(resolveFacultyId(entity, auditLog.getBefore(), auditLog.getAfter()));
 
     // 5. Lưu vào MongoDB qua Repository interface
     AuditLog saved = auditLogRepository.save(auditLog);
@@ -92,6 +94,49 @@ public class AuditServiceImpl implements AuditService {
         action,
         entity.getCollection(),
         entity.getId());
+  }
+
+  private String resolveFacultyId(AuditEntity entity, Object before, Object after) {
+    if ("faculties".equals(entity.getCollection()) && ObjectId.isValid(entity.getId())) {
+      return entity.getId();
+    }
+    String fromAfter = extractFacultyIdFromObject(after);
+    if (fromAfter != null) {
+      return fromAfter;
+    }
+    String fromBefore = extractFacultyIdFromObject(before);
+    if (fromBefore != null) {
+      return fromBefore;
+    }
+    UserPrincipal principal = resolveCurrentPrincipal();
+    if (principal != null
+        && principal.getFacultyId() != null
+        && ObjectId.isValid(principal.getFacultyId())) {
+      return principal.getFacultyId();
+    }
+    return null;
+  }
+
+  private static String extractFacultyIdFromObject(Object obj) {
+    if (obj instanceof Map<?, ?> map) {
+      Object value = map.get("facultyId");
+      if (value instanceof String str && ObjectId.isValid(str.trim())) {
+        return str.trim();
+      }
+    }
+    return null;
+  }
+
+  private UserPrincipal resolveCurrentPrincipal() {
+    try {
+      Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+      if (authentication != null && authentication.getPrincipal() instanceof UserPrincipal p) {
+        return p;
+      }
+      return null;
+    } catch (Exception e) {
+      return null;
+    }
   }
 
   private String resolveCurrentUserId() {
