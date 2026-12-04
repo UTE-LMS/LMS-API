@@ -59,7 +59,7 @@ cách xử lý công thức, ô gộp, định dạng số/ngày.
   Nếu sau này cần tệp rất lớn, đổi sang đọc dạng luồng (SAX) mà không đổi giao diện `XlsxCsvConverter`.
 - Chỉ đọc giá trị: định dạng, màu, nhiều trang tính, hình, macro đều bị bỏ qua.
 
-## 6. Câu hỏi còn mở
+## 6. Câu hỏi còn mở & Cập nhật bổ sung
 
 1. GVHD/Khoa có chấp nhận thêm thư viện POI cho đề tài không?
-2. Cần đọc trang tính khác trang đầu (chọn theo tên) không? Hiện chưa làm.
+2. **Ngoại lệ 2 sheet cho Import Phiên bản CTĐT (cập nhật 2026-12-04):** Riêng chức năng nhập phiên bản CTĐT (`POST /api/v1/program-versions/import` và mẫu `?format=xlsx`) sử dụng `.xlsx` gồm **2 sheet (`PLOs` và `PIs`)** để tránh lặp các cột thông tin PLO ở mỗi dòng PI; vẫn hỗ trợ fallback đọc 1 sheet (và định dạng `.csv`) theo quy tắc kế thừa PLO từ dòng đầu, báo lỗi nếu dòng sau điền lệch. Các chức năng nhập khác tiếp tục giữ quy tắc 1 sheet đầu tiên.
