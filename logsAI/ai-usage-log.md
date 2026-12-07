@@ -1222,3 +1222,36 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
 - **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
 - **Commit / PR:** chưa commit (đang ở nhánh `refactor/service-pha-0-1`).
 
+
+---
+
+## Phiên #75 — 2026-12-07: Cải tiến quản lý học kỳ theo Năm học (tự sinh 3 kỳ, bỏ `startDate`/`endDate`, phân cấp lọc)
+
+- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Cơ sở / công cụ / mô hình:** Antigravity, Gemini 4 Neon
+- **Mục tiêu:** Thực hiện ADR 0018 trên nhánh `feat/academic-year-terms`: giữ collection `terms` phẳng (25 collections), bỏ hẳn `startDate`/`endDate`, bổ sung `semester` (`1|2|3`) và `sortOrder`, chuyển luồng tạo học kỳ sang tạo theo Năm học tự sinh 3 kỳ (`YYYY-(YYYY+1)-HK1|HK2|HK3`), bổ sung API phân cấp `GET /api/v1/terms/grouped` và lọc `academicYear` cho `GET /api/v1/terms` & `GET /api/v1/sections`, đồng thời dọn dữ liệu `terms` cũ và cập nhật validator/index trên MongoDB cục bộ.
+- **File AI sinh/sửa:**
+  - Nguồn chính: `Term.java`, `TermOrderingUtils.java` (mới), `AcademicYearCreateRequest.java` (mới), `AcademicYearGroupResponse.java` (mới), `TermResponse.java`, `TermMapper.java`, `TermMapperImpl.java`, `TermRepository.java`, `TermService.java`, `TermServiceImpl.java`, `TermController.java`, `ProgramOutcomeCalculationEngine.java`, `SyllabusServiceImpl.java`, `ProgramAnalyticsMatrixBuilder.java`, `AnalyticsMatrixSupport.java`, `CourseSectionRepository.java`, `SectionController.java`, `SectionService.java`, `SectionServiceImpl.java`; xóa `TermRequest.java`, `TermUpdateRequest.java`.
+  - Test: `TermOrderingUtilsTest.java` (mới), `TermValidationTest.java`, `TermServiceImplTest.java`, `TermIntegrationTest.java`, `SyllabusServiceImplTest.java`, `ImportBatchOverwriteIntegrationTest.java`, `AnalyticsServiceImplTest.java`, `SectionServiceImplTest.java`.
+  - Tài liệu & CSDL: `doc/database_import.js`, `doc/GiaiThich_CoSoDuLieu.md`, `doc/adr/0018-nam-hoc-tu-sinh-3-hoc-ky-va-bo-start-end-date.md` (mới), `logsAI/ai-usage-log.md`.
+- **Kiểm chứng đã làm:**
+  - MongoDB cục bộ (`localhost:27018/learning_outcomes?replicaSet=rs0`): xóa sạch dữ liệu `terms` cũ (`deletedCount: 1`), chạy `doc/database_import.js` (`tạo mới 0, cập nhật validator 26 · index: 57`), kiểm chứng validator không còn `startDate`/`endDate`, có `semester`/`sortOrder` và 3 index (`code_1`, `academic_year_semester_unique_idx`, `sort_order_desc_idx`).
+  - Chạy `.\mvnw.cmd -B -ntp test-compile spotless:check spotbugs:check pmd:cpd-check test`: Spotless 512 file sạch, SpotBugs `BugInstance size is 0` (`Error size is 0`), PMD-CPD 0 trùng lặp, Surefire đạt `Tests run: 996, Failures: 0, Errors: 0, Skipped: 0`, JaCoCo phân tích 220 class, `BUILD SUCCESS`.
+- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Commit / PR:** đã commit và push nhánh `feat/academic-year-terms`, chờ mở PR về `main`.
+
+---
+
+## Phiên #76 — 2026-12-07: Bổ sung lọc `lecturerIds` trên `GET /api/v1/sections` và rà soát phân quyền đa vai trò
+
+- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Cơ sở / công cụ / mô hình:** Antigravity, Gemini 4 Neon
+- **Mục tiêu:** Bổ sung tham số lọc `lecturerIds` cho `GET /api/v1/sections` (hỗ trợ nhiều ObjectId, lọc giao kết hợp `AND` và phân trang server-side), chặn `LECTURER` thuần lọc giảng viên khác (`403`), bảo đảm user đã gỡ role `LECTURER` nhưng vẫn còn trong `section.lecturerIds` giữ quyền `READ` lớp cũ, đồng thời giữ nguyên toàn bộ quy tắc khóa/mở khóa ma trận bài đánh giá, nhập điểm và gán giảng viên mới cho tài khoản đa vai trò trên nhánh `feat/academic-year-terms`.
+- **File AI sinh/sửa:**
+  - Nguồn chính: `ScopeAuthorizationServiceImpl.java` (`canAccessLoadedSection` cho phép `AccessType.READ` khi còn trong `section.lecturerIds`), `CourseSectionRepository.java` (`findByLecturerIdsIn`), `SectionController.java`, `SectionService.java`, `SectionServiceImpl.java` (`lecturerIds`, `normalizeLecturerIds`, chặn `LECTURER` thuần lọc GV khác).
+  - Test: `ScopeAuthorizationServiceImplTest.java`, `SectionServiceImplTest.java`, `SectionIntegrationTest.java` (đủ 6 kịch bản a–f).
+  - Tài liệu: `doc/plan/F05a-hoc-ky-lop-sinh-vien.md`, `logsAI/ai-usage-log.md`.
+- **Kiểm chứng đã làm:**
+  - Chạy `.\mvnw.cmd -B -ntp test-compile spotless:check spotbugs:check pmd:cpd-check test`: Spotless 512 file sạch, SpotBugs `BugInstance size is 0` (`Error size is 0`), PMD-CPD pass, Surefire đạt `Tests run: 1004, Failures: 0, Errors: 0, Skipped: 0`, JaCoCo phân tích 220 class, `BUILD SUCCESS`.
+- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Commit / PR:** đã commit và push nhánh `feat/academic-year-terms`, chờ mở PR về `main`.

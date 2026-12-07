@@ -156,4 +156,100 @@ class ScopeAuthorizationServiceImplTest {
     assertThat(authService.canManageProgram(viceDeanFac2, PROG_ID)).isFalse();
     assertThat(authService.canManageProgram(assignedLecturer, PROG_ID)).isFalse();
   }
+
+  @Test
+  @DisplayName(
+      "Đa vai trò DEAN/VICE_DEAN + LECTURER: lock/import lớp mình (kể cả liên khoa), bị chặn lớp GV khác cùng Khoa")
+  void multiRoleDeanLecturer_sectionLockAndImportPermissions() {
+    String otherCourseFac2 = "671dcba5f123456789abc416";
+    String crossSecId = "671dcba5f123456789abc417";
+    String crossAsmId = "671dcba5f123456789abc418";
+    String crossBatchId = "671dcba5f123456789abc419";
+
+    UserPrincipal deanWithLecturer =
+        UserPrincipal.builder()
+            .id("dean1")
+            .facultyId(FAC_1)
+            .roles(List.of(Role.DEAN, Role.LECTURER))
+            .build();
+
+    // Lớp liên khoa (thuộc FAC_2) do chính deanWithLecturer trực tiếp dạy
+    lenient()
+        .when(courseRepository.findById(otherCourseFac2))
+        .thenReturn(Optional.of(Course.builder().id(otherCourseFac2).facultyId(FAC_2).build()));
+    when(courseSectionRepository.findById(crossSecId))
+        .thenReturn(
+            Optional.of(
+                CourseSection.builder()
+                    .id(crossSecId)
+                    .courseId(otherCourseFac2)
+                    .lecturerIds(List.of("dean1"))
+                    .build()));
+    when(assessmentRepository.findById(crossAsmId))
+        .thenReturn(
+            Optional.of(
+                Assessment.builder()
+                    .id(crossAsmId)
+                    .scope(AssessmentScope.SECTION)
+                    .sectionId(crossSecId)
+                    .build()));
+    when(importBatchRepository.findById(crossBatchId))
+        .thenReturn(
+            Optional.of(ImportBatch.builder().id(crossBatchId).sectionId(crossSecId).build()));
+
+    assertThat(authService.canAccessSection(deanWithLecturer, crossSecId, AccessType.READ))
+        .isTrue();
+    assertThat(authService.canAccessSection(deanWithLecturer, crossSecId, AccessType.WRITE))
+        .isTrue();
+    assertThat(authService.canLockAssessment(deanWithLecturer, crossAsmId)).isTrue();
+    assertThat(authService.canManageImportBatch(deanWithLecturer, crossSecId)).isTrue();
+    assertThat(authService.canManageImportBatchById(deanWithLecturer, crossBatchId)).isTrue();
+
+    // Lớp cùng Khoa (FAC_1) nhưng do LEC_ASSIGNED dạy, không có dean1 trong lecturerIds
+    when(assessmentRepository.findById(ASM_ID))
+        .thenReturn(
+            Optional.of(
+                Assessment.builder()
+                    .id(ASM_ID)
+                    .scope(AssessmentScope.SECTION)
+                    .sectionId(SEC_ID)
+                    .build()));
+    when(importBatchRepository.findById(BATCH_ID))
+        .thenReturn(Optional.of(ImportBatch.builder().id(BATCH_ID).sectionId(SEC_ID).build()));
+
+    assertThat(authService.canAccessSection(deanWithLecturer, SEC_ID, AccessType.READ)).isTrue();
+    assertThat(authService.canLockAssessment(deanWithLecturer, ASM_ID)).isFalse();
+    assertThat(authService.canManageImportBatch(deanWithLecturer, SEC_ID)).isFalse();
+    assertThat(authService.canManageImportBatchById(deanWithLecturer, BATCH_ID)).isFalse();
+  }
+
+  @Test
+  @DisplayName(
+      "Gỡ role LECTURER: user còn tên trong section.lecturerIds lớp cũ vẫn giữ READ, bị chặn WRITE/lock/import")
+  void removedLecturerRole_retainsReadOnlyOnOldAssignedSection() {
+    String otherCourseFac2 = "671dcba5f123456789abc416";
+    String oldSecId = "671dcba5f123456789abc417";
+    String oldAsmId = "671dcba5f123456789abc418";
+
+    // Chỉ còn role DEAN (thuộc FAC_1), đã gỡ role LECTURER, vẫn nằm trong lecturerIds lớp FAC_2
+    UserPrincipal deanOnly =
+        UserPrincipal.builder().id("dean1").facultyId(FAC_1).roles(List.of(Role.DEAN)).build();
+
+    lenient()
+        .when(courseRepository.findById(otherCourseFac2))
+        .thenReturn(Optional.of(Course.builder().id(otherCourseFac2).facultyId(FAC_2).build()));
+    when(courseSectionRepository.findById(oldSecId))
+        .thenReturn(
+            Optional.of(
+                CourseSection.builder()
+                    .id(oldSecId)
+                    .courseId(otherCourseFac2)
+                    .lecturerIds(List.of("dean1"))
+                    .build()));
+
+    assertThat(authService.canAccessSection(deanOnly, oldSecId, AccessType.READ)).isTrue();
+    assertThat(authService.canAccessSection(deanOnly, oldSecId, AccessType.WRITE)).isFalse();
+    assertThat(authService.canLockAssessment(deanOnly, oldAsmId)).isFalse();
+    assertThat(authService.canManageImportBatch(deanOnly, oldSecId)).isFalse();
+  }
 }

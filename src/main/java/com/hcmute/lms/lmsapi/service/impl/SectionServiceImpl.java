@@ -54,6 +54,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -78,18 +79,54 @@ public class SectionServiceImpl implements SectionService {
 
   @Override
   public PageResponse<SectionResponse> getSections(
-      UserPrincipal principal, String termId, String courseId, String search, int page, int size) {
+      UserPrincipal principal,
+      String academicYear,
+      String termId,
+      String courseId,
+      List<String> lecturerIds,
+      String search,
+      int page,
+      int size) {
     String term = normalizeFilter(termId, "termId");
     String course = normalizeFilter(courseId, "courseId");
+    String cleanAcademicYear =
+        academicYear != null && !academicYear.isBlank() ? academicYear.trim() : null;
+    Set<String> lecturerFilter = normalizeLecturerIds(lecturerIds);
     PageableValidationUtils.validate(page, size);
+
+    if (!lecturerFilter.isEmpty()
+        && principal != null
+        && !principal.isAdmin()
+        && !principal.isFacultyManager()) {
+      boolean requestsOtherLecturer =
+          lecturerFilter.stream().anyMatch(id -> !Objects.equals(principal.getId(), id));
+      if (requestsOtherLecturer) {
+        throw new AccessDeniedException(
+            "Giảng viên chỉ được lọc danh sách lớp học phần của chính mình");
+      }
+    }
 
     List<CourseSection> candidates;
     if (term != null && course != null) {
       candidates = sectionRepository.findByTermIdAndCourseId(term, course);
     } else if (term != null) {
       candidates = sectionRepository.findByTermId(term);
+    } else if (cleanAcademicYear != null) {
+      List<String> yearTermIds =
+          termRepository.findByAcademicYearOrderBySemesterAsc(cleanAcademicYear).stream()
+              .map(Term::getId)
+              .toList();
+      if (yearTermIds.isEmpty()) {
+        return PageResponse.slice(List.of(), page, size, this::toResponses);
+      }
+      candidates =
+          course != null
+              ? sectionRepository.findByTermIdInAndCourseId(yearTermIds, course)
+              : sectionRepository.findByTermIdIn(yearTermIds);
     } else if (course != null) {
       candidates = sectionRepository.findByCourseId(course);
+    } else if (!lecturerFilter.isEmpty()) {
+      candidates = sectionRepository.findByLecturerIdsIn(lecturerFilter);
     } else {
       candidates = sectionRepository.findAll();
     }
@@ -105,6 +142,11 @@ public class SectionServiceImpl implements SectionService {
                     scopeAuthorizationService.canAccessLoadedSection(principal, s, AccessType.READ)
                         || scopeAuthorizationService.canManageCourseSections(
                             principal, s.getCourseId()))
+            .filter(
+                s ->
+                    lecturerFilter.isEmpty()
+                        || (s.getLecturerIds() != null
+                            && s.getLecturerIds().stream().anyMatch(lecturerFilter::contains)))
             .filter(
                 s ->
                     keyword == null
@@ -406,6 +448,27 @@ public class SectionServiceImpl implements SectionService {
     String trimmed = value.trim();
     ObjectIdUtils.requireValid(trimmed, fieldName);
     return trimmed;
+  }
+
+  private Set<String> normalizeLecturerIds(List<String> rawLecturerIds) {
+    if (rawLecturerIds == null || rawLecturerIds.isEmpty()) {
+      return Set.of();
+    }
+    Set<String> normalized = new LinkedHashSet<>();
+    for (String entry : rawLecturerIds) {
+      if (entry == null) {
+        continue;
+      }
+      for (String part : entry.split(",", -1)) {
+        String trimmed = part.trim();
+        if (trimmed.isEmpty()) {
+          continue;
+        }
+        ObjectIdUtils.requireValid(trimmed, "lecturerIds");
+        normalized.add(trimmed);
+      }
+    }
+    return normalized;
   }
 
   private AppException conflict(String message) {

@@ -1,6 +1,7 @@
 package com.hcmute.lms.lmsapi.repository;
 
 import com.hcmute.lms.lmsapi.document.CourseSection;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.mongodb.repository.MongoRepository;
@@ -35,11 +36,17 @@ public interface CourseSectionRepository extends MongoRepository<CourseSection, 
 
   List<CourseSection> findByTermId(String termId);
 
+  List<CourseSection> findByTermIdIn(Collection<String> termIds);
+
   List<CourseSection> findByCourseId(String courseId);
 
   List<CourseSection> findByCourseIdIn(java.util.Collection<String> courseIds);
 
   List<CourseSection> findByLecturerIdsContaining(String lecturerId);
 
+  List<CourseSection> findByLecturerIdsIn(Collection<String> lecturerIds);
+
   List<CourseSection> findByTermIdAndCourseId(String termId, String courseId);
+
+  List<CourseSection> findByTermIdInAndCourseId(Collection<String> termIds, String courseId);
 }
