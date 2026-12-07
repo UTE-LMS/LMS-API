@@ -198,3 +198,17 @@ Phân quyền thêm vào `ScopeAuthorizationService`: `canAccessImportBatch` (su
 | `dto.analytics` (`AnalyticsQueryRequest`, `AnalyticsMatrixResponse`, `MatrixHeader`, `MatrixMetricCell`) & `enums` (`AnalyticsDimension`, `CurriculumClassificationType`) | Hợp đồng truy vấn và phản hồi ma trận 2D chuẩn hóa cho dashboard/báo cáo | `enums` (`ResultLevel`, `AssessmentType`) |
 
 Không phát sinh collection MongoDB mới (giữ nguyên 25 collections v0.7) và không thêm dependency Maven mới.
+
+---
+
+## 4. Tái cấu trúc nội bộ tầng `service.impl` (bổ sung 2026-12-07)
+
+Để giảm độ dài các `*ServiceImpl` và tách rõ trách nhiệm mà vẫn giữ nguyên 100% public interface `*Service` và hợp đồng REST API (chi tiết xem [`doc/ke-hoach-tai-cau-truc-rut-gon-service.md`](../ke-hoach-tai-cau-truc-rut-gon-service.md)), các thành phần hỗ trợ (`@Component` / utility) đã được tách ra ngay trong `service.impl` (và `util`):
+
+| Nhóm service điều phối | Các thành phần hỗ trợ tách ra | Vai trò chính |
+|---|---|---|
+| `StudentServiceImpl`, `CourseServiceImpl`, `ProgramCourseServiceImpl`, `SectionServiceImpl`, `EnrollmentServiceImpl`, `UserServiceImpl` | `CsvBestEffortImportSupport` (+ mở rộng `CsvUtils#escapeCsv`, `sanitizeFileName`); `StudentImportHelper`, `CourseImportHelper`, `ProgramCourseImportHelper`, `SectionImportHelper`, `EnrollmentImportHelper`, `UserImportHelper` | Tạo tệp mẫu CSV và xử lý import CSV/XLSX danh mục độc lập khỏi CRUD |
+| `AssessmentServiceImpl` | `AssessmentScoreQueryHelper` | Sinh tệp mẫu điểm CSV, truy vấn phân trang và xuất CSV bảng điểm |
+| `ImportBatchServiceImpl` | `ImportColumnMappingResolver`, `ImportBatchConfirmProcessor` | Preview & tự nhận diện ánh xạ cột; xác nhận ghi/ghi đè điểm, ghi audit và đánh dấu stale |
+| `CalculationServiceImpl` | `CourseCloCalculationEngine`, `ProgramOutcomeCalculationEngine`, `CalculationQueryHelper`, `CalculationResponseAssembler` | Tách động cơ tính Cấp 1–2 (`ASSESSMENT_CLO`/`CLO`), Cấp 3–4 (`PI`/`PLO`) & ghi lô, truy vấn phân trang theo scope và lắp ghép DTO ngữ cảnh |
+| `AnalyticsServiceImpl` | `AnalyticsScopeResolver`, `AnalyticsMatrixSupport`, `ProgramAnalyticsMatrixBuilder`, `CourseAnalyticsMatrixBuilder` | Xác thực scope & chọn lượt tính `SUCCESS`; lọc/phân trang/ghép ô ma trận; tổng hợp 3 chiều CTĐT/thời gian và 4 chiều học phần/lớp/sinh viên |
