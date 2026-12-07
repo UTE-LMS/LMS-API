@@ -21,6 +21,7 @@ import com.hcmute.lms.lmsapi.repository.TermRepository;
 import com.hcmute.lms.lmsapi.service.AuditService;
 import com.hcmute.lms.lmsapi.service.SyllabusService;
 import com.hcmute.lms.lmsapi.util.ObjectIdUtils;
+import com.hcmute.lms.lmsapi.util.TermOrderingUtils;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -271,25 +272,13 @@ public class SyllabusServiceImpl implements SyllabusService {
 
     // US-10/AC-2: effectiveToTermId không được trước effectiveFromTermId
     if (fromTerm != null && toTerm != null) {
-      if (fromTerm.getId().equals(toTerm.getId())) {
+      if (fromTerm.getId() != null && fromTerm.getId().equals(toTerm.getId())) {
         return; // Cùng 1 học kỳ là hợp lệ
       }
 
-      if (fromTerm.getStartDate() != null && toTerm.getStartDate() != null) {
-        if (toTerm.getStartDate().isBefore(fromTerm.getStartDate())) {
-          throw new BusinessRuleViolationException(
-              "effectiveToTermId không được trước effectiveFromTermId");
-        }
-      } else if (fromTerm.getEndDate() != null && toTerm.getEndDate() != null) {
-        if (toTerm.getEndDate().isBefore(fromTerm.getEndDate())) {
-          throw new BusinessRuleViolationException(
-              "effectiveToTermId không được trước effectiveFromTermId");
-        }
-      } else if (fromTerm.getAcademicYear() != null && toTerm.getAcademicYear() != null) {
-        if (toTerm.getAcademicYear().compareTo(fromTerm.getAcademicYear()) < 0) {
-          throw new BusinessRuleViolationException(
-              "effectiveToTermId không được trước effectiveFromTermId");
-        }
+      if (TermOrderingUtils.compare(toTerm, fromTerm) < 0) {
+        throw new BusinessRuleViolationException(
+            "effectiveToTermId không được trước effectiveFromTermId");
       }
     }
   }

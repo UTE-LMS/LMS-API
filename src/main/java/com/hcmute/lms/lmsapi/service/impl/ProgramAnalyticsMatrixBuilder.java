@@ -86,7 +86,7 @@ public class ProgramAnalyticsMatrixBuilder {
     List<Term> terms =
         request.getTermIds() != null && !request.getTermIds().isEmpty()
             ? termRepository.findAllById(request.getTermIds())
-            : termRepository.findAllByOrderByStartDateDesc();
+            : termRepository.findAllByOrderBySortOrderDesc();
     List<MatrixHeader> columns = matrixSupport.toTermHeaders(terms);
 
     // 2. Xác định các dòng: CLO, PI, hoặc PLO
@@ -378,7 +378,7 @@ public class ProgramAnalyticsMatrixBuilder {
         List<Term> terms =
             request.getTermIds() != null && !request.getTermIds().isEmpty()
                 ? termRepository.findAllById(request.getTermIds())
-                : termRepository.findAllByOrderByStartDateDesc();
+                : termRepository.findAllByOrderBySortOrderDesc();
         columns = matrixSupport.toTermHeaders(terms);
 
         if (runId != null && request.getProgramVersionId() != null) {
@@ -456,7 +456,7 @@ public class ProgramAnalyticsMatrixBuilder {
           }
           columns = matrixSupport.toSectionHeaders(sections);
         } else {
-          columns = matrixSupport.toTermHeaders(termRepository.findAllByOrderByStartDateDesc());
+          columns = matrixSupport.toTermHeaders(termRepository.findAllByOrderBySortOrderDesc());
         }
 
         if (runId != null) {

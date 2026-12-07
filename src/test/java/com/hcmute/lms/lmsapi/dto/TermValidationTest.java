@@ -12,7 +12,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-@DisplayName("TermValidationTest (F05a / US-18)")
+@DisplayName("TermValidationTest (F05a / US-18 / ADR 0018)")
 class TermValidationTest {
 
   private static Validator validator;
@@ -25,28 +25,32 @@ class TermValidationTest {
   }
 
   @Test
-  @DisplayName("US-18: TermRequest hợp lệ")
-  void validTermRequest_Success() {
-    TermRequest req = TermRequest.builder().code("2026-HK1").academicYear("2025-2026").build();
+  @DisplayName("US-18: AcademicYearCreateRequest hợp lệ")
+  void validAcademicYearRequest_Success() {
+    AcademicYearCreateRequest req =
+        AcademicYearCreateRequest.builder().academicYear("2025-2026").build();
 
-    Set<ConstraintViolation<TermRequest>> violations = validator.validate(req);
+    Set<ConstraintViolation<AcademicYearCreateRequest>> violations = validator.validate(req);
     assertThat(violations).isEmpty();
   }
 
   @Test
-  @DisplayName("US-18: TermRequest để trống code bị chặn")
-  void blankCode_FailsValidation() {
-    TermRequest req = TermRequest.builder().code("   ").build();
-    Set<ConstraintViolation<TermRequest>> violations = validator.validate(req);
-    assertThat(violations).anyMatch(v -> v.getPropertyPath().toString().equals("code"));
+  @DisplayName("US-18: AcademicYearCreateRequest để trống academicYear bị chặn")
+  void blankAcademicYear_FailsValidation() {
+    AcademicYearCreateRequest req = AcademicYearCreateRequest.builder().academicYear("   ").build();
+    Set<ConstraintViolation<AcademicYearCreateRequest>> violations = validator.validate(req);
+    assertThat(violations).anyMatch(v -> v.getPropertyPath().toString().equals("academicYear"));
   }
 
   @Test
-  @DisplayName("US-18: TermRequest mã code có ký tự đặc biệt bị chặn")
-  void invalidCodePattern_FailsValidation() {
-    TermRequest req = TermRequest.builder().code("2026 HK1!@#").build();
-    Set<ConstraintViolation<TermRequest>> violations = validator.validate(req);
-    assertThat(violations).anyMatch(v -> v.getPropertyPath().toString().equals("code"));
+  @DisplayName("US-18: AcademicYearCreateRequest sai định dạng YYYY-YYYY bị chặn")
+  void invalidAcademicYearPattern_FailsValidation() {
+    for (String invalid : new String[] {"2025/2026", "25-26", "abc"}) {
+      AcademicYearCreateRequest req =
+          AcademicYearCreateRequest.builder().academicYear(invalid).build();
+      Set<ConstraintViolation<AcademicYearCreateRequest>> violations = validator.validate(req);
+      assertThat(violations).anyMatch(v -> v.getPropertyPath().toString().equals("academicYear"));
+    }
   }
 
   @Test

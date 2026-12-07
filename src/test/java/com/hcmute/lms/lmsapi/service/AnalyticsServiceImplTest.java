@@ -225,7 +225,7 @@ class AnalyticsServiceImplTest {
 
       when(calculationRunRepository.findAllByOrderByStartedAtDesc())
           .thenReturn(List.of(successRun));
-      when(termRepository.findAllByOrderByStartDateDesc()).thenReturn(List.of());
+      when(termRepository.findAllByOrderBySortOrderDesc()).thenReturn(List.of());
       when(mongoTemplate.find(any(Query.class), eq(Clo.class))).thenReturn(List.of());
 
       AnalyticsMatrixResponse response = analyticsService.getAnalyticsMatrix(req, adminPrincipal);

@@ -22,8 +22,6 @@ import com.hcmute.lms.lmsapi.repository.ProgramCourseRepository;
 import com.hcmute.lms.lmsapi.repository.ProgramVersionRepository;
 import com.hcmute.lms.lmsapi.repository.SyllabusRepository;
 import com.hcmute.lms.lmsapi.repository.TermRepository;
-import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
 import org.bson.types.ObjectId;
@@ -210,14 +208,22 @@ class SyllabusServiceImplTest {
   @DisplayName(
       "US-10/AC-2: effectiveToTermId trước effectiveFromTermId -> ném BusinessRuleViolationException (422)")
   void createSyllabus_EffectiveToBeforeFrom_ThrowsException() {
-    Instant now = Instant.parse("2026-01-01T00:00:00Z");
     Term fromTerm =
         Term.builder()
             .id(fromTermId)
-            .code("2026-HK2")
-            .startDate(now.plus(180, ChronoUnit.DAYS))
+            .code("2025-2026-HK2")
+            .academicYear("2025-2026")
+            .semester(2)
+            .sortOrder(20252)
             .build();
-    Term toTerm = Term.builder().id(toTermId).code("2026-HK1").startDate(now).build();
+    Term toTerm =
+        Term.builder()
+            .id(toTermId)
+            .code("2025-2026-HK1")
+            .academicYear("2025-2026")
+            .semester(1)
+            .sortOrder(20251)
+            .build();
 
     request.setEffectiveFromTermId(fromTermId);
     request.setEffectiveToTermId(toTermId);
@@ -235,13 +241,21 @@ class SyllabusServiceImplTest {
   @Test
   @DisplayName("US-10/AC-2: effectiveToTermId sau effectiveFromTermId -> hợp lệ và tạo thành công")
   void createSyllabus_ValidEffectiveTerms_Success() {
-    Instant now = Instant.parse("2026-01-01T00:00:00Z");
-    Term fromTerm = Term.builder().id(fromTermId).code("2026-HK1").startDate(now).build();
+    Term fromTerm =
+        Term.builder()
+            .id(fromTermId)
+            .code("2025-2026-HK1")
+            .academicYear("2025-2026")
+            .semester(1)
+            .sortOrder(20251)
+            .build();
     Term toTerm =
         Term.builder()
             .id(toTermId)
-            .code("2026-HK2")
-            .startDate(now.plus(180, ChronoUnit.DAYS))
+            .code("2025-2026-HK2")
+            .academicYear("2025-2026")
+            .semester(2)
+            .sortOrder(20252)
             .build();
 
     request.setEffectiveFromTermId(fromTermId);

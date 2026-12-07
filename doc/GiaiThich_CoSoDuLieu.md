@@ -132,7 +132,7 @@ users, audit_logs: dùng chung cho toàn hệ thống
 ## Nhóm E — Học kỳ, lớp học phần, sinh viên
 
 ### 3.13 `terms`, 3.14 `course_sections`, 3.15 `students`, 3.16 `enrollments`
-- `terms`: `code` (unique), `academicYear`, `startDate`, `endDate`, `status` (`OPEN | SCORE_LOCKED | CLOSED`).
+- `terms`: `code` (unique, dạng `YYYY-(YYYY+1)-HK1|HK2|HK3`), `academicYear`, `semester` (`1 | 2 | 3`), `sortOrder` (`startYear * 10 + semester`), `status` (`OPEN | SCORE_LOCKED | CLOSED`) — đã bỏ `startDate`/`endDate` theo ADR 0018.
 - `course_sections`: `code` (unique), `courseId`, `syllabusId`, `termId`, `lecturerIds[]`, `enrolledCount`, `status` (`OPEN | CLOSED | LOCKED`).
 - `students`: `studentCode` (unique), `facultyId` (liên kết Khoa quản lý sinh viên), `cohort`, `fullName`, `status`.
 - `enrollments`: `{ sectionId, studentId }` (unique), `status` (`ENROLLED | WITHDRAWN`), `enrolledAt`. Tập sinh viên có `status = ENROLLED` của lớp là mẫu số $N_{\text{section}}$.

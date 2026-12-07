@@ -45,12 +45,7 @@ class ImportBatchOverwriteIntegrationTest extends ScoreImportIntegrationBase {
   private String initialBatchId;
 
   @BeforeEach
-  void seedInitialConfirmedScoresAndTermDates() throws Exception {
-    Instant now = Instant.now();
-    term.setStartDate(now.minus(30, ChronoUnit.DAYS));
-    term.setEndDate(now.plus(60, ChronoUnit.DAYS));
-    mongo().save(term);
-
+  void seedInitialConfirmedScores() throws Exception {
     String seedCsv = csv(s1.getStudentCode() + ",2,3", s2.getStudentCode() + ",3,4");
     initialBatchId = uploadAndValidate(seedCsv, "BLANK");
     mockMvc
@@ -254,12 +249,8 @@ class ImportBatchOverwriteIntegrationTest extends ScoreImportIntegrationBase {
   }
 
   @Test
-  @DisplayName(
-      "Học kỳ đã qua endDate nhưng trạng thái vẫn OPEN vẫn cho phép import/ghi đè điểm (giảng viên nhập trễ sau kết thúc môn)")
-  void overwrite_afterTermEndDateWhileTermStillOpen_isAllowed() throws Exception {
-    Instant now = Instant.now();
-    term.setStartDate(now.minus(120, ChronoUnit.DAYS));
-    term.setEndDate(now.minus(5, ChronoUnit.DAYS));
+  @DisplayName("Học kỳ trạng thái OPEN cho phép import/ghi đè điểm")
+  void overwrite_whenTermStillOpen_isAllowed() throws Exception {
     term.setStatus(TermStatus.OPEN);
     mongo().save(term);
 

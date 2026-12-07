@@ -17,6 +17,7 @@ import com.hcmute.lms.lmsapi.exception.BusinessRuleViolationException;
 import com.hcmute.lms.lmsapi.repository.CloPiLinkRepository;
 import com.hcmute.lms.lmsapi.repository.PiRepository;
 import com.hcmute.lms.lmsapi.repository.PloRepository;
+import com.hcmute.lms.lmsapi.util.TermOrderingUtils;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -359,11 +360,8 @@ class ProgramOutcomeCalculationEngine {
     }
     Term cand = termMap.get(candidateTermId);
     Term curr = termMap.get(currentTermId);
-    if (cand != null
-        && curr != null
-        && cand.getStartDate() != null
-        && curr.getStartDate() != null) {
-      return cand.getStartDate().isAfter(curr.getStartDate());
+    if (cand != null && curr != null) {
+      return TermOrderingUtils.compare(cand, curr) > 0;
     }
     return candidateTermId.compareTo(currentTermId) > 0;
   }
