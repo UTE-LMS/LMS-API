@@ -122,4 +122,26 @@ public final class CsvUtils {
     }
     return true;
   }
+
+  /** Bọc dấu ngoặc kép theo RFC 4180 khi giá trị chứa dấu phẩy, ngoặc kép hoặc ký tự xuống dòng. */
+  public static String escapeCsv(String value) {
+    if (value == null) {
+      return "";
+    }
+    if (value.contains(",")
+        || value.contains("\"")
+        || value.contains("\n")
+        || value.contains("\r")) {
+      return "\"" + value.replace("\"", "\"\"") + "\"";
+    }
+    return value;
+  }
+
+  /** Chuẩn hóa tên tệp chỉ giữ chữ cái, số, dấu gạch ngang và gạch dưới. */
+  public static String sanitizeFileName(String value, String fallback) {
+    if (value == null || value.isBlank()) {
+      return fallback;
+    }
+    return value.replaceAll("[^a-zA-Z0-9-_]", "_");
+  }
 }

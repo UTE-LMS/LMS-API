@@ -30,7 +30,7 @@ public class AuditLogRepositoryCustomImpl implements AuditLogRepositoryCustom {
   @Override
   public List<AuditLog> findLogsByCriteria(
       String collection, String entityId, AuditAction action, Instant from, Instant to, int limit) {
-    Query query = buildQuery(null, collection, entityId, action, from, to);
+    Query query = buildQuery(null, null, collection, entityId, action, from, to);
     query.with(Sort.by(Sort.Direction.DESC, "at"));
 
     if (limit > 0) {
@@ -43,13 +43,14 @@ public class AuditLogRepositoryCustomImpl implements AuditLogRepositoryCustom {
   @Override
   public Page<AuditLog> searchLogs(
       String userId,
+      String facultyId,
       String collection,
       String entityId,
       AuditAction action,
       Instant from,
       Instant to,
       Pageable pageable) {
-    Query query = buildQuery(userId, collection, entityId, action, from, to);
+    Query query = buildQuery(userId, facultyId, collection, entityId, action, from, to);
 
     // Đếm trên truy vấn chưa phân trang; _id làm khóa phụ để thứ tự giữa các trang ổn định khi
     // nhiều dòng trùng thời điểm.
@@ -63,6 +64,7 @@ public class AuditLogRepositoryCustomImpl implements AuditLogRepositoryCustom {
 
   private Query buildQuery(
       String userId,
+      String facultyId,
       String collection,
       String entityId,
       AuditAction action,
@@ -73,6 +75,10 @@ public class AuditLogRepositoryCustomImpl implements AuditLogRepositoryCustom {
     if (userId != null && !userId.isBlank()) {
       // userId được lưu dạng BSON ObjectId (xem AuditLog.userId) nên phải so sánh bằng ObjectId.
       criteriaList.add(Criteria.where("userId").is(new ObjectId(userId.trim())));
+    }
+
+    if (facultyId != null && !facultyId.isBlank()) {
+      criteriaList.add(Criteria.where("facultyId").is(new ObjectId(facultyId.trim())));
     }
 
     if (collection != null && !collection.isBlank()) {

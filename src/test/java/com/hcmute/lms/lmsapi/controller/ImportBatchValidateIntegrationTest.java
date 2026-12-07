@@ -282,7 +282,7 @@ class ImportBatchValidateIntegrationTest extends ScoreImportIntegrationBase {
       "Chung: người ngoài lớp không kiểm tra/xem lỗi lô; QA trong phạm vi lớp xem được nhưng không kiểm tra; id lạ -> 403/400")
   void authorizationOnBatchEndpoints() throws Exception {
     String id = uploadAndValidateAllowErrors(csv("NOPE,1,1"));
-    String qa = fixtures.bearerFor(Role.QA);
+    String dean = fixtures.bearerFor(Role.DEAN);
 
     mockMvc
         .perform(postAction(otherLecturerToken, id, "validate"))
@@ -293,12 +293,10 @@ class ImportBatchValidateIntegrationTest extends ScoreImportIntegrationBase {
     mockMvc
         .perform(getAs(otherLecturerToken, "/api/v1/import-batches/{id}/errors", id))
         .andExpect(status().isForbidden());
-    mockMvc.perform(postAction(qa, id, "validate")).andExpect(status().isForbidden());
+    mockMvc.perform(postAction(dean, id, "validate")).andExpect(status().isForbidden());
     mockMvc
-        .perform(getAs(qa, "/api/v1/import-batches/{id}", id))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.status").value("HAS_ERRORS"));
-    mockMvc.perform(getAs(qa, "/api/v1/import-batches/{id}/errors", id)).andExpect(status().isOk());
+        .perform(getAs(dean, "/api/v1/import-batches/{id}", id))
+        .andExpect(status().isForbidden());
     mockMvc
         .perform(
             getAs(

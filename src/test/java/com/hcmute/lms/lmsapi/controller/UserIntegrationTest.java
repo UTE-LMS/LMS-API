@@ -179,7 +179,7 @@ class UserIntegrationTest {
               .email("new_test@hcmute.edu.vn")
               .password(RAW_PASSWORD)
               .fullName("New Test User")
-              .roles(List.of(Role.QA))
+              .roles(List.of(Role.VICE_DEAN))
               .build();
 
       ApiTestSupport.performJson(
@@ -336,7 +336,7 @@ class UserIntegrationTest {
               .email("unique_email@hcmute.edu.vn")
               .password(RAW_PASSWORD)
               .fullName("Duplicate User")
-              .roles(List.of(Role.QA))
+              .roles(List.of(Role.VICE_DEAN))
               .build();
 
       ApiTestSupport.expectConflict(
@@ -353,7 +353,7 @@ class UserIntegrationTest {
               .email("target_user@hcmute.edu.vn") // đã tồn tại
               .password(RAW_PASSWORD)
               .fullName("Duplicate Email User")
-              .roles(List.of(Role.QA))
+              .roles(List.of(Role.VICE_DEAN))
               .build();
 
       ApiTestSupport.expectConflict(

@@ -55,7 +55,11 @@ import com.hcmute.lms.lmsapi.repository.StudentRepository;
 import com.hcmute.lms.lmsapi.repository.StudentResultRepository;
 import com.hcmute.lms.lmsapi.repository.TermRepository;
 import com.hcmute.lms.lmsapi.repository.UserRepository;
+import com.hcmute.lms.lmsapi.service.impl.AnalyticsMatrixSupport;
+import com.hcmute.lms.lmsapi.service.impl.AnalyticsScopeResolver;
 import com.hcmute.lms.lmsapi.service.impl.AnalyticsServiceImpl;
+import com.hcmute.lms.lmsapi.service.impl.CourseAnalyticsMatrixBuilder;
+import com.hcmute.lms.lmsapi.service.impl.ProgramAnalyticsMatrixBuilder;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Optional;
@@ -64,7 +68,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -95,16 +98,65 @@ class AnalyticsServiceImplTest {
   @Spy private MatrixCsvExporter matrixCsvExporter = new MatrixCsvExporter();
   @Spy private MatrixExcelExporter matrixExcelExporter = new MatrixExcelExporter();
 
-  @InjectMocks private AnalyticsServiceImpl analyticsService;
+  private AnalyticsServiceImpl analyticsService;
 
   private UserPrincipal adminPrincipal;
-  private UserPrincipal qaPrincipal;
+  private UserPrincipal viceDeanPrincipal;
   private UserPrincipal pmPrincipal;
   private UserPrincipal lecturerPrincipal;
   private CalculationRun successRun;
 
   @BeforeEach
   void setUp() {
+    AnalyticsScopeResolver scopeResolver =
+        new AnalyticsScopeResolver(
+            calculationRunRepository,
+            courseSectionRepository,
+            programCourseRepository,
+            scopeAuthorizationService);
+    AnalyticsMatrixSupport matrixSupport =
+        new AnalyticsMatrixSupport(
+            mongoTemplate,
+            courseSectionRepository,
+            cloRepository,
+            piRepository,
+            ploRepository,
+            assessmentRepository,
+            scopeAuthorizationService,
+            scopeResolver);
+    ProgramAnalyticsMatrixBuilder programMatrixBuilder =
+        new ProgramAnalyticsMatrixBuilder(
+            aggregateResultRepository,
+            studentResultRepository,
+            courseSectionRepository,
+            termRepository,
+            programCourseRepository,
+            ploRepository,
+            programVersionRepository,
+            scopeAuthorizationService,
+            scopeResolver,
+            matrixSupport);
+    CourseAnalyticsMatrixBuilder courseMatrixBuilder =
+        new CourseAnalyticsMatrixBuilder(
+            mongoTemplate,
+            aggregateResultRepository,
+            studentResultRepository,
+            courseSectionRepository,
+            programCourseRepository,
+            scopeAuthorizationService,
+            userRepository,
+            studentRepository,
+            enrollmentRepository,
+            scopeResolver,
+            matrixSupport);
+    analyticsService =
+        new AnalyticsServiceImpl(
+            scopeResolver,
+            matrixSupport,
+            programMatrixBuilder,
+            courseMatrixBuilder,
+            matrixCsvExporter,
+            matrixExcelExporter);
     adminPrincipal =
         UserPrincipal.builder()
             .id("user_admin")
@@ -112,15 +164,20 @@ class AnalyticsServiceImplTest {
             .roles(List.of(Role.ADMIN))
             .build();
 
-    qaPrincipal =
-        UserPrincipal.builder().id("user_qa").username("qa").roles(List.of(Role.QA)).build();
+    viceDeanPrincipal =
+        UserPrincipal.builder()
+            .id("user_vicedean")
+            .username("vicedean")
+            .facultyId("fac_1")
+            .roles(List.of(Role.VICE_DEAN))
+            .build();
 
     pmPrincipal =
         UserPrincipal.builder()
-            .id("user_pm")
-            .username("pm")
+            .id("user_dean")
+            .username("dean")
             .facultyId("fac_1")
-            .roles(List.of(Role.PROGRAM_MANAGER))
+            .roles(List.of(Role.DEAN))
             .build();
 
     lecturerPrincipal =
@@ -177,14 +234,17 @@ class AnalyticsServiceImplTest {
     }
 
     @Test
-    @DisplayName("QA với Strict Empty Scope có toàn quyền đọc toàn hệ thống")
-    void shouldAllowQaWithStrictEmptyScopeAccess() {
+    @DisplayName("VICE_DEAN trong phạm vi Khoa có quyền đọc kết quả CTĐT của Khoa")
+    void shouldAllowViceDeanInScopeAccess() {
       AnalyticsQueryRequest req =
           AnalyticsQueryRequest.builder()
               .dimension(AnalyticsDimension.COHORT)
               .programVersionId("pv_any")
               .build();
 
+      when(scopeAuthorizationService.canAccessProgramVersion(
+              viceDeanPrincipal, "pv_any", AccessType.READ))
+          .thenReturn(true);
       when(calculationRunRepository.findByProgramVersionIdOrderByStartedAtDesc("pv_any"))
           .thenReturn(List.of(successRun));
       when(ploRepository.findByProgramVersionIdOrderByCodeAsc("pv_any")).thenReturn(List.of());
@@ -193,7 +253,8 @@ class AnalyticsServiceImplTest {
       when(studentResultRepository.findByRunIdAndLevel("run_success_1", ResultLevel.PLO))
           .thenReturn(List.of());
 
-      AnalyticsMatrixResponse response = analyticsService.getAnalyticsMatrix(req, qaPrincipal);
+      AnalyticsMatrixResponse response =
+          analyticsService.getAnalyticsMatrix(req, viceDeanPrincipal);
       assertThat(response).isNotNull();
       assertThat(response.getDimension()).isEqualTo(AnalyticsDimension.COHORT);
     }

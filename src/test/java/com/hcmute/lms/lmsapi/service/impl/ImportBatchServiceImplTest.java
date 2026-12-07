@@ -86,6 +86,16 @@ class ImportBatchServiceImplTest {
 
   @BeforeEach
   void setUp() {
+    ImportColumnMappingResolver columnMappingResolver =
+        new ImportColumnMappingResolver(batchRepository, assessmentItemValidator);
+    ImportBatchConfirmProcessor confirmProcessor =
+        new ImportBatchConfirmProcessor(
+            batchRepository,
+            scoreRepository,
+            assessmentRepository,
+            batchMapper,
+            auditService,
+            mongoTemplate);
     service =
         new ImportBatchServiceImpl(
             sectionRepository,
@@ -99,12 +109,12 @@ class ImportBatchServiceImplTest {
             syllabusRepository,
             programCourseRepository,
             programVersionRepository,
-            assessmentItemValidator,
             fileStorage,
             rowValidator,
             batchMapper,
             auditService,
-            mongoTemplate);
+            columnMappingResolver,
+            confirmProcessor);
     sectionId = new ObjectId().toHexString();
     assessmentId = new ObjectId().toHexString();
     termId = new ObjectId().toHexString();

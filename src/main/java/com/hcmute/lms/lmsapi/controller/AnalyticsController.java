@@ -49,7 +49,7 @@ public class AnalyticsController {
    * @return ma trận phân tích 2 chiều kèm các chỉ số đạt chuẩn
    */
   @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
-  @PreAuthorize("hasAnyRole('ADMIN', 'QA', 'PROGRAM_MANAGER', 'LECTURER')")
+  @PreAuthorize("hasAnyRole('ADMIN', 'DEAN', 'VICE_DEAN', 'LECTURER')")
   public ResponseEntity<AnalyticsMatrixResponse> getAnalytics(
       @Valid @ModelAttribute AnalyticsQueryRequest request,
       @AuthenticationPrincipal UserPrincipal principal) {
@@ -70,7 +70,7 @@ public class AnalyticsController {
    * @return file CSV UTF-8 BOM hoặc Excel {@code .xlsx}
    */
   @GetMapping("/export")
-  @PreAuthorize("hasAnyRole('ADMIN', 'QA', 'PROGRAM_MANAGER', 'LECTURER')")
+  @PreAuthorize("hasAnyRole('ADMIN', 'DEAN', 'VICE_DEAN', 'LECTURER')")
   public ResponseEntity<byte[]> exportAnalytics(
       @Valid @ModelAttribute AnalyticsQueryRequest request,
       @RequestParam(name = "format", defaultValue = "csv") String format,

@@ -4,6 +4,7 @@ import com.hcmute.lms.lmsapi.dto.AssessmentScoreTemplate;
 import com.hcmute.lms.lmsapi.dto.CourseImportResultResponse;
 import com.hcmute.lms.lmsapi.dto.CourseRequest;
 import com.hcmute.lms.lmsapi.dto.CourseResponse;
+import com.hcmute.lms.lmsapi.dto.CourseSyllabusLecturersRequest;
 import com.hcmute.lms.lmsapi.dto.CourseUpdateRequest;
 import com.hcmute.lms.lmsapi.dto.PageResponse;
 import com.hcmute.lms.lmsapi.dto.UserPrincipal;
@@ -78,12 +79,12 @@ public class CourseController {
 
   @PostMapping
   @PreAuthorize(
-      "hasRole('ADMIN') or (hasRole('PROGRAM_MANAGER') and (#request.facultyId == null or authentication.principal.facultyId == #request.facultyId))")
+      "hasRole('ADMIN') or (hasAnyRole('DEAN', 'VICE_DEAN') and (#request.facultyId == null or authentication.principal.facultyId == #request.facultyId))")
   public ResponseEntity<CourseResponse> createCourse(
       @Valid @RequestBody CourseRequest request, @AuthenticationPrincipal UserPrincipal principal) {
     if (principal != null && !hasRole(principal, Role.ADMIN)) {
       if (principal.getFacultyId() == null) {
-        throw new AccessDeniedException("Program Manager chưa được gán vào Khoa nào");
+        throw new AccessDeniedException("Tài khoản quản lý Khoa chưa được gán vào Khoa nào");
       }
       if (request.getFacultyId() == null) {
         request.setFacultyId(principal.getFacultyId());
@@ -96,7 +97,7 @@ public class CourseController {
   @GetMapping(
       value = "/import-template",
       produces = {ImportTemplateResponses.CSV_MEDIA_TYPE, ImportTemplateResponses.XLSX_MEDIA_TYPE})
-  @PreAuthorize("hasAnyRole('ADMIN', 'PROGRAM_MANAGER')")
+  @PreAuthorize("hasAnyRole('ADMIN', 'DEAN', 'VICE_DEAN')")
   public ResponseEntity<byte[]> getImportTemplateCsv(
       @RequestParam(name = "format", defaultValue = "csv") String format) {
     log.info("API request: GET /api/v1/courses/import-template");
@@ -106,7 +107,7 @@ public class CourseController {
 
   @PostMapping(value = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   @PreAuthorize(
-      "hasRole('ADMIN') or (hasRole('PROGRAM_MANAGER') and (#facultyId == null or authentication.principal.facultyId == #facultyId))")
+      "hasRole('ADMIN') or (hasAnyRole('DEAN', 'VICE_DEAN') and (#facultyId == null or authentication.principal.facultyId == #facultyId))")
   public ResponseEntity<CourseImportResultResponse> importCourses(
       @RequestParam("file") MultipartFile file,
       @RequestParam(value = "facultyId", required = false) String facultyId,
@@ -115,7 +116,7 @@ public class CourseController {
     String effectiveFacultyId = facultyId;
     if (principal != null && !isAdmin) {
       if (principal.getFacultyId() == null) {
-        throw new AccessDeniedException("Program Manager chưa được gán vào Khoa nào");
+        throw new AccessDeniedException("Tài khoản quản lý Khoa chưa được gán vào Khoa nào");
       }
       if (effectiveFacultyId == null) {
         effectiveFacultyId = principal.getFacultyId();
@@ -129,7 +130,7 @@ public class CourseController {
 
   @PutMapping("/{id}")
   @PreAuthorize(
-      "hasRole('ADMIN') or (hasRole('PROGRAM_MANAGER') and @scopeAuthorizationService.canManageCourse(authentication.principal, #id))")
+      "hasRole('ADMIN') or (hasAnyRole('DEAN', 'VICE_DEAN') and @scopeAuthorizationService.canManageCourse(authentication.principal, #id))")
   public ResponseEntity<CourseResponse> updateCourse(
       @PathVariable("id")
           @Pattern(
@@ -144,15 +145,29 @@ public class CourseController {
       if (request.getFacultyId() != null
           && !request.getFacultyId().equals(existing.getFacultyId())) {
         throw new AccessDeniedException(
-            "Program Manager không có quyền chuyển Khoa chủ quản của học phần");
+            "Quản lý Khoa không có quyền chuyển Khoa chủ quản của học phần");
       }
     }
     return ResponseEntity.ok(courseService.updateCourse(id, request));
   }
 
+  @PutMapping("/{id}/syllabus-lecturers")
+  @PreAuthorize(
+      "hasRole('ADMIN') or (hasAnyRole('DEAN', 'VICE_DEAN') and @scopeAuthorizationService.canManageCourse(authentication.principal, #id))")
+  public ResponseEntity<CourseResponse> updateSyllabusLecturers(
+      @PathVariable("id")
+          @Pattern(
+              regexp = "^[0-9a-fA-F]{24}$",
+              message = "ID học phần phải là ObjectId 24 ký tự hex")
+          String id,
+      @Valid @RequestBody CourseSyllabusLecturersRequest request) {
+    log.info("API request: PUT /api/v1/courses/{}/syllabus-lecturers", id);
+    return ResponseEntity.ok(courseService.updateSyllabusLecturers(id, request.getLecturerIds()));
+  }
+
   @DeleteMapping("/{id}")
   @PreAuthorize(
-      "hasRole('ADMIN') or (hasRole('PROGRAM_MANAGER') and @scopeAuthorizationService.canManageCourse(authentication.principal, #id))")
+      "hasRole('ADMIN') or (hasAnyRole('DEAN', 'VICE_DEAN') and @scopeAuthorizationService.canManageCourse(authentication.principal, #id))")
   public ResponseEntity<Void> deleteCourse(
       @PathVariable("id")
           @Pattern(

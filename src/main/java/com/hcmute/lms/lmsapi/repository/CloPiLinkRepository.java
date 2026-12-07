@@ -21,4 +21,6 @@ public interface CloPiLinkRepository extends MongoRepository<CloPiLink, String> 
   boolean existsByPiId(String piId);
 
   void deleteBySyllabusId(String syllabusId);
+
+  void deleteBySyllabusIdAndProgramVersionId(String syllabusId, String programVersionId);
 }

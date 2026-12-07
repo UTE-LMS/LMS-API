@@ -301,7 +301,7 @@ class CalculationAndReportIntegrationTest extends IntegrationTestBase {
                 .updatedAt(Instant.now())
                 .build());
 
-    String qaToken = fixtures.bearerFor(Role.QA);
+    String qaToken = fixtures.bearerFor(Role.ADMIN);
     String otherLecturerToken = fixtures.bearerFor(Role.LECTURER);
 
     CalculationRunRequest runReq =
@@ -540,7 +540,7 @@ class CalculationAndReportIntegrationTest extends IntegrationTestBase {
 
     Faculty fac1 = fixtures.faculty();
     Faculty fac2 = fixtures.faculty();
-    com.hcmute.lms.lmsapi.document.User pm1 = fixtures.user(Role.PROGRAM_MANAGER);
+    com.hcmute.lms.lmsapi.document.User pm1 = fixtures.user(Role.DEAN);
     pm1.setFacultyId(fac1.getId());
     mongo().save(pm1);
     String pm1Token = fixtures.bearer(pm1);

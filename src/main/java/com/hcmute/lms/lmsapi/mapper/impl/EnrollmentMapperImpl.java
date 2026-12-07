@@ -19,6 +19,7 @@ public class EnrollmentMapperImpl implements EnrollmentMapper {
         .sectionId(enrollment.getSectionId())
         .studentId(enrollment.getStudentId())
         .studentCode(student != null ? student.getStudentCode() : null)
+        .studentName(student != null ? student.getFullName() : null)
         .cohort(student != null ? student.getCohort() : null)
         .status(enrollment.getStatus())
         .enrolledAt(enrollment.getEnrolledAt())

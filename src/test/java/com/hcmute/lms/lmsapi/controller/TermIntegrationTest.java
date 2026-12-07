@@ -29,7 +29,7 @@ class TermIntegrationTest extends IntegrationTestBase {
   @BeforeEach
   void setUpTokens() {
     adminToken = fixtures.bearerFor(Role.ADMIN);
-    pmToken = fixtures.bearerFor(Role.PROGRAM_MANAGER);
+    pmToken = fixtures.bearerFor(Role.DEAN);
     lecturerToken = fixtures.bearerFor(Role.LECTURER);
   }
 

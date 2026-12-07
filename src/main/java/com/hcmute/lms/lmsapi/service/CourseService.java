@@ -6,6 +6,7 @@ import com.hcmute.lms.lmsapi.dto.CourseRequest;
 import com.hcmute.lms.lmsapi.dto.CourseResponse;
 import com.hcmute.lms.lmsapi.dto.CourseUpdateRequest;
 import com.hcmute.lms.lmsapi.dto.PageResponse;
+import java.util.List;
 import org.springframework.web.multipart.MultipartFile;
 
 public interface CourseService {
@@ -28,6 +29,8 @@ public interface CourseService {
   CourseResponse updateCourse(String id, CourseUpdateRequest request);
 
   void deleteCourse(String id);
+
+  CourseResponse updateSyllabusLecturers(String id, List<String> lecturerIds);
 
   default CourseImportResultResponse importCourses(MultipartFile file) {
     return importCourses(file, null);

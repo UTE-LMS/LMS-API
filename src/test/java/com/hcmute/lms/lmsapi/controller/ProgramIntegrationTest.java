@@ -139,9 +139,9 @@ class ProgramIntegrationTest {
     program.setFacultyId(facultyId);
     program = programRepository.save(program);
 
-    managerUser = createUser("f02_manager_" + SUFFIX, Role.PROGRAM_MANAGER, facultyId);
-    qaUser = createUser("f02_qa_" + SUFFIX, Role.QA, null);
-    qaOutOfScopeUser = createUser("f02_qa_out_" + SUFFIX, Role.QA, null);
+    managerUser = createUser("f02_manager_" + SUFFIX, Role.DEAN, facultyId);
+    qaUser = createUser("f02_qa_" + SUFFIX, Role.VICE_DEAN, facultyId);
+    qaOutOfScopeUser = createUser("f02_qa_out_" + SUFFIX, Role.VICE_DEAN, null);
     adminUser = createUser("f02_admin_" + SUFFIX, Role.ADMIN, null);
     lecturerUser = createUser("f02_lecturer_" + SUFFIX, Role.LECTURER, null);
 
@@ -230,7 +230,7 @@ class ProgramIntegrationTest {
         .andExpect(status().isForbidden());
 
     ApiTestSupport.performJson(mockMvc, objectMapper, post("/api/v1/programs"), adminToken, request)
-        .andExpect(status().isForbidden());
+        .andExpect(status().isUnprocessableContent());
 
     ApiTestSupport.performJson(
             mockMvc, objectMapper, post("/api/v1/programs"), managerToken, request)

@@ -432,16 +432,15 @@ class ImportBatchUploadIntegrationTest extends ScoreImportIntegrationBase {
 
   @Test
   @DisplayName(
-      "Chung: người ngoài lớp (GV khác), ADMIN, vai trò khác và người chưa đăng nhập không tải được lô")
+      "Chung: người ngoài lớp (GV khác), DEAN/VICE_DEAN và người chưa đăng nhập không tải được lô; ADMIN được tải")
   void authorizationOnUpload() throws Exception {
-    String qa = fixtures.bearerFor(Role.QA);
-    String pm = fixtures.bearerFor(Role.PROGRAM_MANAGER);
+    String viceDean = fixtures.bearerFor(Role.VICE_DEAN);
+    String dean = fixtures.bearerFor(Role.DEAN);
 
     mockMvc
         .perform(upload(otherLecturerToken, goodCsv(), "BLANK", defaultMapping()))
         .andExpect(status().isForbidden());
-    // Plan F05b §6: chỉ LECTURER (lớp mình) nhập điểm; ADMIN và các vai trò đọc không có quyền này.
-    for (String token : new String[] {adminToken, qa, pm}) {
+    for (String token : new String[] {viceDean, dean}) {
       mockMvc
           .perform(upload(token, goodCsv(), "BLANK", defaultMapping()))
           .andExpect(status().isForbidden());

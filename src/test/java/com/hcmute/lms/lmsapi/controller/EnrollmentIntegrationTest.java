@@ -115,7 +115,8 @@ class EnrollmentIntegrationTest extends IntegrationTestBase {
         .andExpect(jsonPath("$.enrolled").value(42))
         .andExpect(jsonPath("$.withdrawn").value(3));
 
-    // Tìm theo MSSV không làm lộ fullName trong EnrollmentResponse
+    // Tìm theo MSSV trả đúng studentCode và studentName, không làm lộ raw fullName trong
+    // EnrollmentResponse
     mockMvc
         .perform(
             getAs(
@@ -127,6 +128,7 @@ class EnrollmentIntegrationTest extends IntegrationTestBase {
         .andExpect(jsonPath("$.totalElements").value(1))
         .andExpect(jsonPath("$.enrollments", hasSize(1)))
         .andExpect(jsonPath("$.enrollments[0].studentCode").value(targetStudent.getStudentCode()))
+        .andExpect(jsonPath("$.enrollments[0].studentName").value(targetStudent.getFullName()))
         .andExpect(jsonPath("$.enrollments[0].fullName").doesNotExist())
         .andExpect(jsonPath("$.enrolled").value(42));
 
@@ -161,7 +163,9 @@ class EnrollmentIntegrationTest extends IntegrationTestBase {
         .perform(getAs(adminToken, "/api/v1/sections/{id}/enrollments", section.getId()))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.enrollments[0].studentCode").value(sorted.get(0)))
+        .andExpect(jsonPath("$.enrollments[0].studentName").value("Sinh viên " + sorted.get(0)))
         .andExpect(jsonPath("$.enrollments[1].studentCode").value(sorted.get(1)))
+        .andExpect(jsonPath("$.enrollments[1].studentName").value("Sinh viên " + sorted.get(1)))
         .andExpect(jsonPath("$.enrollments[0].fullName").doesNotExist())
         .andExpect(jsonPath("$.enrollments[0].email").doesNotExist());
   }

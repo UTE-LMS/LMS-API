@@ -75,13 +75,17 @@ class UserServiceImplTest {
 
   @BeforeEach
   void setUp() {
+    UserImportHelper userImportHelper =
+        new UserImportHelper(
+            userRepository, facultyRepository, passwordEncoder, passwordPolicyValidator);
     userService =
         new UserServiceImpl(
             userRepository,
             facultyRepository,
             userMapper,
             passwordEncoder,
-            passwordPolicyValidator);
+            passwordPolicyValidator,
+            userImportHelper);
 
     sampleTargetUser =
         User.builder()
@@ -152,7 +156,7 @@ class UserServiceImplTest {
               .email("user@hcmute.edu.vn")
               .password("Password123!")
               .fullName("User")
-              .roles(List.of(Role.QA))
+              .roles(List.of(Role.DEAN))
               .build();
 
       when(userRepository.existsByUsername("existing_user")).thenReturn(true);
@@ -174,7 +178,7 @@ class UserServiceImplTest {
               .email("existing@hcmute.edu.vn")
               .password("Password123!")
               .fullName("User")
-              .roles(List.of(Role.QA))
+              .roles(List.of(Role.DEAN))
               .build();
 
       when(userRepository.existsByUsername("new_user")).thenReturn(false);
@@ -486,8 +490,8 @@ class UserServiceImplTest {
       List<User> saved =
           importValidUsers(
               "username,email,password,fullName,roles,facultyCode\n"
-                  + "pm_fit,pm_fit@hcmute.edu.vn,Password123!,PM FIT,PROGRAM_MANAGER,FIT\n"
-                  + "gv_an,gv_an@hcmute.edu.vn,Password123!,GV An,LECTURER;QA,\n");
+                  + "pm_fit,pm_fit@hcmute.edu.vn,Password123!,PM FIT,DEAN,FIT\n"
+                  + "gv_an,gv_an@hcmute.edu.vn,Password123!,GV An,LECTURER;VICE_DEAN,\n");
 
       assertThat(saved)
           .allSatisfy(
@@ -507,7 +511,7 @@ class UserServiceImplTest {
           importValidUsers(
               "username,email,password,fullName,roles,facultyCode,status\n"
                   + "user_locked,locked@hcmute.edu.vn,Password123!,User Locked,LECTURER,,LOCKED\n"
-                  + "user_invalid,invalid@hcmute.edu.vn,Password123!,User Invalid,QA,,INVALID_STATUS\n");
+                  + "user_invalid,invalid@hcmute.edu.vn,Password123!,User Invalid,VICE_DEAN,,INVALID_STATUS\n");
 
       assertThat(saved).extracting(User::getStatus).containsOnly(UserStatus.ACTIVE);
     }

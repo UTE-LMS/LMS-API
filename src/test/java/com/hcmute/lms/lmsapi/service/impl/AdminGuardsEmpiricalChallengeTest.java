@@ -66,9 +66,16 @@ class AdminGuardsEmpiricalChallengeTest {
 
   @BeforeEach
   void setUp() {
+    UserImportHelper userImportHelper =
+        new UserImportHelper(userRepository, null, passwordEncoder, passwordPolicyValidator);
     userService =
         new UserServiceImpl(
-            userRepository, null, userMapper, passwordEncoder, passwordPolicyValidator);
+            userRepository,
+            null,
+            userMapper,
+            passwordEncoder,
+            passwordPolicyValidator,
+            userImportHelper);
 
     currentAdmin =
         User.builder()
@@ -244,7 +251,7 @@ class AdminGuardsEmpiricalChallengeTest {
           UpdateUserRequest.builder()
               .email("admin@hcmute.edu.vn")
               .fullName("Admin Updated FullName")
-              .roles(List.of(Role.ADMIN, Role.QA))
+              .roles(List.of(Role.ADMIN, Role.DEAN))
               .build();
 
       UserResponse response =
@@ -419,7 +426,7 @@ class AdminGuardsEmpiricalChallengeTest {
           UpdateUserRequest.builder()
               .email("lecturer@hcmute.edu.vn")
               .fullName("Lecturer Updated")
-              .roles(List.of(Role.QA))
+              .roles(List.of(Role.VICE_DEAN))
               .build();
 
       UserResponse response = userService.updateUser(NON_ADMIN_ID, updateRequest, CURRENT_ADMIN_ID);

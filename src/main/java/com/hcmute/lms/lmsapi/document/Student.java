@@ -12,6 +12,7 @@ import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.data.mongodb.core.mapping.Field;
+import org.springframework.data.mongodb.core.mapping.FieldType;
 
 @Data
 @Builder
@@ -21,6 +22,11 @@ import org.springframework.data.mongodb.core.mapping.Field;
 public class Student {
 
   @Id private String id;
+
+  /** Định danh Khoa quản lý sinh viên (collection faculties). */
+  @Indexed
+  @Field(name = "facultyId", targetType = FieldType.OBJECT_ID)
+  private String facultyId;
 
   /** Mã số sinh viên (duy nhất toàn hệ thống). */
   @Indexed(unique = true)

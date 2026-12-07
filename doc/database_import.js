@@ -109,7 +109,7 @@ const COLLECTIONS = {
       username: STR, email: STR, passwordHash: STR, fullName: STR_N,
       facultyId: OID_N,
       status: en('ACTIVE', 'LOCKED'), tokenVersion: INT, mustChangePassword: BOOL,
-      roles: arr(en('ADMIN', 'PROGRAM_MANAGER', 'LECTURER', 'QA'))
+      roles: arr(en('ADMIN', 'DEAN', 'VICE_DEAN', 'LECTURER'))
     }),
     indexes: [[{ username: 1 }, { unique: true }], [{ email: 1 }, { unique: true }], [{ facultyId: 1 }]]
   },
@@ -168,10 +168,11 @@ const COLLECTIONS = {
   courses: {
     validator: schema(['code', 'name'], {
       facultyId: OID_N, code: STR, name: STR, credits: INT_N, isActive: BOOL,
+      assignedLecturerIds: arr(OID),
       extra: OBJ_N,
       createdAt: DATE_N, updatedAt: DATE_N
     }),
-    indexes: [[{ code: 1 }, { unique: true }], [{ facultyId: 1 }]]
+    indexes: [[{ code: 1 }, { unique: true }], [{ facultyId: 1 }], [{ assignedLecturerIds: 1 }]]
   },
 
   program_courses: {
@@ -304,6 +305,7 @@ const COLLECTIONS = {
 
   students: {
     validator: schema(['studentCode', 'fullName', 'cohort'], {
+      facultyId: OID_N,
       studentCode: STR,
       userId: OID_N,
       cohort: STR, programVersionId: OID_N,
@@ -311,7 +313,7 @@ const COLLECTIONS = {
       status: { enum: ['ACTIVE', 'SUSPENDED', 'GRADUATED', 'DROPPED_OUT', null] },
       createdAt: DATE_N, updatedAt: DATE_N
     }),
-    indexes: [[{ studentCode: 1 }, { unique: true }], [{ programVersionId: 1, cohort: 1 }], [{ userId: 1 }]]
+    indexes: [[{ studentCode: 1 }, { unique: true }], [{ facultyId: 1 }], [{ programVersionId: 1, cohort: 1 }], [{ userId: 1 }]]
   },
 
   enrollments: {
@@ -481,13 +483,13 @@ const COLLECTIONS = {
 
   audit_logs: {
     validator: schema(['at', 'action', 'entity'], {
-      at: DATE, userId: OID_N,
+      at: DATE, userId: OID_N, facultyId: OID_N,
       action: en('CREATE', 'UPDATE', 'DELETE', 'STATUS_CHANGE', 'IMPORT',
                  'SCORE_UPDATE', 'IMPORT_CONFIRM', 'ASSESSMENT_LOCK', 'ASSESSMENT_UNLOCK',
                  'RUN_CALCULATION', 'LOGIN'),
       entity: OBJ, before: OBJ_N, after: OBJ_N, reason: STR_N, ip: STR_N
     }),
-    indexes: [[{ 'entity.collection': 1, 'entity.id': 1, at: -1 }], [{ userId: 1, at: -1 }]]
+    indexes: [[{ 'entity.collection': 1, 'entity.id': 1, at: -1 }], [{ userId: 1, at: -1 }], [{ facultyId: 1, at: -1 }]]
   }
 };
 

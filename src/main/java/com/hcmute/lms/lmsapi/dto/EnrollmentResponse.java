@@ -17,6 +17,7 @@ public class EnrollmentResponse {
   private String sectionId;
   private String studentId;
   private String studentCode;
+  private String studentName;
   private String cohort;
   private EnrollmentStatus status;
   private Instant enrolledAt;

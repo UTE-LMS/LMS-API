@@ -31,10 +31,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 /**
- * Hiện thực dịch vụ phân quyền phạm vi truy cập tài nguyên lớp học phần, chương trình đào tạo, học
- * phần, đề cương và CLO (F01 / ADR 0003, ADR 0004, ADR 0005, ADR 0010). Triển khai ma trận phân
- * quyền vai trò × phạm vi × READ/WRITE, quy tắc lecturerIds độc lập, định nghĩa strict empty scope
- * và tính toán quyền tổng hợp theo phép HỢP (UNION).
+ * Hiện thực dịch vụ phân quyền phạm vi truy cập tài nguyên theo ma trận {@code doc/phan-quyen.md}
+ * (4 vai trò ADMIN, DEAN, VICE_DEAN, LECTURER; ADR 0017). Áp dụng nguyên lý fail-closed và phép HỢP
+ * (UNION) khi một tài khoản giữ nhiều vai trò.
  */
 @Slf4j
 @Service("scopeAuthorizationService")
@@ -57,28 +56,17 @@ public class ScopeAuthorizationServiceImpl implements ScopeAuthorizationService 
   @Override
   public boolean canAccessSection(
       UserPrincipal principal, String sectionId, AccessType accessType) {
-    // Nguyên tắc Fail-Closed: từ chối truy cập nếu thiếu tham số đầu vào cần thiết
     if (principal == null || sectionId == null || sectionId.isBlank() || accessType == null) {
-      log.debug(
-          "canAccessSection: Fail-closed due to null or blank parameters (principal={}, sectionId={}, accessType={})",
-          principal != null ? principal.getUsername() : null,
-          sectionId,
-          accessType);
       return false;
     }
-
     if (principal.getRoles() == null || principal.getRoles().isEmpty()) {
-      log.debug("canAccessSection: Fail-closed - user [{}] has no roles", principal.getUsername());
       return false;
     }
-
-    // Truy vấn lớp học phần từ repository; nếu không tồn tại -> fail-closed trả về false
     Optional<CourseSection> sectionOpt = courseSectionRepository.findById(sectionId.trim());
     if (sectionOpt.isEmpty()) {
       log.debug("canAccessSection: Fail-closed - section [{}] not found in database", sectionId);
       return false;
     }
-
     return canAccessLoadedSection(principal, sectionOpt.get(), accessType);
   }
 
@@ -91,26 +79,11 @@ public class ScopeAuthorizationServiceImpl implements ScopeAuthorizationService 
     if (principal.getRoles() == null || principal.getRoles().isEmpty()) {
       return false;
     }
-    String sectionId = section.getId();
-
-    // Duyệt qua từng vai trò của người dùng; nếu có ít nhất 1 vai trò hợp lệ -> cho phép
     for (Role role : principal.getRoles()) {
       if (checkRoleForSection(role, principal, section, accessType)) {
-        log.debug(
-            "canAccessSection: Access GRANTED to user [{}] for section [{}] with accessType [{}] via role [{}]",
-            principal.getUsername(),
-            sectionId,
-            accessType,
-            role);
         return true;
       }
     }
-
-    log.debug(
-        "canAccessSection: Access DENIED to user [{}] for section [{}] with accessType [{}]",
-        principal.getUsername(),
-        sectionId,
-        accessType);
     return false;
   }
 
@@ -127,48 +100,106 @@ public class ScopeAuthorizationServiceImpl implements ScopeAuthorizationService 
     return courseSectionRepository
         .findById(sectionId.trim())
         .map(section -> canManageCourseSections(principal, section.getCourseId()))
-        .orElseGet(
-            () -> {
-              log.debug("canManageSection: Fail-closed - section [{}] not found", sectionId);
-              return false;
-            });
+        .orElse(false);
   }
 
   @Override
   public boolean canAccessAssessment(
       UserPrincipal principal, String assessmentId, AccessType accessType) {
-    if (assessmentId == null || assessmentId.isBlank()) {
+    if (principal == null || assessmentId == null || assessmentId.isBlank() || accessType == null) {
       return false;
     }
     return assessmentRepository
         .findById(assessmentId.trim())
         .map(
-            assessment ->
-                assessment.getScope() == AssessmentScope.SECTION
-                    ? canAccessSection(principal, assessment.getSectionId(), accessType)
-                    : canAccessSyllabus(principal, assessment.getSyllabusId(), accessType))
-        .orElseGet(
-            () -> {
-              log.debug(
-                  "canAccessAssessment: Fail-closed - assessment [{}] not found", assessmentId);
-              return false;
-            });
+            assessment -> {
+              if (assessment.getScope() == AssessmentScope.SECTION) {
+                return canAccessSection(principal, assessment.getSectionId(), accessType);
+              }
+              return accessType == AccessType.WRITE
+                  ? canEditSyllabus(principal, assessment.getSyllabusId())
+                  : canAccessSyllabus(principal, assessment.getSyllabusId(), AccessType.READ);
+            })
+        .orElse(false);
+  }
+
+  @Override
+  public boolean canLockAssessment(UserPrincipal principal, String assessmentId) {
+    if (principal == null
+        || assessmentId == null
+        || assessmentId.isBlank()
+        || principal.getRoles() == null
+        || principal.getRoles().isEmpty()) {
+      return false;
+    }
+    if (principal.isAdmin()) {
+      return true;
+    }
+    if (!Role.hasRole(principal.getRoles(), Role.LECTURER)) {
+      return false;
+    }
+    return assessmentRepository
+        .findById(assessmentId.trim())
+        .map(
+            a -> {
+              if (a.getScope() == AssessmentScope.SYLLABUS_TEMPLATE) {
+                return a.getSyllabusId() != null && canEditSyllabus(principal, a.getSyllabusId());
+              }
+              return a.getScope() == AssessmentScope.SECTION
+                  && a.getSectionId() != null
+                  && courseSectionRepository
+                      .findById(a.getSectionId())
+                      .map(section -> isAssignedLecturer(section, principal.getId()))
+                      .orElse(false);
+            })
+        .orElse(false);
+  }
+
+  @Override
+  public boolean canManageImportBatch(UserPrincipal principal, String sectionId) {
+    if (principal == null
+        || sectionId == null
+        || sectionId.isBlank()
+        || principal.getRoles() == null
+        || principal.getRoles().isEmpty()) {
+      return false;
+    }
+    if (principal.isAdmin()) {
+      return true;
+    }
+    if (!Role.hasRole(principal.getRoles(), Role.LECTURER)) {
+      return false;
+    }
+    return courseSectionRepository
+        .findById(sectionId.trim())
+        .map(section -> isAssignedLecturer(section, principal.getId()))
+        .orElse(false);
+  }
+
+  @Override
+  public boolean canManageImportBatchById(UserPrincipal principal, String batchId) {
+    if (principal == null || batchId == null || batchId.isBlank()) {
+      return false;
+    }
+    return importBatchRepository
+        .findById(batchId.trim())
+        .map(batch -> canManageImportBatch(principal, batch.getSectionId()))
+        .orElse(false);
   }
 
   @Override
   public boolean canAccessImportBatch(
       UserPrincipal principal, String batchId, AccessType accessType) {
-    if (batchId == null || batchId.isBlank()) {
+    if (batchId == null || batchId.isBlank() || accessType == null) {
       return false;
+    }
+    if (accessType == AccessType.WRITE) {
+      return canManageImportBatchById(principal, batchId);
     }
     return importBatchRepository
         .findById(batchId.trim())
-        .map(batch -> canAccessSection(principal, batch.getSectionId(), accessType))
-        .orElseGet(
-            () -> {
-              log.debug("canAccessImportBatch: Fail-closed - import batch [{}] not found", batchId);
-              return false;
-            });
+        .map(batch -> canAccessSection(principal, batch.getSectionId(), AccessType.READ))
+        .orElse(false);
   }
 
   @Override
@@ -180,48 +211,23 @@ public class ScopeAuthorizationServiceImpl implements ScopeAuthorizationService 
     return enrollmentRepository
         .findById(enrollmentId.trim())
         .map(enrollment -> canAccessSection(principal, enrollment.getSectionId(), accessType))
-        .orElseGet(
-            () -> {
-              log.debug(
-                  "canAccessEnrollment: Fail-closed - enrollment [{}] not found", enrollmentId);
-              return false;
-            });
+        .orElse(false);
   }
 
   @Override
   public boolean canAccessProgram(
       UserPrincipal principal, String programId, AccessType accessType) {
     if (principal == null || programId == null || programId.isBlank() || accessType == null) {
-      log.debug(
-          "canAccessProgram: Fail-closed due to null or blank parameters (principal={}, programId={}, accessType={})",
-          principal != null ? principal.getUsername() : null,
-          programId,
-          accessType);
       return false;
     }
-
     if (principal.getRoles() == null || principal.getRoles().isEmpty()) {
-      log.debug("canAccessProgram: Fail-closed - user [{}] has no roles", principal.getUsername());
       return false;
     }
-
     for (Role role : principal.getRoles()) {
       if (checkProgramRole(role, principal, programId, accessType)) {
-        log.debug(
-            "canAccessProgram: Access GRANTED to user [{}] for program [{}] with accessType [{}] via role [{}]",
-            principal.getUsername(),
-            programId,
-            accessType,
-            role);
         return true;
       }
     }
-
-    log.debug(
-        "canAccessProgram: Access DENIED to user [{}] for program [{}] with accessType [{}]",
-        principal.getUsername(),
-        programId,
-        accessType);
     return false;
   }
 
@@ -232,102 +238,40 @@ public class ScopeAuthorizationServiceImpl implements ScopeAuthorizationService 
         || programVersionId == null
         || programVersionId.isBlank()
         || accessType == null) {
-      log.debug(
-          "canAccessProgramVersion: Fail-closed due to null or blank parameters (principal={}, programVersionId={}, accessType={})",
-          principal != null ? principal.getUsername() : null,
-          programVersionId,
-          accessType);
       return false;
     }
-
     return programVersionRepository
         .findById(programVersionId.trim())
         .map(version -> canAccessProgram(principal, version.getProgramId(), accessType))
-        .orElseGet(
-            () -> {
-              log.debug(
-                  "canAccessProgramVersion: Fail-closed - programVersion [{}] not found in database",
-                  programVersionId);
-              return false;
-            });
+        .orElse(false);
   }
 
   @Override
   public boolean canAccessCourse(UserPrincipal principal, String courseId, AccessType accessType) {
     if (principal == null || courseId == null || courseId.isBlank() || accessType == null) {
-      log.debug("canAccessCourse: Fail-closed due to null or blank parameters");
       return false;
     }
     if (principal.getRoles() == null || principal.getRoles().isEmpty()) {
-      log.debug("canAccessCourse: Fail-closed - user [{}] has no roles", principal.getUsername());
       return false;
     }
-
-    // ADMIN luôn có toàn quyền
-    if (principal.getRoles().contains(Role.ADMIN)) {
+    if (principal.isAdmin()) {
       return true;
     }
-
-    // Môn học phải tồn tại trong CSDL
     Course course = courseRepository.findById(courseId.trim()).orElse(null);
     if (course == null) {
-      log.debug("canAccessCourse: Fail-closed - course [{}] not found in database", courseId);
       return false;
     }
-
     for (Role role : principal.getRoles()) {
       if (checkCourseRole(role, principal, course, accessType)) {
-        log.debug(
-            "canAccessCourse: Access GRANTED to user [{}] for course [{}] with accessType [{}] via role [{}]",
-            principal.getUsername(),
-            courseId,
-            accessType,
-            role);
         return true;
       }
     }
-
-    log.debug(
-        "canAccessCourse: Access DENIED to user [{}] for course [{}] with accessType [{}]",
-        principal.getUsername(),
-        courseId,
-        accessType);
     return false;
   }
 
   @Override
   public boolean canAssignCourse(UserPrincipal principal, String courseId) {
-    if (principal == null || courseId == null || courseId.isBlank()) {
-      log.debug("canAssignCourse: Fail-closed due to null or blank parameters");
-      return false;
-    }
-    if (principal.getRoles() == null || principal.getRoles().isEmpty()) {
-      log.debug("canAssignCourse: Fail-closed - user [{}] has no roles", principal.getUsername());
-      return false;
-    }
-
-    Course course = courseRepository.findById(courseId.trim()).orElse(null);
-    if (course == null) {
-      log.debug("canAssignCourse: Fail-closed - course [{}] not found in database", courseId);
-      return false;
-    }
-
-    // ADMIN hoặc PROGRAM_MANAGER cùng Khoa
-    return principal.getRoles().stream()
-        .anyMatch(
-            role -> {
-              if (role == null) {
-                return false;
-              }
-              if (role == Role.ADMIN) {
-                return true;
-              }
-              if (role == Role.PROGRAM_MANAGER) {
-                return principal.getFacultyId() != null
-                    && Objects.equals(principal.getFacultyId(), course.getFacultyId());
-              }
-              return false;
-            });
+    return canManageCourse(principal, courseId);
   }
 
   @Override
@@ -336,7 +280,7 @@ public class ScopeAuthorizationServiceImpl implements ScopeAuthorizationService 
         principal,
         programId,
         id -> programRepository.findById(id).map(p -> p.getFacultyId()),
-        false);
+        true);
   }
 
   @Override
@@ -356,11 +300,10 @@ public class ScopeAuthorizationServiceImpl implements ScopeAuthorizationService 
         || principal.getRoles() == null) {
       return false;
     }
-    if (allowAdmin && principal.getRoles().contains(Role.ADMIN)) {
+    if (allowAdmin && principal.isAdmin()) {
       return true;
     }
-    boolean isPm = principal.getRoles().contains(Role.PROGRAM_MANAGER);
-    if (!isPm || principal.getFacultyId() == null) {
+    if (!principal.isFacultyManager() || principal.getFacultyId() == null) {
       return false;
     }
     return facultyLookup
@@ -386,19 +329,55 @@ public class ScopeAuthorizationServiceImpl implements ScopeAuthorizationService 
   }
 
   @Override
-  public boolean canAccessSyllabus(
-      UserPrincipal principal, String syllabusId, AccessType accessType) {
+  public boolean canManageSyllabusStatus(UserPrincipal principal, String syllabusId) {
+    return canManageSyllabus(principal, syllabusId);
+  }
+
+  @Override
+  public boolean canEditCourseSyllabus(UserPrincipal principal, String courseId) {
+    if (principal == null
+        || courseId == null
+        || courseId.isBlank()
+        || principal.getRoles() == null
+        || principal.getRoles().isEmpty()) {
+      return false;
+    }
+    if (canManageCourse(principal, courseId)) {
+      return true;
+    }
+    if (!Role.hasRole(principal.getRoles(), Role.LECTURER)) {
+      return false;
+    }
+    return courseRepository
+        .findById(courseId.trim())
+        .map(course -> isAssignedCourseLecturer(course, principal.getId()))
+        .orElse(false);
+  }
+
+  @Override
+  public boolean canEditSyllabus(UserPrincipal principal, String syllabusId) {
     if (syllabusId == null || syllabusId.isBlank()) {
       return false;
     }
     return syllabusRepository
         .findById(syllabusId.trim())
-        .map(syllabus -> canAccessCourse(principal, syllabus.getCourseId(), accessType))
-        .orElseGet(
-            () -> {
-              log.debug("canAccessSyllabus: Fail-closed - syllabus [{}] not found", syllabusId);
-              return false;
-            });
+        .map(s -> canEditCourseSyllabus(principal, s.getCourseId()))
+        .orElse(false);
+  }
+
+  @Override
+  public boolean canAccessSyllabus(
+      UserPrincipal principal, String syllabusId, AccessType accessType) {
+    if (syllabusId == null || syllabusId.isBlank() || accessType == null) {
+      return false;
+    }
+    if (accessType == AccessType.WRITE) {
+      return canEditSyllabus(principal, syllabusId);
+    }
+    return syllabusRepository
+        .findById(syllabusId.trim())
+        .map(syllabus -> canAccessCourse(principal, syllabus.getCourseId(), AccessType.READ))
+        .orElse(false);
   }
 
   @Override
@@ -409,11 +388,7 @@ public class ScopeAuthorizationServiceImpl implements ScopeAuthorizationService 
     return cloRepository
         .findById(cloId.trim())
         .map(clo -> canAccessCourse(principal, clo.getCourseId(), accessType))
-        .orElseGet(
-            () -> {
-              log.debug("canAccessClo: Fail-closed - CLO [{}] not found", cloId);
-              return false;
-            });
+        .orElse(false);
   }
 
   @Override
@@ -424,11 +399,7 @@ public class ScopeAuthorizationServiceImpl implements ScopeAuthorizationService 
     return cloPiLinkRepository
         .findById(linkId.trim())
         .map(link -> canAccessProgramVersion(principal, link.getProgramVersionId(), accessType))
-        .orElseGet(
-            () -> {
-              log.debug("canAccessCloPiLink: Fail-closed - link [{}] not found", linkId);
-              return false;
-            });
+        .orElse(false);
   }
 
   private boolean checkCourseRole(
@@ -436,17 +407,19 @@ public class ScopeAuthorizationServiceImpl implements ScopeAuthorizationService 
     if (role == null) {
       return false;
     }
-
-    String courseId = course.getId();
     return switch (role) {
       case ADMIN -> true;
-      case LECTURER ->
-          courseSectionRepository.findByCourseId(courseId).stream()
-              .anyMatch(s -> isAssignedLecturer(s, principal.getId()));
-      case PROGRAM_MANAGER ->
+      case DEAN, VICE_DEAN ->
           principal.getFacultyId() != null
               && Objects.equals(principal.getFacultyId(), course.getFacultyId());
-      case QA -> accessType == AccessType.READ;
+      case LECTURER -> {
+        if (isAssignedCourseLecturer(course, principal.getId())) {
+          yield true;
+        }
+        yield accessType == AccessType.READ
+            && courseSectionRepository.findByCourseId(course.getId()).stream()
+                .anyMatch(s -> isAssignedLecturer(s, principal.getId()));
+      }
     };
   }
 
@@ -455,74 +428,58 @@ public class ScopeAuthorizationServiceImpl implements ScopeAuthorizationService 
     if (role == null) {
       return false;
     }
-
     return switch (role) {
-      case ADMIN -> accessType == AccessType.READ;
-      case PROGRAM_MANAGER -> {
-        if (principal.getFacultyId() == null) {
-          yield false;
-        }
-        yield programRepository
-            .findById(programId.trim())
-            .map(p -> Objects.equals(p.getFacultyId(), principal.getFacultyId()))
-            .orElse(false);
-      }
-      case QA -> accessType == AccessType.READ;
+      case ADMIN -> true;
+      case DEAN, VICE_DEAN ->
+          principal.getFacultyId() != null
+              && programRepository
+                  .findById(programId.trim())
+                  .map(p -> Objects.equals(p.getFacultyId(), principal.getFacultyId()))
+                  .orElse(false);
       case LECTURER -> false;
     };
   }
 
   private boolean checkRoleForSection(
       Role role, UserPrincipal principal, CourseSection section, AccessType accessType) {
-    if (role == null) {
+    if (role == null || accessType == null) {
       return false;
     }
-
-    String courseId = section.getCourseId();
-    String userId = principal.getId();
-
-    if (accessType == AccessType.WRITE) {
-      return switch (role) {
-        case ADMIN -> true;
-        case LECTURER -> isAssignedLecturer(section, userId);
-        case PROGRAM_MANAGER, QA -> false;
-      };
-    } else if (accessType == AccessType.READ) {
-      return switch (role) {
-        case ADMIN, QA -> true;
-        case LECTURER -> isAssignedLecturer(section, userId);
-        case PROGRAM_MANAGER ->
-            principal.getFacultyId() != null
-                && courseId != null
-                && courseRepository
-                    .findById(courseId)
-                    .map(c -> Objects.equals(c.getFacultyId(), principal.getFacultyId()))
-                    .orElse(false);
-      };
-    }
-
-    return false;
+    return switch (role) {
+      case ADMIN -> true;
+      case LECTURER -> isAssignedLecturer(section, principal.getId());
+      case DEAN, VICE_DEAN ->
+          principal.getFacultyId() != null
+              && section.getCourseId() != null
+              && courseRepository
+                  .findById(section.getCourseId())
+                  .map(c -> Objects.equals(c.getFacultyId(), principal.getFacultyId()))
+                  .orElse(false);
+    };
   }
 
   private boolean isAssignedLecturer(CourseSection section, String userId) {
-    if (section.getLecturerIds() == null || userId == null) {
-      return false;
-    }
-    return section.getLecturerIds().contains(userId);
+    return section != null
+        && section.getLecturerIds() != null
+        && userId != null
+        && section.getLecturerIds().contains(userId);
+  }
+
+  private boolean isAssignedCourseLecturer(Course course, String userId) {
+    return course != null
+        && course.getAssignedLecturerIds() != null
+        && userId != null
+        && course.getAssignedLecturerIds().contains(userId);
   }
 
   @Override
   public boolean canAccessCalculationRun(UserPrincipal principal, CalculationRun run) {
-    if (principal == null || run == null) {
+    if (principal == null
+        || run == null
+        || principal.getRoles() == null
+        || principal.getRoles().isEmpty()) {
       return false;
     }
-    if (principal.getRoles() == null || principal.getRoles().isEmpty()) {
-      return false;
-    }
-    if (principal.getRoles().contains(Role.ADMIN) || principal.getRoles().contains(Role.QA)) {
-      return true;
-    }
-
     for (Role role : principal.getRoles()) {
       if (checkRoleForCalculationRun(role, principal, run)) {
         return true;
@@ -533,16 +490,12 @@ public class ScopeAuthorizationServiceImpl implements ScopeAuthorizationService 
 
   @Override
   public boolean canAccessReport(UserPrincipal principal, Report report) {
-    if (principal == null || report == null) {
+    if (principal == null
+        || report == null
+        || principal.getRoles() == null
+        || principal.getRoles().isEmpty()) {
       return false;
     }
-    if (principal.getRoles() == null || principal.getRoles().isEmpty()) {
-      return false;
-    }
-    if (principal.getRoles().contains(Role.ADMIN) || principal.getRoles().contains(Role.QA)) {
-      return true;
-    }
-
     for (Role role : principal.getRoles()) {
       if (checkRoleForReport(role, principal, report)) {
         return true;
@@ -557,8 +510,8 @@ public class ScopeAuthorizationServiceImpl implements ScopeAuthorizationService 
       return false;
     }
     return switch (role) {
-      case ADMIN, QA -> true;
-      case PROGRAM_MANAGER -> {
+      case ADMIN -> true;
+      case DEAN, VICE_DEAN -> {
         if (principal.getFacultyId() == null) {
           yield false;
         }
@@ -569,29 +522,21 @@ public class ScopeAuthorizationServiceImpl implements ScopeAuthorizationService 
         }
         if (run.getScopeRef() != null) {
           if (run.getScopeRef().getSectionIds() != null
-              && !run.getScopeRef().getSectionIds().isEmpty()) {
-            boolean anySection =
-                run.getScopeRef().getSectionIds().stream()
-                    .anyMatch(sId -> canAccessSection(principal, sId, AccessType.READ));
-            if (anySection) {
-              yield true;
-            }
+              && !run.getScopeRef().getSectionIds().isEmpty()
+              && run.getScopeRef().getSectionIds().stream()
+                  .anyMatch(sId -> canAccessSection(principal, sId, AccessType.READ))) {
+            yield true;
           }
           if (run.getScopeRef().getCourseIds() != null
-              && !run.getScopeRef().getCourseIds().isEmpty()) {
-            boolean anyCourse =
-                run.getScopeRef().getCourseIds().stream()
-                    .anyMatch(cId -> canAccessCourse(principal, cId, AccessType.READ));
-            if (anyCourse) {
-              yield true;
-            }
+              && !run.getScopeRef().getCourseIds().isEmpty()
+              && run.getScopeRef().getCourseIds().stream()
+                  .anyMatch(cId -> canAccessCourse(principal, cId, AccessType.READ))) {
+            yield true;
           }
         }
         yield false;
       }
       case LECTURER -> {
-        // Phương án A: Chỉ cho phép nếu scope là SECTION và có ít nhất 1 lớp do giảng viên phụ
-        // trách
         if (run.getScope() != CalculationScope.SECTION) {
           yield false;
         }
@@ -611,8 +556,8 @@ public class ScopeAuthorizationServiceImpl implements ScopeAuthorizationService 
       return false;
     }
     return switch (role) {
-      case ADMIN, QA -> true;
-      case PROGRAM_MANAGER -> {
+      case ADMIN -> true;
+      case DEAN, VICE_DEAN -> {
         if (principal.getFacultyId() == null) {
           yield false;
         }
@@ -623,16 +568,16 @@ public class ScopeAuthorizationServiceImpl implements ScopeAuthorizationService 
         }
         if (report.getParams() != null) {
           Object secId = report.getParams().get("sectionId");
-          if (secId instanceof String sId && !sId.isBlank()) {
-            if (canAccessSection(principal, sId, AccessType.READ)) {
-              yield true;
-            }
+          if (secId instanceof String sId
+              && !sId.isBlank()
+              && canAccessSection(principal, sId, AccessType.READ)) {
+            yield true;
           }
           Object crsId = report.getParams().get("courseId");
-          if (crsId instanceof String cId && !cId.isBlank()) {
-            if (canAccessCourse(principal, cId, AccessType.READ)) {
-              yield true;
-            }
+          if (crsId instanceof String cId
+              && !cId.isBlank()
+              && canAccessCourse(principal, cId, AccessType.READ)) {
+            yield true;
           }
         }
         if (report.getRunId() != null && !report.getRunId().isBlank()) {
@@ -644,7 +589,6 @@ public class ScopeAuthorizationServiceImpl implements ScopeAuthorizationService 
         yield false;
       }
       case LECTURER -> {
-        // Giảng viên chỉ được xem báo cáo lớp học phần mà mình phụ trách
         if (report.getType() != ReportType.SECTION_CLO) {
           yield false;
         }

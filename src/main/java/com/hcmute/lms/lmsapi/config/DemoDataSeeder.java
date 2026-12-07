@@ -309,9 +309,9 @@ public final class DemoDataSeeder implements ApplicationRunner {
     String hash = passwordEncoder.encode(password);
 
     ensureUser("admin", "Quản trị viên", Role.ADMIN, hash, counter);
-    ensureUser("manager", "Quản lý CTĐT", Role.PROGRAM_MANAGER, hash, counter);
+    ensureUser("dean", "Trưởng khoa", Role.DEAN, hash, counter);
+    ensureUser("vicedean", "Phó trưởng khoa", Role.VICE_DEAN, hash, counter);
     ensureUser("lecturer", "Giảng viên", Role.LECTURER, hash, counter);
-    ensureUser("qa", "Cán bộ đảm bảo chất lượng", Role.QA, hash, counter);
     return true;
   }
 

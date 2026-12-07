@@ -22,6 +22,10 @@ public class CourseMapperImpl implements CourseMapper {
         .name(course.getName())
         .credits(course.getCredits())
         .isActive(course.isActive())
+        .assignedLecturerIds(
+            course.getAssignedLecturerIds() != null
+                ? List.copyOf(course.getAssignedLecturerIds())
+                : List.of())
         .extra(course.getExtra())
         .build();
   }

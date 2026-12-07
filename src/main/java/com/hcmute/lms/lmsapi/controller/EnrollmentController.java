@@ -127,7 +127,7 @@ public class EnrollmentController {
   @GetMapping(
       value = "/enrollments/import-template",
       produces = {ImportTemplateResponses.CSV_MEDIA_TYPE, ImportTemplateResponses.XLSX_MEDIA_TYPE})
-  @PreAuthorize("hasAnyRole('ADMIN', 'PROGRAM_MANAGER', 'LECTURER')")
+  @PreAuthorize("hasAnyRole('ADMIN', 'DEAN', 'VICE_DEAN', 'LECTURER')")
   public ResponseEntity<byte[]> getBulkEnrollmentTemplate(
       @RequestParam(name = "format", defaultValue = "csv") String format) {
     AssessmentScoreTemplate template = enrollmentService.generateBulkTemplateCsv();
@@ -135,7 +135,7 @@ public class EnrollmentController {
   }
 
   @PostMapping(value = "/enrollments/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-  @PreAuthorize("hasAnyRole('ADMIN', 'PROGRAM_MANAGER', 'LECTURER')")
+  @PreAuthorize("hasAnyRole('ADMIN', 'DEAN', 'VICE_DEAN', 'LECTURER')")
   public ResponseEntity<CsvImportResultResponse> importEnrollmentsBulk(
       @RequestPart("file") MultipartFile file, @AuthenticationPrincipal UserPrincipal principal) {
     log.info("API request: POST /api/v1/enrollments/import file=[{}]", file.getOriginalFilename());

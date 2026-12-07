@@ -105,7 +105,7 @@ class TransactionRollbackOnDuplicateKeyIntegrationTest extends IntegrationTestBa
           .passwordHash("not-a-real-hash")
           .fullName("[DỮ LIỆU THỬ NGHIỆM] " + username)
           .status(UserStatus.ACTIVE)
-          .roles(List.of(Role.QA))
+          .roles(List.of(Role.VICE_DEAN))
           .createdAt(now)
           .updatedAt(now)
           .build();

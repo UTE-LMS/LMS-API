@@ -58,7 +58,7 @@ class UserApiBoundaryIntegrationTest extends IntegrationTestBase {
         .email(username + "@itest.invalid")
         .password(VALID_PASSWORD)
         .fullName(ApiTestFixtures.LABEL + " " + username)
-        .roles(List.of(Role.QA))
+        .roles(List.of(Role.VICE_DEAN))
         .build();
   }
 
@@ -234,7 +234,7 @@ class UserApiBoundaryIntegrationTest extends IntegrationTestBase {
             + username
             + "@itest.invalid\",\"password\":\""
             + VALID_PASSWORD
-            + "\",\"fullName\":\"x\",\"roles\":[\"QA\"],"
+            + "\",\"fullName\":\"x\",\"roles\":[\"VICE_DEAN\"],"
             + "\"status\":\"LOCKED\",\"tokenVersion\":99,\"passwordHash\":\"chu-nghia-gia\","
             + "\"id\":\""
             + forgedId
@@ -326,7 +326,7 @@ class UserApiBoundaryIntegrationTest extends IntegrationTestBase {
         UpdateUserRequest.builder()
             .email("a@itest.invalid")
             .fullName("x")
-            .roles(List.of(Role.QA))
+            .roles(List.of(Role.VICE_DEAN))
             .build();
     mockMvc
         .perform(getAs(admin, USER_BY_ID, id))

@@ -28,10 +28,10 @@ import com.hcmute.lms.lmsapi.repository.ProgramCourseRepository;
 import com.hcmute.lms.lmsapi.repository.ProgramVersionRepository;
 import java.util.List;
 import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -49,7 +49,24 @@ class ProgramCourseServiceImplTest {
   @Mock private CourseRepository courseRepository;
   @Mock private ProgramCourseMapper programCourseMapper;
 
-  @InjectMocks private ProgramCourseServiceImpl programCourseService;
+  private ProgramCourseServiceImpl programCourseService;
+
+  @BeforeEach
+  void setUp() {
+    ProgramCourseImportHelper importHelper =
+        new ProgramCourseImportHelper(
+            programCourseRepository,
+            programVersionRepository,
+            courseRepository,
+            programCourseMapper);
+    programCourseService =
+        new ProgramCourseServiceImpl(
+            programCourseRepository,
+            programVersionRepository,
+            courseRepository,
+            programCourseMapper,
+            importHelper);
+  }
 
   private ProgramCourseRequest request(String courseId, List<String> prereqs) {
     return ProgramCourseRequest.builder()

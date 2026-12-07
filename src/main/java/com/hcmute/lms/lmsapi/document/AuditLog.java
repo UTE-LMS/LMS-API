@@ -27,7 +27,8 @@ import org.springframework.data.mongodb.core.mapping.FieldType;
   @CompoundIndex(
       name = "entity_collection_id_at_desc",
       def = "{'entity.collection': 1, 'entity.id': 1, 'at': -1}"),
-  @CompoundIndex(name = "user_id_at_desc", def = "{'userId': 1, 'at': -1}")
+  @CompoundIndex(name = "user_id_at_desc", def = "{'userId': 1, 'at': -1}"),
+  @CompoundIndex(name = "faculty_id_at_desc", def = "{'facultyId': 1, 'at': -1}")
 })
 public class AuditLog {
 
@@ -43,6 +44,10 @@ public class AuditLog {
    */
   @Field(name = "userId", targetType = FieldType.OBJECT_ID)
   private String userId;
+
+  /** ID Khoa liên quan (phục vụ DEAN/VICE_DEAN tra cứu nhật ký thuộc phạm vi Khoa). */
+  @Field(name = "facultyId", targetType = FieldType.OBJECT_ID)
+  private String facultyId;
 
   /** Hành động kiểm toán */
   @Field(name = "action")
