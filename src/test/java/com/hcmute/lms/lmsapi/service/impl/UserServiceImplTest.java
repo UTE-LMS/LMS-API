@@ -75,13 +75,17 @@ class UserServiceImplTest {
 
   @BeforeEach
   void setUp() {
+    UserImportHelper userImportHelper =
+        new UserImportHelper(
+            userRepository, facultyRepository, passwordEncoder, passwordPolicyValidator);
     userService =
         new UserServiceImpl(
             userRepository,
             facultyRepository,
             userMapper,
             passwordEncoder,
-            passwordPolicyValidator);
+            passwordPolicyValidator,
+            userImportHelper);
 
     sampleTargetUser =
         User.builder()

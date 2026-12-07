@@ -66,9 +66,16 @@ class AdminGuardsEmpiricalChallengeTest {
 
   @BeforeEach
   void setUp() {
+    UserImportHelper userImportHelper =
+        new UserImportHelper(userRepository, null, passwordEncoder, passwordPolicyValidator);
     userService =
         new UserServiceImpl(
-            userRepository, null, userMapper, passwordEncoder, passwordPolicyValidator);
+            userRepository,
+            null,
+            userMapper,
+            passwordEncoder,
+            passwordPolicyValidator,
+            userImportHelper);
 
     currentAdmin =
         User.builder()

@@ -28,10 +28,10 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
@@ -51,7 +51,21 @@ class CourseServiceImplTest {
   @Mock private CourseMapper courseMapper;
   @Mock private UserRepository userRepository;
 
-  @InjectMocks private CourseServiceImpl courseService;
+  private CourseServiceImpl courseService;
+
+  @BeforeEach
+  void setUp() {
+    CourseImportHelper courseImportHelper = new CourseImportHelper(courseRepository, null);
+    courseService =
+        new CourseServiceImpl(
+            courseRepository,
+            null,
+            programCourseRepository,
+            null,
+            courseMapper,
+            null,
+            courseImportHelper);
+  }
 
   private CourseRequest request() {
     return CourseRequest.builder()
