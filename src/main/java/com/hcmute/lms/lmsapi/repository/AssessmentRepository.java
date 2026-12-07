@@ -21,6 +21,4 @@ public interface AssessmentRepository extends MongoRepository<Assessment, String
   boolean existsBySyllabusIdAndScopeAndCode(String syllabusId, AssessmentScope scope, String code);
 
   boolean existsBySyllabusIdAndSectionIdAndCode(String syllabusId, String sectionId, String code);
-
-  boolean existsByChapterIdsContaining(String chapterId);
 }
