@@ -287,11 +287,15 @@ const COLLECTIONS = {
   // ----- Học kỳ, lớp, sinh viên -----
   terms: {
     validator: schema(['code', 'status'], {
-      code: STR, academicYear: STR_N, startDate: DATE_N, endDate: DATE_N,
+      code: STR, academicYear: STR_N, semester: INT_N, sortOrder: INT_N,
       status: en('OPEN', 'SCORE_LOCKED', 'CLOSED'),
       createdAt: DATE_N, updatedAt: DATE_N
     }),
-    indexes: [[{ code: 1 }, { unique: true }]]
+    indexes: [
+      [{ code: 1 }, { unique: true }],
+      [{ academicYear: 1, semester: 1 }, { name: 'academic_year_semester_unique_idx', unique: true, partialFilterExpression: { academicYear: { $type: 'string' }, semester: { $gte: 1 } } }],
+      [{ sortOrder: -1 }, { name: 'sort_order_desc_idx' }]
+    ]
   },
 
   course_sections: {

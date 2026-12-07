@@ -55,7 +55,7 @@ Biết **ai học lớp nào, học kỳ nào, đề cương nào**. Số ghi da
 | Phương thức | Đường dẫn | Quyền | Trạng thái |
 |---|---|---|---|
 | GET/POST/PUT/DELETE | `/api/v1/terms?search=&status=&page=&size=`, `/api/v1/terms/{id}`; `PUT /api/v1/terms/{id}/status` | ghi/đổi trạng thái/xóa: chỉ ADMIN; đọc: authenticated | **ĐÃ HIỆN THỰC** (có phân trang + tìm kiếm) |
-| GET | `/api/v1/sections?termId=&courseId=&search=&page=&size=` | authenticated; chỉ trả lớp người gọi đọc/quản lý được | **ĐÃ HIỆN THỰC** (có phân trang + tìm kiếm theo mã lớp) |
+| GET | `/api/v1/sections?academicYear=&termId=&courseId=&lecturerIds=&search=&page=&size=` | authenticated; chỉ trả lớp người gọi đọc/quản lý được | **ĐÃ HIỆN THỰC** (hỗ trợ lọc `lecturerIds` đa trị, `academicYear`, phân trang + tìm kiếm theo mã lớp) |
 | GET | `/api/v1/sections/{id}` | đọc được lớp (giảng viên lớp mình, ADMIN, scope) hoặc quản lý được lớp | **ĐÃ HIỆN THỰC** |
 | POST | `/api/v1/sections` | ADMIN; PROGRAM_MANAGER có CTĐT chứa học phần trong `scope.programIds` | **ĐÃ HIỆN THỰC** |
 | PUT | `/api/v1/sections/{id}` (chỉ `lecturerIds`), `PUT /api/v1/sections/{id}/status` | như POST | **ĐÃ HIỆN THỰC** |
@@ -116,3 +116,12 @@ hiện thực, chờ hai sinh viên và GVHD xác nhận**; mục nào đổi th
 
 **Cập nhật 2026-11-26:**
 - Bổ sung phân trang chuẩn (`page`, `size`, `totalElements`, `totalPages`, `last`) và tìm kiếm `search` cho `GET /api/v1/sections`, `GET /api/v1/terms`, `GET /api/v1/sections/{sectionId}/enrollments` (giữ nguyên tổng mẫu số `enrolled`/`withdrawn` toàn lớp).
+
+**Cập nhật 2026-12-07:**
+- Cập nhật `GET /api/v1/sections` bổ sung query param `lecturerIds` (`@RequestParam(required = false) List<String> lecturerIds`, hỗ trợ truyền nhiều phần tử dạng `?lecturerIds=id1&lecturerIds=id2` hoặc `?lecturerIds=id1,id2`, bỏ qua phần tử rỗng; kiểm tra mỗi ID đúng định dạng ObjectId 24 hex, sai định dạng trả `400 VALIDATION_ERROR`).
+- Phép lọc `lecturerIds` đối chiếu giao (`$in`) trên `course_sections.lecturerIds`, kết hợp `AND` với các bộ lọc hiện có (`academicYear`, `termId`, `courseId`, `search`) và giữ nguyên phân trang server-side (`PageResponse`: `page`, `size`, `totalElements`, `totalPages`, `last`).
+- Quy tắc phạm vi dữ liệu theo vai trò trên `GET /api/v1/sections`:
+  - `ADMIN` (kể cả kiêm `LECTURER`): không truyền `lecturerIds` thấy toàn hệ thống; có truyền `lecturerIds` lọc toàn hệ thống theo giao với `lecturerIds`.
+  - `DEAN` / `VICE_DEAN` (kể cả kiêm `LECTURER`, dạy liên khoa, hoặc đã gỡ role `LECTURER` nhưng còn trong `section.lecturerIds`): phạm vi đọc được là `(courseId thuộc Khoa của user) OR (principal.id ∈ section.lecturerIds)`, sau đó áp dụng `AND` với `lecturerIds` nếu có truyền.
+  - `LECTURER` thuần (không có `ADMIN`, `DEAN`, `VICE_DEAN`): luôn bị khóa theo `principal.id ∈ section.lecturerIds`; nếu truyền `lecturerIds` chứa ID khác `principal.id` thì chặn `403 Forbidden` (nhất quán với `AnalyticsController` và `AuditLogController`).
+- Bổ sung quy tắc đọc lớp cũ trong `ScopeAuthorizationServiceImpl.canAccessLoadedSection`: tài khoản vẫn còn trong `section.lecturerIds` của lớp cũ dù đã gỡ role `LECTURER` vẫn giữ quyền `AccessType.READ` (`GET /api/v1/sections/{id}` và liệt kê trong `GET /api/v1/sections`), trong khi các thao tác `WRITE`, `POST /assessments/{id}/lock|unlock`, `import-batches` và quy tắc gán giảng viên mới (`ACTIVE` + `Role.LECTURER`) không bị nới lỏng.

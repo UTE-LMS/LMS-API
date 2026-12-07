@@ -5,9 +5,14 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.hcmute.lms.lmsapi.document.Assessment;
+import com.hcmute.lms.lmsapi.document.AssessmentCloWeight;
+import com.hcmute.lms.lmsapi.document.AssessmentItem;
+import com.hcmute.lms.lmsapi.document.Clo;
 import com.hcmute.lms.lmsapi.document.Course;
 import com.hcmute.lms.lmsapi.document.CourseSection;
 import com.hcmute.lms.lmsapi.document.Faculty;
+import com.hcmute.lms.lmsapi.document.OutcomeMapping;
 import com.hcmute.lms.lmsapi.document.Program;
 import com.hcmute.lms.lmsapi.document.ProgramVersion;
 import com.hcmute.lms.lmsapi.document.Syllabus;
@@ -16,6 +21,8 @@ import com.hcmute.lms.lmsapi.document.User;
 import com.hcmute.lms.lmsapi.dto.SectionRequest;
 import com.hcmute.lms.lmsapi.dto.SectionStatusUpdateRequest;
 import com.hcmute.lms.lmsapi.dto.SectionUpdateRequest;
+import com.hcmute.lms.lmsapi.enums.AssessmentScope;
+import com.hcmute.lms.lmsapi.enums.AssessmentStatus;
 import com.hcmute.lms.lmsapi.enums.ProgramVersionStatus;
 import com.hcmute.lms.lmsapi.enums.Role;
 import com.hcmute.lms.lmsapi.enums.SectionStatus;
@@ -23,11 +30,16 @@ import com.hcmute.lms.lmsapi.enums.SyllabusStatus;
 import com.hcmute.lms.lmsapi.enums.TermStatus;
 import com.hcmute.lms.lmsapi.testsupport.ApiTestFixtures;
 import com.hcmute.lms.lmsapi.testsupport.IntegrationTestBase;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
+import org.bson.types.ObjectId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 @DisplayName("F05a: Course Sections Integration Tests (US-19)")
 class SectionIntegrationTest extends IntegrationTestBase {
@@ -585,5 +597,383 @@ class SectionIntegrationTest extends IntegrationTestBase {
         .andExpect(jsonPath("$.lecturers[0].id").value(tempLecturer.getId()))
         .andExpect(jsonPath("$.lecturers[0].username").value(tempLecturer.getUsername()))
         .andExpect(jsonPath("$.lecturers[0].fullName").value(tempLecturer.getFullName()));
+  }
+
+  @Test
+  @DisplayName(
+      "Case (a): ADMIN và ADMIN kiêm LECTURER lọc theo lecturerIds (chính mình & nhiều GV), AND + phân trang")
+  void getSections_adminAndAdminLecturerFilterByLecturerIdsWithPagination() throws Exception {
+    User adminLecturer = fixtures.user(Role.ADMIN);
+    adminLecturer.setRoles(List.of(Role.ADMIN, Role.LECTURER));
+    adminLecturer = mongo().save(adminLecturer);
+    String adminLecToken = fixtures.bearer(adminLecturer);
+
+    Term secondTerm = fixtures.term();
+    Course otherCourse = fixtures.course();
+    Syllabus otherSyllabus = fixtures.syllabus(otherCourse, SyllabusStatus.CONFIRMED);
+
+    String secAdmin1 =
+        createSectionAs(
+            adminToken, validRequest().lecturerIds(List.of(adminLecturer.getId())).build());
+    String secAdmin2 =
+        createSectionAs(
+            adminToken,
+            SectionRequest.builder()
+                .code(fixtures.code("SEC-ADM2"))
+                .courseId(otherCourse.getId())
+                .syllabusId(otherSyllabus.getId())
+                .termId(secondTerm.getId())
+                .lecturerIds(List.of(adminLecturer.getId(), lecturerA.getId()))
+                .build());
+    String secLecB =
+        createSectionAs(adminToken, validRequest().lecturerIds(List.of(lecturerB.getId())).build());
+
+    // ADMIN kiêm LECTURER lọc "Lớp tôi phụ trách" -> ra đủ 2 lớp của mình, phân trang chính xác
+    mockMvc
+        .perform(
+            getAs(
+                adminLecToken,
+                "/api/v1/sections?lecturerIds={id}&page=0&size=1",
+                adminLecturer.getId()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.content", hasSize(1)))
+        .andExpect(jsonPath("$.totalElements").value(2))
+        .andExpect(jsonPath("$.totalPages").value(2))
+        .andExpect(jsonPath("$.last").value(false));
+
+    // ADMIN thuần lọc nhiều giảng viên theo dạng ?lecturerIds=id1&lecturerIds=id2 và dấu phẩy,
+    // bỏ phần tử rỗng
+    mockMvc
+        .perform(
+            getAs(
+                adminToken,
+                "/api/v1/sections?lecturerIds={id1}&lecturerIds=&lecturerIds={id2}",
+                adminLecturer.getId(),
+                lecturerB.getId()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.totalElements").value(3))
+        .andExpect(jsonPath("$.content[*].id", containsInAnyOrder(secAdmin1, secAdmin2, secLecB)));
+
+    // Kết hợp AND với termId + courseId
+    mockMvc
+        .perform(
+            getAs(
+                adminToken,
+                "/api/v1/sections?lecturerIds={ids}&termId={t}&courseId={c}",
+                adminLecturer.getId() + "," + lecturerB.getId(),
+                openTerm.getId(),
+                course.getId()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.totalElements").value(2))
+        .andExpect(jsonPath("$.content[*].id", containsInAnyOrder(secAdmin1, secLecB)));
+  }
+
+  @Test
+  @DisplayName(
+      "Case (b): DEAN lọc lecturerIds=[selfId] gồm lớp trong Khoa, lớp liên Khoa và lớp cũ sau khi gỡ role LECTURER")
+  void getSections_deanSelfFilterIncludesInterFacultyAndOldSectionsAfterLecturerRoleRemoved()
+      throws Exception {
+    Faculty otherFaculty = fixtures.faculty();
+    Course otherFacultyCourse = fixtures.course();
+    otherFacultyCourse.setFacultyId(otherFaculty.getId());
+    otherFacultyCourse = mongo().save(otherFacultyCourse);
+    Syllabus otherFacultySyl = fixtures.syllabus(otherFacultyCourse, SyllabusStatus.CONFIRMED);
+
+    User deanUser = fixtures.user(Role.DEAN);
+    deanUser.setFacultyId(program.getFacultyId());
+    deanUser.setRoles(List.of(Role.DEAN, Role.LECTURER));
+    deanUser = mongo().save(deanUser);
+    String deanToken = fixtures.bearer(deanUser);
+
+    String inFacultyOwnSec =
+        createSectionAs(adminToken, validRequest().lecturerIds(List.of(deanUser.getId())).build());
+    String interFacultyOldSec =
+        createSectionAs(
+            adminToken,
+            SectionRequest.builder()
+                .code(fixtures.code("SEC-CROSS"))
+                .courseId(otherFacultyCourse.getId())
+                .syllabusId(otherFacultySyl.getId())
+                .termId(openTerm.getId())
+                .lecturerIds(List.of(deanUser.getId()))
+                .build());
+    // Lớp khác thuộc Khoa khác KHÔNG có deanUser -> không được lộ
+    String hiddenOtherFacultySec =
+        createSectionAs(
+            adminToken,
+            SectionRequest.builder()
+                .code(fixtures.code("SEC-HIDE"))
+                .courseId(otherFacultyCourse.getId())
+                .syllabusId(otherFacultySyl.getId())
+                .termId(openTerm.getId())
+                .lecturerIds(List.of(lecturerB.getId()))
+                .build());
+
+    // Gỡ role LECTURER khỏi user (UserPrincipal được nạp động từ DB ở mỗi request)
+    deanUser.setRoles(List.of(Role.DEAN));
+    mongo().save(deanUser);
+
+    mockMvc
+        .perform(getAs(deanToken, "/api/v1/sections?lecturerIds={id}", deanUser.getId()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.totalElements").value(2))
+        .andExpect(
+            jsonPath("$.content[*].id", containsInAnyOrder(inFacultyOwnSec, interFacultyOldSec)));
+
+    // Không truyền lecturerIds: thấy lớp trong Khoa + lớp cũ liên khoa, không lộ lớp khác của Khoa
+    // khác
+    mockMvc
+        .perform(getAs(deanToken, "/api/v1/sections"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.content[?(@.id=='" + inFacultyOwnSec + "')]", hasSize(1)))
+        .andExpect(jsonPath("$.content[?(@.id=='" + interFacultyOldSec + "')]", hasSize(1)))
+        .andExpect(jsonPath("$.content[?(@.id=='" + hiddenOtherFacultySec + "')]", hasSize(0)));
+
+    // Vẫn đọc được GET /sections/{id} của lớp cũ sau khi đã gỡ role LECTURER
+    mockMvc
+        .perform(getAs(deanToken, "/api/v1/sections/{id}", interFacultyOldSec))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.id").value(interFacultyOldSec));
+  }
+
+  @Test
+  @DisplayName(
+      "Case (c): DEAN/VICE_DEAN lọc lecturerIds=[otherId] chỉ thấy lớp thuộc Khoa mình, không lộ lớp Khoa khác")
+  void getSections_deanAndViceDeanFilterOtherLecturer_doesNotLeakOtherFaculty() throws Exception {
+    Faculty otherFaculty = fixtures.faculty();
+    Course otherFacultyCourse = fixtures.course();
+    otherFacultyCourse.setFacultyId(otherFaculty.getId());
+    otherFacultyCourse = mongo().save(otherFacultyCourse);
+    Syllabus otherFacultySyl = fixtures.syllabus(otherFacultyCourse, SyllabusStatus.CONFIRMED);
+
+    User viceDean = fixtures.user(Role.VICE_DEAN);
+    viceDean.setFacultyId(program.getFacultyId());
+    viceDean = mongo().save(viceDean);
+    String viceDeanToken = fixtures.bearer(viceDean);
+
+    String secInMyFaculty =
+        createSectionAs(adminToken, validRequest().lecturerIds(List.of(lecturerA.getId())).build());
+    String secInOtherFaculty =
+        createSectionAs(
+            adminToken,
+            SectionRequest.builder()
+                .code(fixtures.code("SEC-EXT"))
+                .courseId(otherFacultyCourse.getId())
+                .syllabusId(otherFacultySyl.getId())
+                .termId(openTerm.getId())
+                .lecturerIds(List.of(lecturerA.getId()))
+                .build());
+
+    for (String token : List.of(pmInScopeToken, viceDeanToken)) {
+      mockMvc
+          .perform(getAs(token, "/api/v1/sections?lecturerIds={id}", lecturerA.getId()))
+          .andExpect(status().isOk())
+          .andExpect(jsonPath("$.totalElements").value(1))
+          .andExpect(jsonPath("$.content[0].id").value(secInMyFaculty))
+          .andExpect(jsonPath("$.content[?(@.id=='" + secInOtherFaculty + "')]", hasSize(0)));
+    }
+  }
+
+  @Test
+  @DisplayName(
+      "Case (d) & (e): LECTURER thuần lọc GV khác -> 403; lecturerIds sai định dạng ObjectId -> 400 VALIDATION_ERROR")
+  void getSections_pureLecturerRestrictionAndInvalidLecturerIdsValidation() throws Exception {
+    String secA =
+        createSectionAs(adminToken, validRequest().lecturerIds(List.of(lecturerA.getId())).build());
+    createSectionAs(adminToken, validRequest().lecturerIds(List.of(lecturerB.getId())).build());
+
+    // Case (d): LECTURER thuần lọc chính mình -> 200 OK; lọc người khác -> 403 Forbidden
+    mockMvc
+        .perform(getAs(lecturerAToken, "/api/v1/sections?lecturerIds={id}", lecturerA.getId()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.totalElements").value(1))
+        .andExpect(jsonPath("$.content[0].id").value(secA));
+
+    mockMvc
+        .perform(getAs(lecturerAToken, "/api/v1/sections?lecturerIds={id}", lecturerB.getId()))
+        .andExpect(status().isForbidden());
+
+    // Case (e): lecturerIds sai định dạng ObjectId -> 400 VALIDATION_ERROR
+    mockMvc
+        .perform(getAs(adminToken, "/api/v1/sections?lecturerIds=invalid-id"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+
+    mockMvc
+        .perform(
+            getAs(
+                lecturerAToken,
+                "/api/v1/sections?lecturerIds={valid},invalid-id",
+                lecturerA.getId()))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+  }
+
+  @Test
+  @DisplayName(
+      "Case (f): DEAN/VICE_DEAN kiêm LECTURER lock/unlock & import-batch trên lớp mình (kể cả liên khoa), bị 403 trên lớp GV khác cùng Khoa")
+  void multiRoleDeanAndViceDean_assessmentLockAndImportBatchPermissions() throws Exception {
+    User deanLec = fixtures.user(Role.DEAN);
+    deanLec.setFacultyId(program.getFacultyId());
+    deanLec.setRoles(List.of(Role.DEAN, Role.LECTURER));
+    deanLec = mongo().save(deanLec);
+    String deanLecToken = fixtures.bearer(deanLec);
+
+    User viceDeanLec = fixtures.user(Role.VICE_DEAN);
+    viceDeanLec.setFacultyId(program.getFacultyId());
+    viceDeanLec.setRoles(List.of(Role.VICE_DEAN, Role.LECTURER));
+    viceDeanLec = mongo().save(viceDeanLec);
+    String viceDeanLecToken = fixtures.bearer(viceDeanLec);
+
+    Clo clo1 = fixtures.clo(confirmedSyllabus, "CLO1");
+
+    // Lớp trong Khoa do deanLec & viceDeanLec trực tiếp phụ trách
+    String ownSecId =
+        createSectionAs(
+            adminToken,
+            validRequest().lecturerIds(List.of(deanLec.getId(), viceDeanLec.getId())).build());
+    Assessment ownAsm = saveDraftSectionAssessment(confirmedSyllabus.getId(), ownSecId, clo1);
+
+    // Lớp cùng Khoa nhưng do lecturerB dạy (không có deanLec/viceDeanLec)
+    String otherSecId =
+        createSectionAs(adminToken, validRequest().lecturerIds(List.of(lecturerB.getId())).build());
+    Assessment otherAsm = saveDraftSectionAssessment(confirmedSyllabus.getId(), otherSecId, clo1);
+
+    // Lớp liên Khoa do deanLec phụ trách
+    Faculty otherFaculty = fixtures.faculty();
+    Course crossCourse = fixtures.course();
+    crossCourse.setFacultyId(otherFaculty.getId());
+    crossCourse = mongo().save(crossCourse);
+    Syllabus crossSyl = fixtures.syllabus(crossCourse, SyllabusStatus.CONFIRMED);
+    Clo crossClo = fixtures.clo(crossSyl, "CLO1");
+    String crossSecId =
+        createSectionAs(
+            adminToken,
+            SectionRequest.builder()
+                .code(fixtures.code("SEC-XFAC"))
+                .courseId(crossCourse.getId())
+                .syllabusId(crossSyl.getId())
+                .termId(openTerm.getId())
+                .lecturerIds(List.of(deanLec.getId()))
+                .build());
+    Assessment crossAsm = saveDraftSectionAssessment(crossSyl.getId(), crossSecId, crossClo);
+
+    // 1. DEAN kiêm LECTURER lock/unlock & tạo import-batch trên lớp mình (trong Khoa và liên Khoa)
+    mockMvc
+        .perform(postAs(deanLecToken, "/api/v1/assessments/{id}/lock", null, ownAsm.getId()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value("LOCKED"));
+    mockMvc
+        .perform(postAs(viceDeanLecToken, "/api/v1/assessments/{id}/unlock", null, ownAsm.getId()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value("DRAFT"));
+    mockMvc
+        .perform(postAs(viceDeanLecToken, "/api/v1/assessments/{id}/lock", null, ownAsm.getId()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value("LOCKED"));
+
+    mockMvc
+        .perform(
+            MockMvcRequestBuilders.multipart(
+                    "/api/v1/sections/{s}/assessments/{a}/import-batches", ownSecId, ownAsm.getId())
+                .file(sampleScoreCsv())
+                .param("reimportPolicy", "REJECT_ON_CONFLICT")
+                .param("columnMapping", columnMappingFor(ownAsm))
+                .header(HttpHeaders.AUTHORIZATION, deanLecToken))
+        .andExpect(status().isCreated());
+    mockMvc
+        .perform(
+            MockMvcRequestBuilders.multipart(
+                    "/api/v1/sections/{s}/assessments/{a}/import-batches", ownSecId, ownAsm.getId())
+                .file(sampleScoreCsv())
+                .param("reimportPolicy", "REJECT_ON_CONFLICT")
+                .param("columnMapping", columnMappingFor(ownAsm))
+                .header(HttpHeaders.AUTHORIZATION, viceDeanLecToken))
+        .andExpect(status().isCreated());
+
+    // Lớp liên Khoa của deanLec
+    mockMvc
+        .perform(postAs(deanLecToken, "/api/v1/assessments/{id}/lock", null, crossAsm.getId()))
+        .andExpect(status().isOk());
+    mockMvc
+        .perform(postAs(deanLecToken, "/api/v1/assessments/{id}/unlock", null, crossAsm.getId()))
+        .andExpect(status().isOk());
+    mockMvc
+        .perform(postAs(deanLecToken, "/api/v1/assessments/{id}/lock", null, crossAsm.getId()))
+        .andExpect(status().isOk());
+    mockMvc
+        .perform(
+            MockMvcRequestBuilders.multipart(
+                    "/api/v1/sections/{s}/assessments/{a}/import-batches",
+                    crossSecId,
+                    crossAsm.getId())
+                .file(sampleScoreCsv())
+                .param("reimportPolicy", "REJECT_ON_CONFLICT")
+                .param("columnMapping", columnMappingFor(crossAsm))
+                .header(HttpHeaders.AUTHORIZATION, deanLecToken))
+        .andExpect(status().isCreated());
+
+    // 2. Trên lớp của giảng viên khác trong cùng Khoa -> 403 Forbidden cho cả lock/unlock và import
+    for (String token : List.of(deanLecToken, viceDeanLecToken)) {
+      mockMvc
+          .perform(postAs(token, "/api/v1/assessments/{id}/lock", null, otherAsm.getId()))
+          .andExpect(status().isForbidden());
+      mockMvc
+          .perform(postAs(token, "/api/v1/assessments/{id}/unlock", null, otherAsm.getId()))
+          .andExpect(status().isForbidden());
+      mockMvc
+          .perform(
+              MockMvcRequestBuilders.multipart(
+                      "/api/v1/sections/{s}/assessments/{a}/import-batches",
+                      otherSecId,
+                      otherAsm.getId())
+                  .file(sampleScoreCsv())
+                  .param("reimportPolicy", "REJECT_ON_CONFLICT")
+                  .param("columnMapping", columnMappingFor(otherAsm))
+                  .header(HttpHeaders.AUTHORIZATION, token))
+          .andExpect(status().isForbidden());
+    }
+  }
+
+  private Assessment saveDraftSectionAssessment(String syllabusId, String sectionId, Clo clo) {
+    return mongo()
+        .save(
+            Assessment.builder()
+                .syllabusId(syllabusId)
+                .sectionId(sectionId)
+                .code(fixtures.code("AS"))
+                .name(ApiTestFixtures.LABEL + " Bài kiểm tra")
+                .scope(AssessmentScope.SECTION)
+                .status(AssessmentStatus.DRAFT)
+                .cloWeights(
+                    List.of(AssessmentCloWeight.builder().cloId(clo.getId()).weight(1.0).build()))
+                .items(
+                    List.of(
+                        AssessmentItem.builder()
+                            .id(new ObjectId().toHexString())
+                            .code("Q1")
+                            .bloomLevel(2)
+                            .outcomeMappings(
+                                List.of(
+                                    OutcomeMapping.builder()
+                                        .cloId(clo.getId())
+                                        .maxScore(10.0)
+                                        .build()))
+                            .build()))
+                .build());
+  }
+
+  private String columnMappingFor(Assessment assessment) {
+    return "{\"items\":[{\"column\":\"Q1\",\"item\":\""
+        + assessment.getItems().get(0).getId()
+        + "\"}]}";
+  }
+
+  private MockMultipartFile sampleScoreCsv() {
+    return new MockMultipartFile(
+        "file",
+        "scores.csv",
+        "text/csv",
+        "studentCode,Q1\nSV001,8.5\n".getBytes(StandardCharsets.UTF_8));
   }
 }

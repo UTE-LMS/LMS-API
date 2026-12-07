@@ -1,7 +1,6 @@
 package com.hcmute.lms.lmsapi.dto;
 
 import com.hcmute.lms.lmsapi.enums.TermStatus;
-import java.time.Instant;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -16,7 +15,7 @@ public class TermResponse {
   private String id;
   private String code;
   private String academicYear;
-  private Instant startDate;
-  private Instant endDate;
+  private Integer semester;
+  private Integer sortOrder;
   private TermStatus status;
 }

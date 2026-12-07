@@ -214,15 +214,14 @@ public class AnalyticsMatrixSupport {
   public List<MatrixHeader> toTermHeaders(List<Term> terms) {
     return terms.stream()
         .map(
-            t ->
-                MatrixHeader.builder()
-                    .id(t.getId())
-                    .code(t.getCode())
-                    .name(
-                        t.getAcademicYear() != null
-                            ? t.getAcademicYear() + " - " + t.getCode()
-                            : t.getCode())
-                    .build())
+            t -> {
+              String name =
+                  t.getAcademicYear() != null
+                          && (t.getCode() == null || !t.getCode().startsWith(t.getAcademicYear()))
+                      ? t.getAcademicYear() + " - " + t.getCode()
+                      : t.getCode();
+              return MatrixHeader.builder().id(t.getId()).code(t.getCode()).name(name).build();
+            })
         .toList();
   }
 

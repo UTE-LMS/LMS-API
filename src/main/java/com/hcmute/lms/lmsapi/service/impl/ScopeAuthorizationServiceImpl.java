@@ -79,6 +79,12 @@ public class ScopeAuthorizationServiceImpl implements ScopeAuthorizationService 
     if (principal.getRoles() == null || principal.getRoles().isEmpty()) {
       return false;
     }
+    // Người dùng từng phụ trách lớp (còn trong section.lecturerIds, kể cả khi đã gỡ role
+    // LECTURER) vẫn giữ quyền READ lớp cũ để tra cứu lịch sử/kết quả; WRITE/lock/import-batch vẫn
+    // yêu cầu role.
+    if (accessType == AccessType.READ && isAssignedLecturer(section, principal.getId())) {
+      return true;
+    }
     for (Role role : principal.getRoles()) {
       if (checkRoleForSection(role, principal, section, accessType)) {
         return true;

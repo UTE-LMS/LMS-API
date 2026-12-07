@@ -46,14 +46,17 @@ public class SectionController {
   @GetMapping
   @PreAuthorize("isAuthenticated()")
   public ResponseEntity<PageResponse<SectionResponse>> getSections(
+      @RequestParam(required = false) String academicYear,
       @RequestParam(required = false) String termId,
       @RequestParam(required = false) String courseId,
+      @RequestParam(required = false) List<String> lecturerIds,
       @RequestParam(required = false) String search,
       @RequestParam(defaultValue = "0") int page,
       @RequestParam(defaultValue = "20") int size,
       @AuthenticationPrincipal UserPrincipal principal) {
     return ResponseEntity.ok(
-        sectionService.getSections(principal, termId, courseId, search, page, size));
+        sectionService.getSections(
+            principal, academicYear, termId, courseId, lecturerIds, search, page, size));
   }
 
   @GetMapping("/lecturers")

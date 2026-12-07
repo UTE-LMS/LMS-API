@@ -1,15 +1,16 @@
 package com.hcmute.lms.lmsapi.controller;
 
+import com.hcmute.lms.lmsapi.dto.AcademicYearCreateRequest;
+import com.hcmute.lms.lmsapi.dto.AcademicYearGroupResponse;
 import com.hcmute.lms.lmsapi.dto.PageResponse;
-import com.hcmute.lms.lmsapi.dto.TermRequest;
 import com.hcmute.lms.lmsapi.dto.TermResponse;
 import com.hcmute.lms.lmsapi.dto.TermStatusUpdateRequest;
-import com.hcmute.lms.lmsapi.dto.TermUpdateRequest;
 import com.hcmute.lms.lmsapi.enums.TermStatus;
 import com.hcmute.lms.lmsapi.service.TermService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Pattern;
 import java.security.Principal;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -39,10 +40,19 @@ public class TermController {
   @PreAuthorize("isAuthenticated()")
   public ResponseEntity<PageResponse<TermResponse>> getTerms(
       @RequestParam(required = false) String search,
+      @RequestParam(required = false) String academicYear,
       @RequestParam(required = false) TermStatus status,
       @RequestParam(defaultValue = "0") int page,
       @RequestParam(defaultValue = "20") int size) {
-    return ResponseEntity.ok(termService.getTerms(search, status, page, size));
+    return ResponseEntity.ok(termService.getTerms(search, academicYear, status, page, size));
+  }
+
+  @GetMapping("/grouped")
+  @PreAuthorize("isAuthenticated()")
+  public ResponseEntity<List<AcademicYearGroupResponse>> getTermsGrouped(
+      @RequestParam(required = false) String search,
+      @RequestParam(required = false) TermStatus status) {
+    return ResponseEntity.ok(termService.getTermsGrouped(search, status));
   }
 
   @GetMapping("/{id}")
@@ -56,24 +66,14 @@ public class TermController {
     return ResponseEntity.ok(termService.getTerm(id));
   }
 
-  @PostMapping
+  @PostMapping("/academic-years")
   @PreAuthorize("hasRole('ADMIN')")
-  public ResponseEntity<TermResponse> createTerm(@Valid @RequestBody TermRequest request) {
-    log.info("API request: POST /api/v1/terms code=[{}]", request.getCode());
-    return ResponseEntity.status(HttpStatus.CREATED).body(termService.createTerm(request));
-  }
-
-  @PutMapping("/{id}")
-  @PreAuthorize("hasRole('ADMIN')")
-  public ResponseEntity<TermResponse> updateTerm(
-      @PathVariable("id")
-          @Pattern(
-              regexp = "^[0-9a-fA-F]{24}$",
-              message = "ID học kỳ phải là ObjectId 24 ký tự hex")
-          String id,
-      @Valid @RequestBody TermUpdateRequest request) {
-    log.info("API request: PUT /api/v1/terms/{}", id);
-    return ResponseEntity.ok(termService.updateTerm(id, request));
+  public ResponseEntity<AcademicYearGroupResponse> createAcademicYear(
+      @Valid @RequestBody AcademicYearCreateRequest request) {
+    log.info(
+        "API request: POST /api/v1/terms/academic-years academicYear=[{}]",
+        request.getAcademicYear());
+    return ResponseEntity.status(HttpStatus.CREATED).body(termService.createAcademicYear(request));
   }
 
   @PutMapping("/{id}/status")
@@ -102,6 +102,17 @@ public class TermController {
           String id) {
     log.info("API request: DELETE /api/v1/terms/{}", id);
     termService.deleteTerm(id);
+    return ResponseEntity.noContent().build();
+  }
+
+  @DeleteMapping("/academic-years/{academicYear}")
+  @PreAuthorize("hasRole('ADMIN')")
+  public ResponseEntity<Void> deleteAcademicYear(
+      @PathVariable("academicYear")
+          @Pattern(regexp = "^\\d{4}-\\d{4}$", message = "Năm học phải theo định dạng YYYY-YYYY")
+          String academicYear) {
+    log.info("API request: DELETE /api/v1/terms/academic-years/{}", academicYear);
+    termService.deleteAcademicYear(academicYear);
     return ResponseEntity.noContent().build();
   }
 }

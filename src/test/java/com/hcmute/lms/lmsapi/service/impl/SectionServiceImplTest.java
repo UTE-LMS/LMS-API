@@ -41,6 +41,7 @@ import com.hcmute.lms.lmsapi.service.ScopeAuthorizationService;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -48,6 +49,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.security.access.AccessDeniedException;
 
 @ExtendWith(MockitoExtension.class)
 class SectionServiceImplTest {
@@ -346,7 +348,8 @@ class SectionServiceImplTest {
     when(scopeAuthorizationService.canManageCourseSections(principal, "671dcba5f123456789abc999"))
         .thenReturn(false);
 
-    PageResponse<SectionResponse> result = service.getSections(principal, null, null, null, 0, 20);
+    PageResponse<SectionResponse> result =
+        service.getSections(principal, null, null, null, null, null, 0, 20);
 
     assertThat(result.getContent())
         .extracting(SectionResponse::getCode)
@@ -363,19 +366,195 @@ class SectionServiceImplTest {
     when(sectionRepository.findByTermId(TERM_ID)).thenReturn(List.of());
     when(sectionRepository.findByCourseId(COURSE_ID)).thenReturn(List.of());
 
-    assertThat(service.getSections(principal, TERM_ID, COURSE_ID, null, 0, 20).getContent())
+    assertThat(
+            service
+                .getSections(principal, null, TERM_ID, COURSE_ID, null, null, 0, 20)
+                .getContent())
         .isEmpty();
-    assertThat(service.getSections(principal, TERM_ID, " ", null, 0, 20).getContent()).isEmpty();
-    assertThat(service.getSections(principal, null, COURSE_ID, null, 0, 20).getContent()).isEmpty();
+    assertThat(service.getSections(principal, null, TERM_ID, " ", null, null, 0, 20).getContent())
+        .isEmpty();
+    assertThat(
+            service.getSections(principal, null, null, COURSE_ID, null, null, 0, 20).getContent())
+        .isEmpty();
     verify(sectionRepository).findByTermIdAndCourseId(TERM_ID, COURSE_ID);
     verify(sectionRepository).findByTermId(TERM_ID);
     verify(sectionRepository).findByCourseId(COURSE_ID);
 
-    assertThatThrownBy(() -> service.getSections(principal, "bad-id", null, null, 0, 20))
+    assertThatThrownBy(
+            () -> service.getSections(principal, null, "bad-id", null, null, null, 0, 20))
         .isInstanceOfSatisfying(
             AppException.class,
             ex -> assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.VALIDATION_ERROR));
-    assertThatThrownBy(() -> service.getSections(principal, null, null, null, -1, 20))
+    assertThatThrownBy(() -> service.getSections(principal, null, null, null, null, null, -1, 20))
+        .isInstanceOfSatisfying(
+            AppException.class,
+            ex -> assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.VALIDATION_ERROR));
+  }
+
+  @Test
+  @DisplayName(
+      "getSections: lọc theo academicYear trả lớp thuộc các kỳ trong năm học; năm trống trả rỗng")
+  void getSections_filterByAcademicYear() {
+    UserPrincipal principal = UserPrincipal.builder().id(LECTURER_ID).username("u").build();
+    Term k1 = Term.builder().id(TERM_ID).code("2025-2026-HK1").academicYear("2025-2026").build();
+    String term2Id = "671dcba5f123456789abc202";
+    Term k2 = Term.builder().id(term2Id).code("2025-2026-HK2").academicYear("2025-2026").build();
+    CourseSection s1 =
+        CourseSection.builder().id("s1").code("SEC-01").termId(TERM_ID).courseId(COURSE_ID).build();
+
+    when(termRepository.findByAcademicYearOrderBySemesterAsc("2025-2026"))
+        .thenReturn(List.of(k1, k2));
+    when(sectionRepository.findByTermIdIn(List.of(TERM_ID, term2Id))).thenReturn(List.of(s1));
+    when(scopeAuthorizationService.canAccessLoadedSection(principal, s1, AccessType.READ))
+        .thenReturn(true);
+
+    PageResponse<SectionResponse> found =
+        service.getSections(principal, "2025-2026", null, null, null, null, 0, 20);
+    assertThat(found.getContent()).extracting(SectionResponse::getCode).containsExactly("SEC-01");
+
+    when(termRepository.findByAcademicYearOrderBySemesterAsc("2099-2100")).thenReturn(List.of());
+    PageResponse<SectionResponse> empty =
+        service.getSections(principal, "2099-2100", null, null, null, null, 0, 20);
+    assertThat(empty.getContent()).isEmpty();
+  }
+
+  @Test
+  @DisplayName(
+      "getSections: lọc lecturerIds hỗ trợ nhiều ID/dấu phẩy, AND với lọc khác, kiểm tra quyền và 400")
+  void getSections_filterByLecturerIdsAndRoles() {
+    String lec2 = "671dcba5f123456789abc402";
+    String adminId = "671dcba5f123456789abc499";
+    String deanId = "671dcba5f123456789abc488";
+    UserPrincipal adminPrincipal =
+        UserPrincipal.builder()
+            .id(adminId)
+            .username("admin")
+            .roles(List.of(Role.ADMIN, Role.LECTURER))
+            .build();
+    UserPrincipal deanPrincipal =
+        UserPrincipal.builder()
+            .id(deanId)
+            .username("dean")
+            .facultyId("fac1")
+            .roles(List.of(Role.DEAN))
+            .build();
+    UserPrincipal pureLecturer =
+        UserPrincipal.builder()
+            .id(LECTURER_ID)
+            .username("lec1")
+            .roles(List.of(Role.LECTURER))
+            .build();
+
+    CourseSection s1 =
+        CourseSection.builder()
+            .id("s1")
+            .code("SEC-01")
+            .courseId(COURSE_ID)
+            .termId(TERM_ID)
+            .lecturerIds(List.of(LECTURER_ID))
+            .build();
+    CourseSection s2 =
+        CourseSection.builder()
+            .id("s2")
+            .code("SEC-02")
+            .courseId(COURSE_ID)
+            .termId(TERM_ID)
+            .lecturerIds(List.of(lec2, deanId))
+            .build();
+    CourseSection s3 =
+        CourseSection.builder()
+            .id("s3")
+            .code("SEC-03")
+            .courseId("671dcba5f123456789abc999")
+            .termId(TERM_ID)
+            .lecturerIds(List.of(lec2))
+            .build();
+
+    // ADMIN kiêm LECTURER lọc nhiều lecturerIds phân cách dấu phẩy + phần tử rỗng, kèm phân trang
+    when(sectionRepository.findByLecturerIdsIn(Set.of(LECTURER_ID, lec2)))
+        .thenReturn(List.of(s3, s2, s1));
+    when(scopeAuthorizationService.canAccessLoadedSection(adminPrincipal, s1, AccessType.READ))
+        .thenReturn(true);
+    when(scopeAuthorizationService.canAccessLoadedSection(adminPrincipal, s2, AccessType.READ))
+        .thenReturn(true);
+    when(scopeAuthorizationService.canAccessLoadedSection(adminPrincipal, s3, AccessType.READ))
+        .thenReturn(true);
+
+    PageResponse<SectionResponse> adminPaged =
+        service.getSections(
+            adminPrincipal,
+            null,
+            null,
+            null,
+            List.of(" " + LECTURER_ID + " , , " + lec2 + " "),
+            null,
+            0,
+            2);
+    assertThat(adminPaged.getTotalElements()).isEqualTo(3);
+    assertThat(adminPaged.getTotalPages()).isEqualTo(2);
+    assertThat(adminPaged.isLast()).isFalse();
+    assertThat(adminPaged.getContent())
+        .extracting(SectionResponse::getCode)
+        .containsExactly("SEC-01", "SEC-02");
+
+    // Kết hợp AND với termId và search
+    when(sectionRepository.findByTermId(TERM_ID)).thenReturn(List.of(s1, s2, s3));
+    PageResponse<SectionResponse> adminAnd =
+        service.getSections(adminPrincipal, null, TERM_ID, null, List.of(lec2), "SEC-02", 0, 20);
+    assertThat(adminAnd.getContent())
+        .extracting(SectionResponse::getCode)
+        .containsExactly("SEC-02");
+
+    // DEAN lọc theo selfId & otherId: chỉ thấy lớp đọc được/trong phạm vi Khoa
+    when(sectionRepository.findByLecturerIdsIn(Set.of(deanId))).thenReturn(List.of(s2));
+    when(scopeAuthorizationService.canAccessLoadedSection(deanPrincipal, s2, AccessType.READ))
+        .thenReturn(true);
+    assertThat(
+            service
+                .getSections(deanPrincipal, null, null, null, List.of(deanId), null, 0, 20)
+                .getContent())
+        .extracting(SectionResponse::getCode)
+        .containsExactly("SEC-02");
+
+    when(sectionRepository.findByLecturerIdsIn(Set.of(lec2))).thenReturn(List.of(s2, s3));
+    when(scopeAuthorizationService.canAccessLoadedSection(deanPrincipal, s2, AccessType.READ))
+        .thenReturn(false);
+    when(scopeAuthorizationService.canManageCourseSections(deanPrincipal, COURSE_ID))
+        .thenReturn(true);
+    when(scopeAuthorizationService.canAccessLoadedSection(deanPrincipal, s3, AccessType.READ))
+        .thenReturn(false);
+    when(scopeAuthorizationService.canManageCourseSections(
+            deanPrincipal, "671dcba5f123456789abc999"))
+        .thenReturn(false);
+    assertThat(
+            service
+                .getSections(deanPrincipal, null, null, null, List.of(lec2), null, 0, 20)
+                .getContent())
+        .extracting(SectionResponse::getCode)
+        .containsExactly("SEC-02");
+
+    // LECTURER thuần lọc chính mình -> 200 OK; lọc GV khác -> 403 AccessDeniedException
+    when(sectionRepository.findByLecturerIdsIn(Set.of(LECTURER_ID))).thenReturn(List.of(s1));
+    when(scopeAuthorizationService.canAccessLoadedSection(pureLecturer, s1, AccessType.READ))
+        .thenReturn(true);
+    assertThat(
+            service
+                .getSections(pureLecturer, null, null, null, List.of(LECTURER_ID), null, 0, 20)
+                .getContent())
+        .extracting(SectionResponse::getCode)
+        .containsExactly("SEC-01");
+
+    assertThatThrownBy(
+            () ->
+                service.getSections(
+                    pureLecturer, null, null, null, List.of(LECTURER_ID, lec2), null, 0, 20))
+        .isInstanceOf(AccessDeniedException.class);
+
+    // Định dạng ObjectId không hợp lệ -> 400 VALIDATION_ERROR (kể cả với LECTURER thuần)
+    assertThatThrownBy(
+            () ->
+                service.getSections(
+                    pureLecturer, null, null, null, List.of(LECTURER_ID, "not-oid"), null, 0, 20))
         .isInstanceOfSatisfying(
             AppException.class,
             ex -> assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.VALIDATION_ERROR));
@@ -472,7 +651,8 @@ class SectionServiceImplTest {
                     .status(UserStatus.LOCKED)
                     .build()));
 
-    PageResponse<SectionResponse> result = service.getSections(principal, null, null, null, 0, 20);
+    PageResponse<SectionResponse> result =
+        service.getSections(principal, null, null, null, null, null, 0, 20);
 
     verify(userRepository).findAllById(any());
     assertThat(result.getContent()).hasSize(2);

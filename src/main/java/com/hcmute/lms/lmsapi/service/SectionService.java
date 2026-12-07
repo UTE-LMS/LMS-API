@@ -17,16 +17,27 @@ public interface SectionService {
 
   /**
    * Liệt kê lớp học phần có phân trang mà người gọi được phép đọc (US-19/AC-4: giảng viên chỉ thấy
-   * lớp mình phụ trách), hỗ trợ lọc theo học kỳ, học phần và tìm theo mã lớp.
+   * lớp mình phụ trách), hỗ trợ lọc theo năm học, học kỳ, học phần, danh sách giảng viên và tìm
+   * theo mã lớp.
    *
+   * @param academicYear lọc theo năm học (chỉ áp dụng khi termId trống; null: không lọc)
    * @param termId lọc theo học kỳ (null: không lọc)
    * @param courseId lọc theo học phần (null: không lọc)
+   * @param lecturerIds lọc các lớp có giảng viên nằm trong danh sách (hỗ trợ nhiều ObjectId; null
+   *     hoặc rỗng: không lọc)
    * @param search tìm theo mã lớp (không phân biệt hoa thường, null: không lọc)
    * @param page chỉ số trang (0-indexed)
    * @param size kích thước trang (1..100)
    */
   PageResponse<SectionResponse> getSections(
-      UserPrincipal principal, String termId, String courseId, String search, int page, int size);
+      UserPrincipal principal,
+      String academicYear,
+      String termId,
+      String courseId,
+      List<String> lecturerIds,
+      String search,
+      int page,
+      int size);
 
   /**
    * Liệt kê giảng viên đang hoạt động ({@code Role.LECTURER}, {@code UserStatus.ACTIVE}), có thể
