@@ -58,13 +58,15 @@ class EnrollmentServiceImplTest {
 
   @BeforeEach
   void setUp() {
+    EnrollmentImportHelper enrollmentImportHelper =
+        new EnrollmentImportHelper(
+            enrollmentRepository, studentRepository, sectionRepository, termRepository);
     service =
         new EnrollmentServiceImpl(
             enrollmentRepository,
             studentRepository,
-            sectionRepository,
-            termRepository,
-            new EnrollmentMapperImpl());
+            new EnrollmentMapperImpl(),
+            enrollmentImportHelper);
   }
 
   private CourseSection section(SectionStatus status) {

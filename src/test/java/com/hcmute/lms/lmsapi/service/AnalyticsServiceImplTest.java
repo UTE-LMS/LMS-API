@@ -55,7 +55,11 @@ import com.hcmute.lms.lmsapi.repository.StudentRepository;
 import com.hcmute.lms.lmsapi.repository.StudentResultRepository;
 import com.hcmute.lms.lmsapi.repository.TermRepository;
 import com.hcmute.lms.lmsapi.repository.UserRepository;
+import com.hcmute.lms.lmsapi.service.impl.AnalyticsMatrixSupport;
+import com.hcmute.lms.lmsapi.service.impl.AnalyticsScopeResolver;
 import com.hcmute.lms.lmsapi.service.impl.AnalyticsServiceImpl;
+import com.hcmute.lms.lmsapi.service.impl.CourseAnalyticsMatrixBuilder;
+import com.hcmute.lms.lmsapi.service.impl.ProgramAnalyticsMatrixBuilder;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Optional;
@@ -64,7 +68,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -95,7 +98,7 @@ class AnalyticsServiceImplTest {
   @Spy private MatrixCsvExporter matrixCsvExporter = new MatrixCsvExporter();
   @Spy private MatrixExcelExporter matrixExcelExporter = new MatrixExcelExporter();
 
-  @InjectMocks private AnalyticsServiceImpl analyticsService;
+  private AnalyticsServiceImpl analyticsService;
 
   private UserPrincipal adminPrincipal;
   private UserPrincipal viceDeanPrincipal;
@@ -105,6 +108,55 @@ class AnalyticsServiceImplTest {
 
   @BeforeEach
   void setUp() {
+    AnalyticsScopeResolver scopeResolver =
+        new AnalyticsScopeResolver(
+            calculationRunRepository,
+            courseSectionRepository,
+            programCourseRepository,
+            scopeAuthorizationService);
+    AnalyticsMatrixSupport matrixSupport =
+        new AnalyticsMatrixSupport(
+            mongoTemplate,
+            courseSectionRepository,
+            cloRepository,
+            piRepository,
+            ploRepository,
+            assessmentRepository,
+            scopeAuthorizationService,
+            scopeResolver);
+    ProgramAnalyticsMatrixBuilder programMatrixBuilder =
+        new ProgramAnalyticsMatrixBuilder(
+            aggregateResultRepository,
+            studentResultRepository,
+            courseSectionRepository,
+            termRepository,
+            programCourseRepository,
+            ploRepository,
+            programVersionRepository,
+            scopeAuthorizationService,
+            scopeResolver,
+            matrixSupport);
+    CourseAnalyticsMatrixBuilder courseMatrixBuilder =
+        new CourseAnalyticsMatrixBuilder(
+            mongoTemplate,
+            aggregateResultRepository,
+            studentResultRepository,
+            courseSectionRepository,
+            programCourseRepository,
+            scopeAuthorizationService,
+            userRepository,
+            studentRepository,
+            enrollmentRepository,
+            scopeResolver,
+            matrixSupport);
+    analyticsService =
+        new AnalyticsServiceImpl(
+            scopeResolver,
+            matrixSupport,
+            programMatrixBuilder,
+            courseMatrixBuilder,
+            matrixCsvExporter,
+            matrixExcelExporter);
     adminPrincipal =
         UserPrincipal.builder()
             .id("user_admin")

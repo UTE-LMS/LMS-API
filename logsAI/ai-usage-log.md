@@ -1148,3 +1148,75 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
 - **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
 - **Commit / PR:** chưa commit.
 
+---
+
+## Phiên #71 — 2026-12-07: Lập kế hoạch tái cấu trúc rút gọn các `*ServiceImpl` theo 5 pha
+
+- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Cơ sở / công cụ / mô hình:** Antigravity, Gemini 4 Neon / Claude
+- **Mục tiêu:** Khảo sát độ dài và trách nhiệm hiện tại của 10 `*ServiceImpl` dài nhất trên nhánh `main` (`CalculationServiceImpl` 1.853 dòng, `AnalyticsServiceImpl` 1.809 dòng, `ImportBatchServiceImpl` 964 dòng, `AssessmentServiceImpl` 742 dòng, cùng nhóm 6 CRUD service 496–655 dòng) và lập lộ trình tái cấu trúc theo 5 pha tại `doc/ke-hoach-tai-cau-truc-rut-gon-service.md` (chưa sửa mã nguồn Java).
+- **File AI sinh/sửa:**
+  - `doc/ke-hoach-tai-cau-truc-rut-gon-service.md` (tạo mới).
+  - `logsAI/ai-usage-log.md` (bổ sung Phiên #71).
+- **Kiểm chứng đã làm:**
+  - Đối chiếu số dòng, số dependency inject và danh sách file test liên quan trực tiếp trên mã nguồn nhánh `main`.
+  - Đọc lại toàn bộ `doc/ke-hoach-tai-cau-truc-rut-gon-service.md` và phần cuối `logsAI/ai-usage-log.md` để kiểm tra định dạng Markdown và tiếng Việt UTF-8.
+- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Commit / PR:** chưa commit.
+
+---
+
+## Phiên #72 — 2026-12-07: Triển khai Pha 0 và Pha 1 tái cấu trúc rút gọn 6 CRUD Service
+
+- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Cơ sở / công cụ / mô hình:** Antigravity, Gemini 4 Neon / Claude
+- **Mục tiêu:** Thực hiện Pha 0 (bổ sung `escapeCsv`, `sanitizeFileName` vào `CsvUtils`, tạo `CsvBestEffortImportSupport`) và Pha 1 (tách phần sinh tệp mẫu và import CSV/XLSX của 6 CRUD service sang các `@Component` package-private `*ImportHelper`) trên nhánh `refactor/service-pha-0-1` theo `doc/ke-hoach-tai-cau-truc-rut-gon-service.md`.
+- **File AI sinh/sửa:**
+  - `src/main/java/com/hcmute/lms/lmsapi/util/CsvUtils.java` (125 → 147 dòng)
+  - `src/main/java/com/hcmute/lms/lmsapi/service/impl/CsvBestEffortImportSupport.java` (tạo mới, 50 dòng)
+  - Tạo mới 6 helper trong `src/main/java/com/hcmute/lms/lmsapi/service/impl/`: `StudentImportHelper.java` (314 dòng), `CourseImportHelper.java` (341 dòng), `ProgramCourseImportHelper.java` (276 dòng), `SectionImportHelper.java` (203 dòng), `EnrollmentImportHelper.java` (378 dòng), `UserImportHelper.java` (194 dòng)
+  - Cập nhật ủy quyền trong 6 service: `StudentServiceImpl.java` (579 → 318 dòng), `CourseServiceImpl.java` (655 → 364 dòng), `ProgramCourseServiceImpl.java` (598 → 373 dòng), `SectionServiceImpl.java` (579 → 424 dòng), `EnrollmentServiceImpl.java` (527 → 206 dòng), `UserServiceImpl.java` (496 → 347 dòng)
+  - Cập nhật khởi tạo helper trong 6 unit test: `CourseServiceImplTest.java`, `ProgramCourseServiceImplTest.java`, `SectionServiceImplTest.java`, `EnrollmentServiceImplTest.java`, `UserServiceImplTest.java`, `AdminGuardsEmpiricalChallengeTest.java`
+  - Tài liệu: `doc/ke-hoach-tai-cau-truc-rut-gon-service.md` (cập nhật Section 6), `logsAI/ai-usage-log.md`.
+- **Kiểm chứng đã làm:**
+  - Chạy `mongosh "mongodb://localhost:27018/?replicaSet=rs0" --file doc/database_import.js` và `doc/migrations/migrate-roles-dean-vicedean.js` để đồng bộ validator `$jsonSchema` 4 vai trò trên DB cục bộ `learning_outcomes`.
+  - Chạy `.\mvnw.cmd -B -ntp test-compile spotless:check spotbugs:check pmd:cpd-check test`: Spotless 500 file sạch, SpotBugs `BugInstance size is 0`, PMD-CPD không trùng lặp, Surefire đạt `Tests run: 993, Failures: 0, Errors: 0, Skipped: 0`, `BUILD SUCCESS`.
+- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Commit / PR:** chưa commit (đang ở nhánh `refactor/service-pha-0-1`).
+
+---
+
+## Phiên #73 — 2026-12-07: Triển khai Pha 2 tách `AssessmentServiceImpl` và `ImportBatchServiceImpl`
+
+- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Cơ sở / công cụ / mô hình:** Antigravity, Gemini 4 Neon / Claude
+- **Mục tiêu:** Thực hiện Pha 2 theo `doc/ke-hoach-tai-cau-truc-rut-gon-service.md` trên nhánh `refactor/service-pha-0-1`: tách phần sinh mẫu CSV/truy vấn/xuất bảng điểm khỏi `AssessmentServiceImpl` và tách phần preview/tự nhận diện ánh xạ cột cùng phần xác nhận ghi điểm + đánh dấu stale khỏi `ImportBatchServiceImpl`.
+- **File AI sinh/sửa:**
+  - `src/main/java/com/hcmute/lms/lmsapi/service/impl/AssessmentScoreQueryHelper.java` (tạo mới, 320 dòng)
+  - `src/main/java/com/hcmute/lms/lmsapi/service/impl/AssessmentServiceImpl.java` (742 → 467 dòng)
+  - `src/main/java/com/hcmute/lms/lmsapi/service/impl/ImportColumnMappingResolver.java` (tạo mới, 328 dòng)
+  - `src/main/java/com/hcmute/lms/lmsapi/service/impl/ImportBatchConfirmProcessor.java` (tạo mới, 260 dòng)
+  - `src/main/java/com/hcmute/lms/lmsapi/service/impl/ImportBatchServiceImpl.java` (964 → 466 dòng)
+  - `src/test/java/com/hcmute/lms/lmsapi/service/impl/ImportBatchServiceImplTest.java` (khởi tạo 2 helper mới trong `@BeforeEach`)
+  - `doc/ke-hoach-tai-cau-truc-rut-gon-service.md` (cập nhật Section 6), `logsAI/ai-usage-log.md`.
+- **Kiểm chứng đã làm:**
+  - Chạy `.\mvnw.cmd -B -ntp test-compile spotless:check spotbugs:check pmd:cpd-check test`: Spotless 503 file sạch, SpotBugs `BugInstance size is 0` (`Error size is 0`), PMD-CPD 0 trùng lặp, Surefire đạt `Tests run: 993, Failures: 0, Errors: 0, Skipped: 0`, `BUILD SUCCESS`.
+- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Commit / PR:** chưa commit (đang ở nhánh `refactor/service-pha-0-1`).
+
+---
+
+## Phiên #74 — 2026-12-07: Triển khai Pha 3 (`CalculationServiceImpl`) và Pha 4 (`AnalyticsServiceImpl`)
+
+- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Cơ sở / công cụ / mô hình:** Antigravity, Gemini 4 Neon / Claude
+- **Mục tiêu:** Hoàn tất 2 pha cuối theo `doc/ke-hoach-tai-cau-truc-rut-gon-service.md` trên nhánh `refactor/service-pha-0-1`: tách `CalculationServiceImpl` (1.853 → 512 dòng) thành 5 class rõ vai trò (tính Cấp 1–2, tính Cấp 3–4, truy vấn phân trang, lắp ghép DTO) và tách `AnalyticsServiceImpl` (1.809 → 127 dòng) thành 5 class rõ vai trò (xác thực scope/lượt tính, helper ma trận dùng chung, 2 builder cho 7 chiều phân tích), kèm rà soát `doc/sdd/02-component.md`.
+- **File AI sinh/sửa:**
+  - Pha 3: tạo mới `CourseCloCalculationEngine.java` (410 dòng), `ProgramOutcomeCalculationEngine.java` (375 dòng), `CalculationQueryHelper.java` (327 dòng), `CalculationResponseAssembler.java` (424 dòng); rút gọn `CalculationServiceImpl.java` (1.853 → 512 dòng).
+  - Pha 4: tạo mới `AnalyticsScopeResolver.java` (326 dòng), `AnalyticsMatrixSupport.java` (391 dòng), `ProgramAnalyticsMatrixBuilder.java` (513 dòng), `CourseAnalyticsMatrixBuilder.java` (604 dòng); rút gọn `AnalyticsServiceImpl.java` (1.809 → 127 dòng); cập nhật `src/test/java/com/hcmute/lms/lmsapi/service/AnalyticsServiceImplTest.java` (khởi tạo 4 helper từ các `@Mock`/`@Spy` trong `@BeforeEach`).
+  - Tài liệu: `doc/ke-hoach-tai-cau-truc-rut-gon-service.md` (hoàn tất bảng Section 6), `doc/sdd/02-component.md` (bổ sung Mục 4), `logsAI/ai-usage-log.md`.
+- **Kiểm chứng đã làm:**
+  - Chạy `.\mvnw.cmd -B -ntp test-compile spotless:check spotbugs:check pmd:cpd-check test`: Spotless 511 file sạch, SpotBugs `BugInstance size is 0` (`Error size is 0`), PMD-CPD 0 trùng lặp, Surefire đạt `Tests run: 993, Failures: 0, Errors: 0, Skipped: 0`, JaCoCo phân tích 219 class, `BUILD SUCCESS`.
+- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Commit / PR:** chưa commit (đang ở nhánh `refactor/service-pha-0-1`).
+

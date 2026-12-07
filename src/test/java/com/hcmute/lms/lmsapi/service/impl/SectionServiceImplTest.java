@@ -70,6 +70,14 @@ class SectionServiceImplTest {
 
   @BeforeEach
   void setUp() {
+    SectionImportHelper sectionImportHelper =
+        new SectionImportHelper(
+            sectionRepository,
+            courseRepository,
+            syllabusRepository,
+            termRepository,
+            userRepository,
+            scopeAuthorizationService);
     service =
         new SectionServiceImpl(
             sectionRepository,
@@ -80,7 +88,8 @@ class SectionServiceImplTest {
             facultyRepository,
             scopeAuthorizationService,
             new SectionMapperImpl(),
-            new UserMapperImpl());
+            new UserMapperImpl(),
+            sectionImportHelper);
   }
 
   private SectionRequest request() {

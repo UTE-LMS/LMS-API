@@ -1,0 +1,50 @@
+package com.hcmute.lms.lmsapi.service.impl;
+
+import com.hcmute.lms.lmsapi.dto.AssessmentScoreTemplate;
+import com.hcmute.lms.lmsapi.dto.CsvImportResultResponse;
+import com.hcmute.lms.lmsapi.enums.AuditAction;
+import com.hcmute.lms.lmsapi.service.AuditService;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+
+/**
+ * Tiện ích dùng chung cho các helper import CSV/XLSX danh mục theo cơ chế best-effort: đóng gói tệp
+ * mẫu UTF-8 BOM, tạo lỗi dòng và tổng hợp kết quả kèm ghi nhận audit log.
+ */
+final class CsvBestEffortImportSupport {
+
+  private CsvBestEffortImportSupport() {}
+
+  static AssessmentScoreTemplate template(String fileName, String csvWithoutBom) {
+    return new AssessmentScoreTemplate(
+        fileName, ("\uFEFF" + csvWithoutBom).getBytes(StandardCharsets.UTF_8));
+  }
+
+  static CsvImportResultResponse.RowError rowError(int rowNum, String key, String message) {
+    return new CsvImportResultResponse.RowError(rowNum, key, message);
+  }
+
+  static CsvImportResultResponse buildResult(
+      int totalRows, int successCount, List<CsvImportResultResponse.RowError> errors) {
+    return CsvImportResultResponse.builder()
+        .totalRows(totalRows)
+        .successCount(successCount)
+        .failureCount(errors.size())
+        .errors(errors)
+        .build();
+  }
+
+  static CsvImportResultResponse buildAndAudit(
+      AuditService auditService,
+      int totalRows,
+      int successCount,
+      List<CsvImportResultResponse.RowError> errors,
+      AuditAction action,
+      String collection,
+      String entityId,
+      String reason) {
+    CsvImportResultResponse result = buildResult(totalRows, successCount, errors);
+    AuditLogHelper.record(auditService, action, collection, entityId, null, result, reason);
+    return result;
+  }
+}
