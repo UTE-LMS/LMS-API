@@ -45,6 +45,8 @@ import org.apache.poi.ss.usermodel.CellType;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.xssf.usermodel.XSSFDrawing;
+import org.apache.poi.xssf.usermodel.XSSFSheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.AfterEach;
@@ -752,10 +754,17 @@ class AnalyticsControllerIntegrationTest extends IntegrationTestBase {
 
       try (Workbook wb =
           new XSSFWorkbook(new ByteArrayInputStream(res.getResponse().getContentAsByteArray()))) {
+        Assertions.assertThat(wb.getSheetIndex("BieuDo")).isEqualTo(0);
+        XSSFSheet chartSheet = (XSSFSheet) wb.getSheet("BieuDo");
         Sheet matrixSheet = wb.getSheet("MaTranPhanTich");
         Sheet detailSheet = wb.getSheet("DuLieuChiTiet");
+        Assertions.assertThat(chartSheet).isNotNull();
         Assertions.assertThat(matrixSheet).isNotNull();
         Assertions.assertThat(detailSheet).isNotNull();
+
+        XSSFDrawing drawing = chartSheet.getDrawingPatriarch();
+        Assertions.assertThat(drawing).isNotNull();
+        Assertions.assertThat(drawing.getCharts()).hasSize(3);
 
         Row clo1PassRow = findRow(matrixSheet, 0, "CLO1", 2, "Tỷ lệ đạt (Evaluated)");
         Assertions.assertThat(clo1PassRow).isNotNull();
@@ -768,6 +777,35 @@ class AnalyticsControllerIntegrationTest extends IntegrationTestBase {
         Assertions.assertThat(formulaRow.getCell(1).getCellType()).isEqualTo(CellType.STRING);
         Assertions.assertThat(formulaRow.getCell(1).getStringCellValue()).isEqualTo("'=cmd|calc");
       }
+
+      MvcResult singleMetricRes =
+          mockMvc
+              .perform(
+                  getAs(
+                      adminToken,
+                      "/api/v1/reports/analytics/export?dimension=COURSE_SECTIONS&courseId={courseId}&format=xlsx&metric=passRate",
+                      course.getId()))
+              .andExpect(status().isOk())
+              .andReturn();
+      try (Workbook wb =
+          new XSSFWorkbook(
+              new ByteArrayInputStream(singleMetricRes.getResponse().getContentAsByteArray()))) {
+        XSSFSheet chartSheet = (XSSFSheet) wb.getSheet("BieuDo");
+        Assertions.assertThat(chartSheet).isNotNull();
+        XSSFDrawing drawing = chartSheet.getDrawingPatriarch();
+        Assertions.assertThat(drawing).isNotNull();
+        Assertions.assertThat(drawing.getCharts()).hasSize(1);
+        Assertions.assertThat(drawing.getCharts().get(0).getTitleText().getString())
+            .isEqualTo("Biểu đồ so sánh — Tỷ lệ đạt / đủ dữ liệu");
+      }
+
+      mockMvc
+          .perform(
+              getAs(
+                  adminToken,
+                  "/api/v1/reports/analytics/export?dimension=COURSE_SECTIONS&courseId={courseId}&format=xlsx&metric=invalid",
+                  course.getId()))
+          .andExpect(status().isBadRequest());
     } finally {
       mongo().remove(formulaClo);
     }
