@@ -1272,3 +1272,22 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
   - Chạy `.\mvnw.cmd -B -ntp test-compile spotless:check spotbugs:check pmd:cpd-check test`: Spotless 512 file sạch, SpotBugs `BugInstance size is 0` (`Error size is 0`), PMD-CPD đạt (0 trùng lặp), Surefire đạt `Tests run: 1008, Failures: 0, Errors: 0, Skipped: 0`, JaCoCo phân tích 220 class, `BUILD SUCCESS`.
 - **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
 - **Commit / PR:** đã commit và push nhánh `fix/cohort-analytics-aggregation`, chờ mở PR về `main`.
+
+---
+
+## Phiên #78 — 2026-12-08: Nhúng biểu đồ Excel thật (`XSSFChart`) khi xuất `.xlsx` Phân tích đa chiều khớp giao diện web
+
+- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Cơ sở / công cụ / mô hình:** Antigravity, Gemini 4 Neon (High)
+- **Mục tiêu:** Bổ sung sheet đầu tiên `BieuDo` chứa biểu đồ thanh ngang nhóm chuẩn Excel (`XSSFChart` / `XDDFBarChartData`, tham chiếu trực tiếp vùng ô của `MaTranPhanTich`) khi xuất Excel phân tích đa chiều `GET /api/v1/reports/analytics/export?format=xlsx`, khớp 1-1 với biểu đồ trên giao diện web `LMS-UI` (bảng màu 8 chuỗi mù màu, tối đa 8 chuỗi/biểu đồ, trục giá trị `0%..100%` bước `25%` kèm lưới dọc `#E2E8F0`, trục danh mục đảo `MAX_MIN` từ trên xuống, legend phía trên, nhãn giá trị `0.0%` ở đầu thanh, giữ khoảng trống `DisplayBlanks.GAP` khi mẫu số = 0) và hỗ trợ tham số tùy chọn `metric` (`mean`, `passRate`, `passRateOfEnrolled`; bỏ trống xuất đủ cả 3 biểu đồ).
+- **File AI sinh/sửa:**
+  - Nguồn chính: `src/main/java/com/hcmute/lms/lmsapi/enums/AnalyticsMetric.java` (mới), `src/main/java/com/hcmute/lms/lmsapi/exporter/MatrixExcelExporter.java` (dựng sheet `BieuDo` ở vị trí tab 0, ưu tiên họ tên cho cột giảng viên ở chiều `COURSE_LECTURER`, nhúng `XSSFChart` liên kết trực tiếp `MaTranPhanTich`), `src/main/java/com/hcmute/lms/lmsapi/controller/AnalyticsController.java`, `src/main/java/com/hcmute/lms/lmsapi/service/AnalyticsService.java`, `src/main/java/com/hcmute/lms/lmsapi/service/impl/AnalyticsServiceImpl.java`.
+  - Test: `src/test/java/com/hcmute/lms/lmsapi/exporter/ExcelExportersTest.java`, `src/test/java/com/hcmute/lms/lmsapi/controller/AnalyticsControllerIntegrationTest.java`.
+  - Tài liệu: `logsAI/ai-usage-log.md`.
+- **Kiểm chứng đã làm:**
+  - Chạy `.\mvnw.cmd -B -ntp test-compile spotless:apply spotless:check spotbugs:check pmd:cpd-check test`: Spotless 513 file sạch, SpotBugs `BugInstance size is 0` (`Error size is 0`), PMD-CPD pass, Surefire đạt `Tests run: 1009, Failures: 0, Errors: 0, Skipped: 0`, JaCoCo phân tích 223 class, `BUILD SUCCESS`.
+- **Lỗi/ảo giác AI tự phát hiện:**
+  - Khi gọi `XDDFBarChartData.setOverlap((byte) -15)` của `poi-ooxml:6.0.0`, `poi-ooxml-lite:6.0.0` thiếu schema `stoverlappercent872etype.xsb` khiến runtime ném `SchemaTypeLoaderException`; đã bỏ cấu hình tùy chọn `setOverlap` (Excel mặc định tách cột nhóm chuẩn).
+  - Trong `AnalyticsServiceImpl.exportAnalyticsMatrixXlsx(request, principal, metric)`, khi `metric == null` lại chuyển tiếp sang `matrixExcelExporter.exportToXlsx(matrix, null)` làm test spy `AnalyticsServiceImplTest.testStudentHappyPathCloLevel` (`verify(matrixExcelExporter).exportToXlsx(any())`) báo sai chữ ký; đã giữ gọi overload 1 tham số khi `metric == null`.
+- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Commit / PR:** đã commit và push nhánh `feat/analytics-excel-chart`, chờ mở PR về `main`.

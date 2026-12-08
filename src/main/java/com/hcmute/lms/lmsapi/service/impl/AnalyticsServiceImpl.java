@@ -6,6 +6,7 @@ import com.hcmute.lms.lmsapi.dto.UserPrincipal;
 import com.hcmute.lms.lmsapi.dto.analytics.AnalyticsMatrixResponse;
 import com.hcmute.lms.lmsapi.dto.analytics.AnalyticsQueryRequest;
 import com.hcmute.lms.lmsapi.enums.AnalyticsDimension;
+import com.hcmute.lms.lmsapi.enums.AnalyticsMetric;
 import com.hcmute.lms.lmsapi.exporter.MatrixCsvExporter;
 import com.hcmute.lms.lmsapi.exporter.MatrixExcelExporter;
 import com.hcmute.lms.lmsapi.service.AnalyticsService;
@@ -113,12 +114,20 @@ public class AnalyticsServiceImpl implements AnalyticsService {
 
   @Override
   public byte[] exportAnalyticsMatrixXlsx(AnalyticsQueryRequest request, UserPrincipal principal) {
+    return exportAnalyticsMatrixXlsx(request, principal, null);
+  }
+
+  @Override
+  public byte[] exportAnalyticsMatrixXlsx(
+      AnalyticsQueryRequest request, UserPrincipal principal, AnalyticsMetric metric) {
     if (request == null || request.getDimension() == null) {
       throw new IllegalArgumentException(
           "Yêu cầu truy vấn hoặc chiều phân tích không được để trống");
     }
     AnalyticsMatrixResponse matrix = buildFilteredMatrix(request, principal);
-    return matrixExcelExporter.exportToXlsx(matrix);
+    return metric == null
+        ? matrixExcelExporter.exportToXlsx(matrix)
+        : matrixExcelExporter.exportToXlsx(matrix, metric);
   }
 
   public List<Clo> findClosForCourse(String courseId) {

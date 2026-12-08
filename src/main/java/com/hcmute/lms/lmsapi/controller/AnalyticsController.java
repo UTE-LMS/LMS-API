@@ -3,6 +3,7 @@ package com.hcmute.lms.lmsapi.controller;
 import com.hcmute.lms.lmsapi.dto.UserPrincipal;
 import com.hcmute.lms.lmsapi.dto.analytics.AnalyticsMatrixResponse;
 import com.hcmute.lms.lmsapi.dto.analytics.AnalyticsQueryRequest;
+import com.hcmute.lms.lmsapi.enums.AnalyticsMetric;
 import com.hcmute.lms.lmsapi.exporter.ExcelExportSupport;
 import com.hcmute.lms.lmsapi.service.AnalyticsService;
 import com.hcmute.lms.lmsapi.util.ImportTemplateResponses;
@@ -74,16 +75,19 @@ public class AnalyticsController {
   public ResponseEntity<byte[]> exportAnalytics(
       @Valid @ModelAttribute AnalyticsQueryRequest request,
       @RequestParam(name = "format", defaultValue = "csv") String format,
+      @RequestParam(name = "metric", required = false) String metric,
       @AuthenticationPrincipal UserPrincipal principal) {
     String normalized = ExcelExportSupport.normalizeFormat(format);
+    AnalyticsMetric selectedMetric = AnalyticsMetric.fromQueryValue(metric);
     boolean isXlsx = "xlsx".equals(normalized);
     log.info(
-        "API GET /api/v1/reports/analytics/export: dimension=[{}] format=[{}]",
+        "API GET /api/v1/reports/analytics/export: dimension=[{}] format=[{}] metric=[{}]",
         request.getDimension(),
-        normalized);
+        normalized,
+        selectedMetric);
     byte[] content =
         isXlsx
-            ? analyticsService.exportAnalyticsMatrixXlsx(request, principal)
+            ? analyticsService.exportAnalyticsMatrixXlsx(request, principal, selectedMetric)
             : analyticsService.exportAnalyticsMatrixCsv(request, principal);
     String dimensionStr =
         request.getDimension() != null ? request.getDimension().name().toLowerCase() : "matrix";

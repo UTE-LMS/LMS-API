@@ -8,12 +8,15 @@ import com.hcmute.lms.lmsapi.dto.analytics.AnalyticsMatrixResponse;
 import com.hcmute.lms.lmsapi.dto.analytics.MatrixHeader;
 import com.hcmute.lms.lmsapi.dto.analytics.MatrixMetricCell;
 import com.hcmute.lms.lmsapi.enums.AnalyticsDimension;
+import com.hcmute.lms.lmsapi.enums.AnalyticsMetric;
 import com.hcmute.lms.lmsapi.enums.ReportType;
 import com.hcmute.lms.lmsapi.enums.ResultLevel;
 import com.hcmute.lms.lmsapi.exception.AppException;
 import com.hcmute.lms.lmsapi.exception.ErrorCode;
 import java.io.ByteArrayInputStream;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -22,9 +25,23 @@ import org.apache.poi.ss.usermodel.CellType;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.xssf.usermodel.XSSFChart;
+import org.apache.poi.xssf.usermodel.XSSFDrawing;
+import org.apache.poi.xssf.usermodel.XSSFSheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.openxmlformats.schemas.drawingml.x2006.chart.CTBarChart;
+import org.openxmlformats.schemas.drawingml.x2006.chart.CTBarSer;
+import org.openxmlformats.schemas.drawingml.x2006.chart.CTCatAx;
+import org.openxmlformats.schemas.drawingml.x2006.chart.CTDLbls;
+import org.openxmlformats.schemas.drawingml.x2006.chart.CTValAx;
+import org.openxmlformats.schemas.drawingml.x2006.chart.STBarDir;
+import org.openxmlformats.schemas.drawingml.x2006.chart.STBarGrouping;
+import org.openxmlformats.schemas.drawingml.x2006.chart.STDLblPos;
+import org.openxmlformats.schemas.drawingml.x2006.chart.STDispBlanksAs;
+import org.openxmlformats.schemas.drawingml.x2006.chart.STLegendPos;
+import org.openxmlformats.schemas.drawingml.x2006.chart.STOrientation;
 
 @DisplayName("ExcelExporters & ExcelExportSupport Unit Tests")
 class ExcelExportersTest {
@@ -167,10 +184,58 @@ class ExcelExportersTest {
 
     byte[] bytes = matrixExcelExporter.exportToXlsx(response);
     try (Workbook wb = new XSSFWorkbook(new ByteArrayInputStream(bytes))) {
+      assertThat(wb.getSheetIndex("BieuDo")).isEqualTo(0);
+      XSSFSheet chartSheet = (XSSFSheet) wb.getSheet("BieuDo");
       Sheet matrixSheet = wb.getSheet("MaTranPhanTich");
       Sheet detailSheet = wb.getSheet("DuLieuChiTiet");
+      assertThat(chartSheet).isNotNull();
       assertThat(matrixSheet).isNotNull();
       assertThat(detailSheet).isNotNull();
+
+      XSSFDrawing drawing = chartSheet.getDrawingPatriarch();
+      assertThat(drawing).isNotNull();
+      List<XSSFChart> charts = drawing.getCharts();
+      assertThat(charts).hasSize(3);
+      assertThat(charts.get(0).getTitleText().getString())
+          .isEqualTo("Biểu đồ so sánh — Mức đạt trung bình");
+      assertThat(charts.get(1).getTitleText().getString())
+          .isEqualTo("Biểu đồ so sánh — Tỷ lệ đạt / đủ dữ liệu");
+      assertThat(charts.get(2).getTitleText().getString())
+          .isEqualTo("Biểu đồ so sánh — Tỷ lệ đạt / ghi danh");
+
+      XSSFChart meanChart = charts.get(0);
+      CTBarChart ctBarChart = meanChart.getCTChart().getPlotArea().getBarChartArray(0);
+      assertThat(ctBarChart.getBarDir().getVal()).isEqualTo(STBarDir.BAR);
+      assertThat(ctBarChart.getGrouping().getVal()).isEqualTo(STBarGrouping.CLUSTERED);
+      assertThat(ctBarChart.getVaryColors().getVal()).isFalse();
+      assertThat(meanChart.getCTChart().getLegend().getLegendPos().getVal())
+          .isEqualTo(STLegendPos.T);
+      assertThat(meanChart.getCTChart().getDispBlanksAs().getVal()).isEqualTo(STDispBlanksAs.GAP);
+
+      CTCatAx catAx = meanChart.getCTChart().getPlotArea().getCatAxArray(0);
+      assertThat(catAx.getScaling().getOrientation().getVal()).isEqualTo(STOrientation.MAX_MIN);
+      CTValAx valAx = meanChart.getCTChart().getPlotArea().getValAxArray(0);
+      assertThat(valAx.getScaling().getMin().getVal()).isEqualTo(0.0);
+      assertThat(valAx.getScaling().getMax().getVal()).isEqualTo(1.0);
+      assertThat(valAx.getMajorUnit().getVal()).isEqualTo(0.25);
+      assertThat(valAx.getNumFmt().getFormatCode()).isEqualTo("0%");
+
+      CTBarSer ser = ctBarChart.getSerArray(0);
+      assertThat(ser.getVal().getNumRef().getF()).contains("MaTranPhanTich!");
+      assertThat(ser.getVal().getNumRef().getNumCache().getPtList()).hasSize(1);
+      assertThat(ser.getVal().getNumRef().getNumCache().getPtArray(0).getV()).isEqualTo("0.85");
+      assertThat(
+              HexFormat.of()
+                  .withUpperCase()
+                  .formatHex(ser.getSpPr().getSolidFill().getSrgbClr().getVal()))
+          .isEqualTo("2A78D6");
+
+      CTDLbls dLbls = ser.getDLbls();
+      assertThat(dLbls.getDLblPos().getVal()).isEqualTo(STDLblPos.OUT_END);
+      assertThat(dLbls.getShowVal().getVal()).isTrue();
+      assertThat(dLbls.getShowCatName().getVal()).isFalse();
+      assertThat(dLbls.getShowSerName().getVal()).isFalse();
+      assertThat(dLbls.getNumFmt().getFormatCode()).isEqualTo("0.0%");
 
       Row passRateRow = findRowByCellValues(matrixSheet, 0, "CLO1", 2, "Tỷ lệ đạt (Evaluated)");
       assertThat(passRateRow).isNotNull();
@@ -195,11 +260,86 @@ class ExcelExportersTest {
 
     byte[] nullBytes = matrixExcelExporter.exportToXlsx(null);
     try (Workbook wb = new XSSFWorkbook(new ByteArrayInputStream(nullBytes))) {
+      assertThat(wb.getSheetIndex("BieuDo")).isEqualTo(0);
+      XSSFSheet chartSheet = (XSSFSheet) wb.getSheet("BieuDo");
+      assertThat(
+              findRowByFirstCell(
+                  chartSheet, "Không có dữ liệu phân tích phù hợp với điều kiện lọc."))
+          .isNotNull();
+      assertThat(chartSheet.getDrawingPatriarch()).isNull();
       Sheet matrixSheet = wb.getSheet("MaTranPhanTich");
       assertThat(
               findRowByFirstCell(
                   matrixSheet, "Không có dữ liệu phân tích phù hợp với điều kiện lọc."))
           .isNotNull();
+    }
+  }
+
+  @Test
+  @DisplayName(
+      "MatrixExcelExporter lọc 1 chỉ số, giới hạn 8 chuỗi/biểu đồ và AnalyticsMetric validate tham số")
+  void matrixExcelExporter_singleMetricMaxEightSeriesAndMetricParsing() throws Exception {
+    assertThat(AnalyticsMetric.fromQueryValue(null)).isNull();
+    assertThat(AnalyticsMetric.fromQueryValue("  ")).isNull();
+    assertThat(AnalyticsMetric.fromQueryValue("mean")).isEqualTo(AnalyticsMetric.MEAN);
+    assertThat(AnalyticsMetric.fromQueryValue("passRate")).isEqualTo(AnalyticsMetric.PASS_RATE);
+    assertThat(AnalyticsMetric.fromQueryValue("PASS_RATE")).isEqualTo(AnalyticsMetric.PASS_RATE);
+    assertThat(AnalyticsMetric.fromQueryValue("passRateOfEnrolled"))
+        .isEqualTo(AnalyticsMetric.PASS_RATE_OF_ENROLLED);
+    assertThatThrownBy(() -> AnalyticsMetric.fromQueryValue("unknown"))
+        .isInstanceOf(AppException.class)
+        .satisfies(
+            ex ->
+                assertThat(((AppException) ex).getErrorCode())
+                    .isEqualTo(ErrorCode.VALIDATION_ERROR));
+
+    List<MatrixHeader> tenRows = new ArrayList<>();
+    List<List<MatrixMetricCell>> matrix = new ArrayList<>();
+    for (int i = 1; i <= 10; i++) {
+      tenRows.add(MatrixHeader.builder().id("c" + i).code("CLO" + i).name("Chuẩn " + i).build());
+      matrix.add(List.of(MatrixMetricCell.calculate(40, 30, 10, 0.75, 0.75, true, false)));
+    }
+    AnalyticsMatrixResponse tenRowResponse =
+        AnalyticsMatrixResponse.builder()
+            .dimension(AnalyticsDimension.COURSE_SECTIONS)
+            .level(ResultLevel.CLO)
+            .runId("run_10")
+            .isOfficial(true)
+            .isStale(false)
+            .columns(List.of(MatrixHeader.builder().id("s1").code("SEC-01").name("SEC-01").build()))
+            .rows(tenRows)
+            .matrix(matrix)
+            .build();
+
+    byte[] bytes = matrixExcelExporter.exportToXlsx(tenRowResponse, AnalyticsMetric.PASS_RATE);
+    try (Workbook wb = new XSSFWorkbook(new ByteArrayInputStream(bytes))) {
+      XSSFSheet chartSheet = (XSSFSheet) wb.getSheet("BieuDo");
+      assertThat(
+              findRowByFirstCell(
+                  chartSheet,
+                  "Biểu đồ hiển thị 8 trên 10 dòng đầu; xem đủ ở sheet MaTranPhanTich hoặc DuLieuChiTiet."))
+          .isNotNull();
+
+      XSSFDrawing drawing = chartSheet.getDrawingPatriarch();
+      assertThat(drawing).isNotNull();
+      List<XSSFChart> charts = drawing.getCharts();
+      assertThat(charts).hasSize(1);
+      assertThat(charts.get(0).getTitleText().getString())
+          .isEqualTo("Biểu đồ so sánh — Tỷ lệ đạt / đủ dữ liệu");
+
+      CTBarChart ctBarChart = charts.get(0).getCTChart().getPlotArea().getBarChartArray(0);
+      assertThat(ctBarChart.getSerList()).hasSize(8);
+
+      List<String> expectedHexes =
+          List.of("2A78D6", "EB6834", "1BAF7A", "EDA100", "E87BA4", "008300", "6250D6", "E34948");
+      for (int i = 0; i < 8; i++) {
+        String actualHex =
+            HexFormat.of()
+                .withUpperCase()
+                .formatHex(
+                    ctBarChart.getSerArray(i).getSpPr().getSolidFill().getSrgbClr().getVal());
+        assertThat(actualHex).isEqualTo(expectedHexes.get(i));
+      }
     }
   }
 
