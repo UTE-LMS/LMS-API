@@ -36,6 +36,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -158,98 +159,62 @@ public class ProgramAnalyticsMatrixBuilder {
     boolean isStale = run != null && run.isStale();
     String runId = run != null ? run.getId() : null;
 
-    // 1. Xác định các cột: Các khóa tuyển sinh (Cohorts)
-    List<String> cohorts = request.getCohorts();
-    if (cohorts == null || cohorts.isEmpty()) {
-      ProgramVersion pv = programVersionRepository.findById(programVersionId).orElse(null);
-      if (pv != null && pv.getApplicableCohort() != null && !pv.getApplicableCohort().isBlank()) {
-        cohorts = List.of(pv.getApplicableCohort().trim());
-      } else {
-        cohorts = List.of("K21", "K22", "K23", "K24", "K25");
-      }
-    }
+    // 1. Tải dữ liệu trước để tự phát hiện các khóa thực tế khi client không chỉ định
+    List<AggregateResult> aggregates =
+        runId != null ? aggregateResultRepository.findByRunIdAndLevel(runId, level) : List.of();
+    List<StudentResult> studentResults =
+        runId != null ? studentResultRepository.findByRunIdAndLevel(runId, level) : List.of();
+    Map<String, String> studentToCohortMap = buildStudentToCohortMap(studentResults);
+
+    // 2. Xác định các cột: Các khóa tuyển sinh (Cohorts)
+    List<String> cohorts =
+        resolveCohortColumns(
+            request,
+            programVersionId,
+            aggregates,
+            studentToCohortMap,
+            List.of("K21", "K22", "K23", "K24", "K25"));
 
     List<MatrixHeader> columns =
         cohorts.stream()
             .map(c -> MatrixHeader.builder().id(c).code(c).name("Khóa " + c).build())
             .toList();
 
-    // 2. Xác định các dòng: PLO hoặc PI
+    // 3. Xác định các dòng: PLO hoặc PI
     List<MatrixHeader> rows =
         level == ResultLevel.PLO
             ? matrixSupport.loadPloHeaders(programVersionId)
             : matrixSupport.loadPiHeaders(programVersionId);
 
-    // 3. Tổng hợp ô ma trận [dòng = PLO/PI, cột = Cohort]
+    // 4. Tổng hợp ô ma trận [dòng = PLO/PI, cột = Cohort]
     List<List<MatrixMetricCell>> matrix = new ArrayList<>();
     if (runId != null) {
-      List<AggregateResult> aggregates =
-          aggregateResultRepository.findByRunIdAndLevel(runId, level);
-
-      // Tra cứu studentId sang cohort để dự phòng khi lượt tính không phân rã theo cohort trong
-      // aggregate_results
-      Map<String, String> studentToCohortMap =
-          matrixSupport.buildStudentToCohortMap(programVersionId);
-      List<StudentResult> studentResults =
-          studentResultRepository.findByRunIdAndLevel(runId, level);
-
       for (MatrixHeader row : rows) {
         List<MatrixMetricCell> rowCells = new ArrayList<>();
         for (MatrixHeader col : columns) {
           String cohort = col.getId();
 
-          // Thử tra cứu từ aggregate_results trước
+          // Thử tra cứu từ aggregate_results trước khi khớp đúng 1 khóa
           Optional<AggregateResult> aggOpt =
               aggregates.stream()
                   .filter(
                       a ->
                           Objects.equals(a.getSubjectId(), row.getId())
                               && a.getScope() != null
-                              && Objects.equals(a.getScope().getCohort(), cohort))
+                              && a.getScope().getCohort() != null
+                              && Objects.equals(a.getScope().getCohort().trim(), cohort))
                   .findFirst();
 
           if (aggOpt.isPresent()) {
             rowCells.add(matrixSupport.toMetricCell(aggOpt.get(), isOfficial, isStale));
           } else {
-            // Tổng hợp từ student_results theo cohort của sinh viên
+            // Dự phòng tổng hợp từ student_results theo cohort thực tế của từng sinh viên
             List<StudentResult> studentMatches =
                 studentResults.stream()
                     .filter(sr -> Objects.equals(sr.getSubjectId(), row.getId()))
                     .filter(sr -> Objects.equals(studentToCohortMap.get(sr.getStudentId()), cohort))
                     .toList();
-
-            if (!studentMatches.isEmpty()) {
-              int enrolled = studentMatches.size();
-              int evaluated =
-                  (int)
-                      studentMatches.stream()
-                          .filter(
-                              sr ->
-                                  sr.getStatus() == ResultStatus.COMPUTED && sr.getValue() != null)
-                          .count();
-              int passed =
-                  (int)
-                      studentMatches.stream()
-                          .filter(sr -> Boolean.TRUE.equals(sr.getPassed()))
-                          .count();
-              int failed = Math.max(0, evaluated - passed);
-              Double mean =
-                  evaluated > 0
-                      ? studentMatches.stream()
-                          .filter(
-                              sr ->
-                                  sr.getStatus() == ResultStatus.COMPUTED && sr.getValue() != null)
-                          .mapToDouble(StudentResult::getValue)
-                          .average()
-                          .orElse(0.0)
-                      : null;
-
-              rowCells.add(
-                  MatrixMetricCell.calculate(
-                      enrolled, passed, failed, mean, null, isOfficial, isStale));
-            } else {
-              rowCells.add(MatrixMetricCell.empty(isOfficial, isStale));
-            }
+            rowCells.add(summarizeStudentResults(studentMatches, isOfficial, isStale));
           }
         }
         matrix.add(rowCells);
@@ -311,21 +276,33 @@ public class ProgramAnalyticsMatrixBuilder {
                 .name("Chưa phân loại (Unspecified PLO)")
                 .build());
 
-        // Cột: Các khóa tuyển sinh hoặc học kỳ
+        boolean hasProgramRun = runId != null && request.getProgramVersionId() != null;
+        List<AggregateResult> aggregates =
+            hasProgramRun
+                ? aggregateResultRepository.findByRunIdAndLevel(runId, ResultLevel.PLO)
+                : List.of();
+        List<StudentResult> studentResults =
+            hasProgramRun
+                ? studentResultRepository.findByRunIdAndLevel(runId, ResultLevel.PLO)
+                : List.of();
+        Map<String, String> studentToCohortMap = buildStudentToCohortMap(studentResults);
+
+        // Cột: Các khóa tuyển sinh
         List<String> cohorts =
-            request.getCohorts() != null && !request.getCohorts().isEmpty()
-                ? request.getCohorts()
-                : List.of("K23", "K24", "K25");
+            resolveCohortColumns(
+                request,
+                request.getProgramVersionId(),
+                aggregates,
+                studentToCohortMap,
+                List.of("K23", "K24", "K25"));
         columns =
             cohorts.stream()
                 .map(c -> MatrixHeader.builder().id(c).code(c).name("Khóa " + c).build())
                 .toList();
 
-        if (runId != null && request.getProgramVersionId() != null) {
+        if (hasProgramRun) {
           List<Plo> plos =
               ploRepository.findByProgramVersionIdOrderByCodeAsc(request.getProgramVersionId());
-          List<AggregateResult> aggregates =
-              aggregateResultRepository.findByRunIdAndLevel(runId, ResultLevel.PLO);
 
           for (MatrixHeader row : rows) {
             PloCategory cat = PloCategory.valueOf(row.getId());
@@ -347,10 +324,21 @@ public class ProgramAnalyticsMatrixBuilder {
                       .filter(
                           a ->
                               a.getScope() != null
-                                  && Objects.equals(a.getScope().getCohort(), cohort))
+                                  && a.getScope().getCohort() != null
+                                  && Objects.equals(a.getScope().getCohort().trim(), cohort))
                       .toList();
 
-              rowCells.add(matrixSupport.combineAggregates(matched, isOfficial, isStale));
+              if (!matched.isEmpty()) {
+                rowCells.add(matrixSupport.combineAggregates(matched, isOfficial, isStale));
+              } else {
+                List<StudentResult> studentMatches =
+                    studentResults.stream()
+                        .filter(sr -> ploIdsInCat.contains(sr.getSubjectId()))
+                        .filter(
+                            sr -> Objects.equals(studentToCohortMap.get(sr.getStudentId()), cohort))
+                        .toList();
+                rowCells.add(summarizeStudentResults(studentMatches, isOfficial, isStale));
+              }
             }
             matrix.add(rowCells);
           }
@@ -499,9 +487,14 @@ public class ProgramAnalyticsMatrixBuilder {
       }
     }
 
+    ResultLevel responseLevel =
+        classificationType == CurriculumClassificationType.PLO_CATEGORY
+            ? ResultLevel.PLO
+            : ResultLevel.CLO;
+
     return AnalyticsMatrixResponse.builder()
         .dimension(AnalyticsDimension.CURRICULUM_CLASSIFICATION)
-        .level(ResultLevel.CLO)
+        .level(responseLevel)
         .runId(runId)
         .isOfficial(isOfficial)
         .isStale(isStale)
@@ -509,5 +502,101 @@ public class ProgramAnalyticsMatrixBuilder {
         .rows(rows)
         .matrix(matrix)
         .build();
+  }
+
+  private Map<String, String> buildStudentToCohortMap(List<StudentResult> studentResults) {
+    if (studentResults == null || studentResults.isEmpty()) {
+      return Collections.emptyMap();
+    }
+    Set<String> studentIds =
+        studentResults.stream()
+            .map(StudentResult::getStudentId)
+            .filter(id -> id != null && !id.isBlank())
+            .collect(Collectors.toSet());
+    return matrixSupport.buildStudentToCohortMapByIds(studentIds);
+  }
+
+  private List<String> resolveCohortColumns(
+      AnalyticsQueryRequest request,
+      String programVersionId,
+      List<AggregateResult> aggregates,
+      Map<String, String> studentToCohortMap,
+      List<String> defaultFallback) {
+    List<String> requested = normalizeCohorts(request.getCohorts());
+    if (!requested.isEmpty()) {
+      return requested;
+    }
+
+    List<String> discovered = discoverCohortsFromRun(aggregates, studentToCohortMap);
+    if (!discovered.isEmpty()) {
+      return discovered;
+    }
+
+    if (programVersionId != null && !programVersionId.isBlank()) {
+      ProgramVersion pv = programVersionRepository.findById(programVersionId).orElse(null);
+      if (pv != null && pv.getApplicableCohort() != null && !pv.getApplicableCohort().isBlank()) {
+        return List.of(pv.getApplicableCohort().trim());
+      }
+    }
+
+    return defaultFallback;
+  }
+
+  private List<String> normalizeCohorts(List<String> cohorts) {
+    if (cohorts == null || cohorts.isEmpty()) {
+      return List.of();
+    }
+    return cohorts.stream()
+        .filter(Objects::nonNull)
+        .map(String::trim)
+        .filter(s -> !s.isEmpty())
+        .distinct()
+        .toList();
+  }
+
+  private List<String> discoverCohortsFromRun(
+      List<AggregateResult> aggregates, Map<String, String> studentToCohortMap) {
+    Set<String> discovered = new TreeSet<>();
+    if (studentToCohortMap != null) {
+      studentToCohortMap.values().stream()
+          .filter(c -> c != null && !c.isBlank())
+          .map(String::trim)
+          .forEach(discovered::add);
+    }
+    if (aggregates != null) {
+      for (AggregateResult agg : aggregates) {
+        if (agg.getScope() != null
+            && agg.getScope().getCohort() != null
+            && !agg.getScope().getCohort().isBlank()) {
+          for (String part : agg.getScope().getCohort().split(",")) {
+            String trimmed = part.trim();
+            if (!trimmed.isEmpty()) {
+              discovered.add(trimmed);
+            }
+          }
+        }
+      }
+    }
+    return new ArrayList<>(discovered);
+  }
+
+  private MatrixMetricCell summarizeStudentResults(
+      List<StudentResult> studentMatches, boolean isOfficial, boolean isStale) {
+    if (studentMatches == null || studentMatches.isEmpty()) {
+      return MatrixMetricCell.empty(isOfficial, isStale);
+    }
+    int enrolled = studentMatches.size();
+    List<StudentResult> computed =
+        studentMatches.stream()
+            .filter(sr -> sr.getStatus() == ResultStatus.COMPUTED && sr.getValue() != null)
+            .toList();
+    int evaluated = computed.size();
+    int passed = (int) computed.stream().filter(sr -> Boolean.TRUE.equals(sr.getPassed())).count();
+    int failed = Math.max(0, evaluated - passed);
+    Double mean =
+        evaluated > 0
+            ? computed.stream().mapToDouble(StudentResult::getValue).average().orElse(0.0)
+            : null;
+    return MatrixMetricCell.calculate(enrolled, passed, failed, mean, null, isOfficial, isStale);
   }
 }

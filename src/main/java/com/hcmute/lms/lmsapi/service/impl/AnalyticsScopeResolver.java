@@ -6,6 +6,7 @@ import com.hcmute.lms.lmsapi.dto.UserPrincipal;
 import com.hcmute.lms.lmsapi.dto.analytics.AnalyticsQueryRequest;
 import com.hcmute.lms.lmsapi.enums.AccessType;
 import com.hcmute.lms.lmsapi.enums.AnalyticsDimension;
+import com.hcmute.lms.lmsapi.enums.CalculationScope;
 import com.hcmute.lms.lmsapi.enums.CalculationStatus;
 import com.hcmute.lms.lmsapi.enums.CurriculumClassificationType;
 import com.hcmute.lms.lmsapi.enums.Role;
@@ -15,7 +16,9 @@ import com.hcmute.lms.lmsapi.repository.CourseSectionRepository;
 import com.hcmute.lms.lmsapi.repository.ProgramCourseRepository;
 import com.hcmute.lms.lmsapi.service.ScopeAuthorizationService;
 import java.util.List;
-import java.util.Optional;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Component;
@@ -210,13 +213,13 @@ public class AnalyticsScopeResolver {
       List<CalculationRun> runs =
           calculationRunRepository.findByProgramVersionIdOrderByStartedAtDesc(
               request.getProgramVersionId());
-      Optional<CalculationRun> successRun =
+      List<CalculationRun> accessibleSuccessRuns =
           runs.stream()
               .filter(r -> r.getStatus() == CalculationStatus.SUCCESS)
               .filter(r -> scopeAuthorizationService.canAccessCalculationRun(principal, r))
-              .findFirst();
-      if (successRun.isPresent()) {
-        return successRun.get();
+              .toList();
+      if (!accessibleSuccessRuns.isEmpty()) {
+        return selectBestRunForRequest(accessibleSuccessRuns, request);
       }
     }
 
@@ -227,6 +230,57 @@ public class AnalyticsScopeResolver {
         .filter(r -> scopeAuthorizationService.canAccessCalculationRun(principal, r))
         .findFirst()
         .orElse(null);
+  }
+
+  private CalculationRun selectBestRunForRequest(
+      List<CalculationRun> runs, AnalyticsQueryRequest request) {
+    boolean isCohortLevelAnalytics =
+        request.getDimension() == AnalyticsDimension.COHORT
+            || (request.getDimension() == AnalyticsDimension.CURRICULUM_CLASSIFICATION
+                && request.getClassificationType() == CurriculumClassificationType.PLO_CATEGORY);
+    if (!isCohortLevelAnalytics) {
+      return runs.get(0);
+    }
+
+    List<String> requestedCohorts =
+        request.getCohorts() == null
+            ? List.of()
+            : request.getCohorts().stream()
+                .filter(Objects::nonNull)
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .distinct()
+                .toList();
+
+    return runs.stream()
+        .filter(
+            r ->
+                (r.getScope() == CalculationScope.PROGRAM
+                        || r.getScope() == CalculationScope.COHORT)
+                    && coversRequestedCohorts(r, requestedCohorts))
+        .findFirst()
+        .or(
+            () ->
+                runs.stream().filter(r -> coversRequestedCohorts(r, requestedCohorts)).findFirst())
+        .orElse(runs.get(0));
+  }
+
+  private boolean coversRequestedCohorts(CalculationRun run, List<String> requestedCohorts) {
+    if (requestedCohorts.isEmpty()) {
+      return true;
+    }
+    if (run.getScopeRef() == null
+        || run.getScopeRef().getCohorts() == null
+        || run.getScopeRef().getCohorts().isEmpty()) {
+      return true;
+    }
+    Set<String> runCohorts =
+        run.getScopeRef().getCohorts().stream()
+            .filter(Objects::nonNull)
+            .map(String::trim)
+            .filter(s -> !s.isEmpty())
+            .collect(Collectors.toSet());
+    return runCohorts.isEmpty() || runCohorts.containsAll(requestedCohorts);
   }
 
   private boolean isLecturerTaughtCourse(UserPrincipal principal, String courseId) {
