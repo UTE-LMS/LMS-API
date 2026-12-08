@@ -19,8 +19,10 @@ import com.hcmute.lms.lmsapi.repository.CloRepository;
 import com.hcmute.lms.lmsapi.repository.CourseSectionRepository;
 import com.hcmute.lms.lmsapi.repository.PiRepository;
 import com.hcmute.lms.lmsapi.repository.PloRepository;
+import com.hcmute.lms.lmsapi.repository.StudentRepository;
 import com.hcmute.lms.lmsapi.service.ScopeAuthorizationService;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -45,6 +47,7 @@ public class AnalyticsMatrixSupport {
   private final PiRepository piRepository;
   private final PloRepository ploRepository;
   private final AssessmentRepository assessmentRepository;
+  private final StudentRepository studentRepository;
   private final ScopeAuthorizationService scopeAuthorizationService;
   private final AnalyticsScopeResolver scopeResolver;
 
@@ -362,16 +365,19 @@ public class AnalyticsMatrixSupport {
     return map;
   }
 
-  public Map<String, String> buildStudentToCohortMap(String programVersionId) {
-    Query q = new Query();
-    if (programVersionId != null && !programVersionId.isBlank()) {
-      q.addCriteria(Criteria.where("programVersionId").is(programVersionId));
+  public Map<String, String> buildStudentToCohortMapByIds(Collection<String> studentIds) {
+    if (studentIds == null || studentIds.isEmpty()) {
+      return Collections.emptyMap();
     }
-    List<Student> students = mongoTemplate.find(q, Student.class);
+    List<String> validIds =
+        studentIds.stream().filter(id -> id != null && !id.isBlank()).distinct().toList();
+    if (validIds.isEmpty()) {
+      return Collections.emptyMap();
+    }
     Map<String, String> map = new LinkedHashMap<>();
-    for (Student s : students) {
-      if (s.getId() != null && s.getCohort() != null) {
-        map.put(s.getId(), s.getCohort());
+    for (Student s : studentRepository.findAllById(validIds)) {
+      if (s.getId() != null && s.getCohort() != null && !s.getCohort().isBlank()) {
+        map.put(s.getId(), s.getCohort().trim());
       }
     }
     return map;

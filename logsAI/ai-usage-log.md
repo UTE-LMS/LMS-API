@@ -1255,3 +1255,20 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
   - Chạy `.\mvnw.cmd -B -ntp test-compile spotless:check spotbugs:check pmd:cpd-check test`: Spotless 512 file sạch, SpotBugs `BugInstance size is 0` (`Error size is 0`), PMD-CPD pass, Surefire đạt `Tests run: 1004, Failures: 0, Errors: 0, Skipped: 0`, JaCoCo phân tích 220 class, `BUILD SUCCESS`.
 - **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
 - **Commit / PR:** đã commit và push nhánh `feat/academic-year-terms`, chờ mở PR về `main`.
+
+---
+
+## Phiên #77 — 2026-12-08: Sửa lỗi tra cứu khóa tuyển sinh trong phân tích đa chiều (`COHORT` & `PLO_CATEGORY`)
+
+- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Cơ sở / công cụ / mô hình:** Antigravity, Gemini 4 Neon
+- **Mục tiêu:** Khắc phục lỗi chiều phân tích `COHORT` (và nhánh `PLO_CATEGORY` của `CURRICULUM_CLASSIFICATION`) trả về ô rỗng/"không đủ dữ liệu" khi lượt tính là `PROGRAM` hoặc gộp nhiều khóa (`scope.cohort` là `null` hoặc `"K22,K24"`), do `AnalyticsMatrixSupport#buildStudentToCohortMap` truy vấn `students.programVersionId` vốn không tồn tại trên document `Student`. Đồng thời tự phát hiện các khóa thực tế từ `student_results`, sửa `level` trả về cho `PLO_CATEGORY` thành `ResultLevel.PLO`, và ưu tiên chọn lượt tính `PROGRAM`/`COHORT` phủ đúng khóa đang lọc khi không truyền `runId`.
+- **File AI sinh/sửa:**
+  - Nguồn chính: `AnalyticsMatrixSupport.java` (thay `buildStudentToCohortMap` bằng `buildStudentToCohortMapByIds` qua `StudentRepository.findAllById`), `ProgramAnalyticsMatrixBuilder.java` (dùng chung `resolveCohortColumns`, `discoverCohortsFromRun`, `summarizeStudentResults` cho `COHORT` và `PLO_CATEGORY`; fallback sang `student_results`; trả `ResultLevel.PLO` cho `PLO_CATEGORY`), `AnalyticsScopeResolver.java` (bổ sung `selectBestRunForRequest` và `coversRequestedCohorts`).
+  - Test: `AnalyticsServiceImplTest.java` (cập nhật stub và thêm 3 unit test mới), `AnalyticsControllerIntegrationTest.java` (thêm integration test trên MongoDB thật cho `COHORT`).
+  - Tài liệu: `logsAI/ai-usage-log.md`.
+- **Kiểm chứng đã làm:**
+  - Đồng bộ schema validator MongoDB cục bộ (`localhost:27018/learning_outcomes?replicaSet=rs0`) bằng `doc/database_import.js` (`tạo mới 0, cập nhật validator 26 · index: 57`) để khớp schema `plos` hiện hành (không còn trường `displayOrder`).
+  - Chạy `.\mvnw.cmd -B -ntp test-compile spotless:check spotbugs:check pmd:cpd-check test`: Spotless 512 file sạch, SpotBugs `BugInstance size is 0` (`Error size is 0`), PMD-CPD đạt (0 trùng lặp), Surefire đạt `Tests run: 1008, Failures: 0, Errors: 0, Skipped: 0`, JaCoCo phân tích 220 class, `BUILD SUCCESS`.
+- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Commit / PR:** đã commit và push nhánh `fix/cohort-analytics-aggregation`, chờ mở PR về `main`.

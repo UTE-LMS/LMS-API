@@ -15,9 +15,11 @@ import com.hcmute.lms.lmsapi.document.CloMeasurement;
 import com.hcmute.lms.lmsapi.document.Course;
 import com.hcmute.lms.lmsapi.document.CourseSection;
 import com.hcmute.lms.lmsapi.document.Faculty;
+import com.hcmute.lms.lmsapi.document.Plo;
 import com.hcmute.lms.lmsapi.document.Program;
 import com.hcmute.lms.lmsapi.document.ProgramVersion;
 import com.hcmute.lms.lmsapi.document.Student;
+import com.hcmute.lms.lmsapi.document.StudentResult;
 import com.hcmute.lms.lmsapi.document.Syllabus;
 import com.hcmute.lms.lmsapi.document.Term;
 import com.hcmute.lms.lmsapi.document.User;
@@ -28,6 +30,7 @@ import com.hcmute.lms.lmsapi.enums.CalculationStatus;
 import com.hcmute.lms.lmsapi.enums.EnrollmentStatus;
 import com.hcmute.lms.lmsapi.enums.ProgramVersionStatus;
 import com.hcmute.lms.lmsapi.enums.ResultLevel;
+import com.hcmute.lms.lmsapi.enums.ResultStatus;
 import com.hcmute.lms.lmsapi.enums.Role;
 import com.hcmute.lms.lmsapi.enums.SectionStatus;
 import com.hcmute.lms.lmsapi.enums.SyllabusStatus;
@@ -62,6 +65,7 @@ class AnalyticsControllerIntegrationTest extends IntegrationTestBase {
   private CourseSection section1;
   private CourseSection section2;
   private Clo clo1;
+  private Plo plo1;
   private CalculationRun calculationRun;
 
   private String adminToken;
@@ -112,7 +116,7 @@ class AnalyticsControllerIntegrationTest extends IntegrationTestBase {
     // 3. Tạo CLO & PLO
     clo1 = fixtures.clo(syllabus, "CLO1");
     fixtures.clo(syllabus, "CLO2");
-    fixtures.plo(programVersion, "PLO1");
+    plo1 = fixtures.plo(programVersion, "PLO1");
 
     // 4. Tạo CalculationRun có status SUCCESS (Source of Truth)
     calculationRun =
@@ -811,6 +815,161 @@ class AnalyticsControllerIntegrationTest extends IntegrationTestBase {
                 section1.getId(),
                 section2.getId()))
         .andExpect(status().isForbidden());
+  }
+
+  @Test
+  @DisplayName(
+      "Chiều COHORT tổng hợp đúng từ student_results khi Student chỉ có trường cohort và lượt tính PROGRAM không tách scope.cohort")
+  void testCohortAnalyticsOnRealMongoWithProgramRunAndStudentCohorts() throws Exception {
+    Student sK22 =
+        mongo()
+            .save(
+                Student.builder()
+                    .facultyId(program.getFacultyId())
+                    .studentCode(fixtures.code("22110"))
+                    .fullName("SV Khóa 22")
+                    .cohort("K22")
+                    .build());
+    Student sK24a =
+        mongo()
+            .save(
+                Student.builder()
+                    .facultyId(program.getFacultyId())
+                    .studentCode(fixtures.code("24110A"))
+                    .fullName("SV Khóa 24 A")
+                    .cohort("K24")
+                    .build());
+    Student sK24b =
+        mongo()
+            .save(
+                Student.builder()
+                    .facultyId(program.getFacultyId())
+                    .studentCode(fixtures.code("24110B"))
+                    .fullName("SV Khóa 24 B")
+                    .cohort("K24")
+                    .build());
+
+    CalculationRun programRun =
+        mongo()
+            .save(
+                CalculationRun.builder()
+                    .scope(CalculationScope.PROGRAM)
+                    .lockKey(fixtures.code("LOCK_PROG"))
+                    .programVersionId(programVersion.getId())
+                    .status(CalculationStatus.SUCCESS)
+                    .official(true)
+                    .stale(false)
+                    .startedAt(Instant.now().plusSeconds(10))
+                    .finishedAt(Instant.now().plusSeconds(10))
+                    .build());
+    createdRunIds.add(programRun.getId());
+
+    AggregateResult programAgg =
+        mongo()
+            .save(
+                AggregateResult.builder()
+                    .runId(programRun.getId())
+                    .level(ResultLevel.PLO)
+                    .subjectId(plo1.getId())
+                    .scope(
+                        AggregateResult.Scope.builder()
+                            .type(AggregateScopeType.PROGRAM)
+                            .refId(programVersion.getId())
+                            .build())
+                    .counts(
+                        AggregateResult.Counts.builder().enrolled(3).passed(2).failed(1).build())
+                    .mean(0.70)
+                    .passRate(2.0 / 3.0)
+                    .build());
+    createdAggIds.add(programAgg.getId());
+
+    StudentResult srK22 =
+        mongo()
+            .save(
+                StudentResult.builder()
+                    .runId(programRun.getId())
+                    .level(ResultLevel.PLO)
+                    .subjectId(plo1.getId())
+                    .studentId(sK22.getId())
+                    .programVersionId(programVersion.getId())
+                    .status(ResultStatus.COMPUTED)
+                    .value(0.50)
+                    .passThreshold(0.60)
+                    .passed(false)
+                    .build());
+    StudentResult srK24a =
+        mongo()
+            .save(
+                StudentResult.builder()
+                    .runId(programRun.getId())
+                    .level(ResultLevel.PLO)
+                    .subjectId(plo1.getId())
+                    .studentId(sK24a.getId())
+                    .programVersionId(programVersion.getId())
+                    .status(ResultStatus.COMPUTED)
+                    .value(0.80)
+                    .passThreshold(0.60)
+                    .passed(true)
+                    .build());
+    StudentResult srK24b =
+        mongo()
+            .save(
+                StudentResult.builder()
+                    .runId(programRun.getId())
+                    .level(ResultLevel.PLO)
+                    .subjectId(plo1.getId())
+                    .studentId(sK24b.getId())
+                    .programVersionId(programVersion.getId())
+                    .status(ResultStatus.COMPUTED)
+                    .value(0.90)
+                    .passThreshold(0.60)
+                    .passed(true)
+                    .build());
+
+    try {
+      // 1. Không truyền cohorts -> tự phát hiện K22, K24 từ student_results
+      mockMvc
+          .perform(
+              getAs(
+                  pmToken,
+                  "/api/v1/reports/analytics?dimension=COHORT&programVersionId={pvId}",
+                  programVersion.getId()))
+          .andExpect(status().isOk())
+          .andExpect(jsonPath("$.runId").value(programRun.getId()))
+          .andExpect(jsonPath("$.columns", hasSize(2)))
+          .andExpect(jsonPath("$.columns[0].code").value("K22"))
+          .andExpect(jsonPath("$.columns[1].code").value("K24"))
+          .andExpect(jsonPath("$.matrix[0][0].enrolled").value(1))
+          .andExpect(jsonPath("$.matrix[0][0].passed").value(0))
+          .andExpect(jsonPath("$.matrix[0][0].failed").value(1))
+          .andExpect(jsonPath("$.matrix[0][0].mean").value(0.50))
+          .andExpect(jsonPath("$.matrix[0][1].enrolled").value(2))
+          .andExpect(jsonPath("$.matrix[0][1].passed").value(2))
+          .andExpect(jsonPath("$.matrix[0][1].failed").value(0))
+          .andExpect(jsonPath("$.matrix[0][1].passRate").value(1.0));
+
+      // 2. Truyền cohorts=K24 -> lọc đúng 1 cột K24 với số liệu chính xác
+      mockMvc
+          .perform(
+              getAs(
+                  pmToken,
+                  "/api/v1/reports/analytics?dimension=COHORT&programVersionId={pvId}&cohorts=K24",
+                  programVersion.getId()))
+          .andExpect(status().isOk())
+          .andExpect(jsonPath("$.columns", hasSize(1)))
+          .andExpect(jsonPath("$.columns[0].code").value("K24"))
+          .andExpect(jsonPath("$.matrix[0][0].enrolled").value(2))
+          .andExpect(jsonPath("$.matrix[0][0].evaluated").value(2))
+          .andExpect(jsonPath("$.matrix[0][0].passed").value(2))
+          .andExpect(jsonPath("$.matrix[0][0].failed").value(0));
+    } finally {
+      mongo().remove(srK22);
+      mongo().remove(srK24a);
+      mongo().remove(srK24b);
+      mongo().remove(sK22);
+      mongo().remove(sK24a);
+      mongo().remove(sK24b);
+    }
   }
 
   private static Row findRow(Sheet sheet, int colA, String valA, int colB, String valB) {

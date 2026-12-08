@@ -30,6 +30,7 @@ import com.hcmute.lms.lmsapi.enums.AccessType;
 import com.hcmute.lms.lmsapi.enums.AggregateScopeType;
 import com.hcmute.lms.lmsapi.enums.AnalyticsDimension;
 import com.hcmute.lms.lmsapi.enums.AssessmentType;
+import com.hcmute.lms.lmsapi.enums.CalculationScope;
 import com.hcmute.lms.lmsapi.enums.CalculationStatus;
 import com.hcmute.lms.lmsapi.enums.CourseType;
 import com.hcmute.lms.lmsapi.enums.CurriculumClassificationType;
@@ -122,6 +123,7 @@ class AnalyticsServiceImplTest {
             piRepository,
             ploRepository,
             assessmentRepository,
+            studentRepository,
             scopeAuthorizationService,
             scopeResolver);
     ProgramAnalyticsMatrixBuilder programMatrixBuilder =
@@ -939,7 +941,7 @@ class AnalyticsServiceImplTest {
       when(ploRepository.findByProgramVersionIdOrderByCodeAsc("pv_cntt")).thenReturn(List.of(plo));
       when(aggregateResultRepository.findByRunIdAndLevel("run_success_1", ResultLevel.PLO))
           .thenReturn(List.of());
-      when(mongoTemplate.find(any(Query.class), eq(Student.class))).thenReturn(List.of(st1, st2));
+      when(studentRepository.findAllById(any())).thenReturn(List.of(st1, st2));
       when(studentResultRepository.findByRunIdAndLevel("run_success_1", ResultLevel.PLO))
           .thenReturn(List.of(sr1, sr2));
 
@@ -990,6 +992,7 @@ class AnalyticsServiceImplTest {
 
       AnalyticsMatrixResponse ploCatResp =
           analyticsService.getAnalyticsMatrix(ploCatReq, adminPrincipal);
+      assertThat(ploCatResp.getLevel()).isEqualTo(ResultLevel.PLO);
       assertThat(ploCatResp.getRows()).hasSize(3);
       assertThat(ploCatResp.getMatrix().get(0).get(0).getPassed()).isEqualTo(45);
       assertThat(ploCatResp.getMatrix().get(1).get(0).getPassRate()).isNull();
@@ -1038,6 +1041,197 @@ class AnalyticsServiceImplTest {
           .containsExactly("COMPULSORY", "ELECTIVE");
       assertThat(courseTypeResp.getMatrix().get(0).get(0).getPassed()).isEqualTo(32);
       assertThat(courseTypeResp.getMatrix().get(1).get(0).getPassRate()).isNull();
+    }
+
+    @Test
+    @DisplayName(
+        "D3: COHORT tự phát hiện khóa từ student_results khi không truyền cohorts và aggregate gộp nhiều khóa")
+    void testCohortDimensionAutoDiscoversCohortsFromStudentResults() {
+      AnalyticsQueryRequest req =
+          AnalyticsQueryRequest.builder()
+              .dimension(AnalyticsDimension.COHORT)
+              .programVersionId("pv_cntt")
+              .level(ResultLevel.PLO)
+              .runId("run_success_1")
+              .build();
+
+      Plo plo = Plo.builder().id("plo_1").code("PLO1").contentOriginal("PLO gốc").build();
+      Student stK22 = Student.builder().id("st_k22").cohort("K22").build();
+      Student stK24a = Student.builder().id("st_k24_1").cohort("K24").build();
+      Student stK24b = Student.builder().id("st_k24_2").cohort("K24").build();
+
+      AggregateResult combinedAgg =
+          AggregateResult.builder()
+              .runId("run_success_1")
+              .level(ResultLevel.PLO)
+              .subjectId("plo_1")
+              .scope(
+                  AggregateResult.Scope.builder()
+                      .type(AggregateScopeType.COHORT)
+                      .cohort("K22,K24")
+                      .build())
+              .counts(AggregateResult.Counts.builder().enrolled(3).passed(2).failed(1).build())
+              .mean(0.733)
+              .build();
+
+      StudentResult srK22 =
+          StudentResult.builder()
+              .studentId("st_k22")
+              .subjectId("plo_1")
+              .status(ResultStatus.COMPUTED)
+              .value(0.50)
+              .passed(false)
+              .build();
+      StudentResult srK24a =
+          StudentResult.builder()
+              .studentId("st_k24_1")
+              .subjectId("plo_1")
+              .status(ResultStatus.COMPUTED)
+              .value(0.80)
+              .passed(true)
+              .build();
+      StudentResult srK24b =
+          StudentResult.builder()
+              .studentId("st_k24_2")
+              .subjectId("plo_1")
+              .status(ResultStatus.COMPUTED)
+              .value(0.90)
+              .passed(true)
+              .build();
+
+      when(calculationRunRepository.findById("run_success_1")).thenReturn(Optional.of(successRun));
+      when(ploRepository.findByProgramVersionIdOrderByCodeAsc("pv_cntt")).thenReturn(List.of(plo));
+      when(aggregateResultRepository.findByRunIdAndLevel("run_success_1", ResultLevel.PLO))
+          .thenReturn(List.of(combinedAgg));
+      when(studentResultRepository.findByRunIdAndLevel("run_success_1", ResultLevel.PLO))
+          .thenReturn(List.of(srK22, srK24a, srK24b));
+      when(studentRepository.findAllById(any())).thenReturn(List.of(stK24a, stK22, stK24b));
+
+      AnalyticsMatrixResponse resp = analyticsService.getAnalyticsMatrix(req, adminPrincipal);
+
+      assertThat(resp.getColumns()).extracting("code").containsExactly("K22", "K24");
+      MatrixMetricCell k22Cell = resp.getMatrix().get(0).get(0);
+      assertThat(k22Cell.getEnrolled()).isEqualTo(1);
+      assertThat(k22Cell.getPassed()).isEqualTo(0);
+      assertThat(k22Cell.getFailed()).isEqualTo(1);
+      assertThat(k22Cell.getMean()).isCloseTo(0.50, within(1e-9));
+
+      MatrixMetricCell k24Cell = resp.getMatrix().get(0).get(1);
+      assertThat(k24Cell.getEnrolled()).isEqualTo(2);
+      assertThat(k24Cell.getPassed()).isEqualTo(2);
+      assertThat(k24Cell.getFailed()).isEqualTo(0);
+      assertThat(k24Cell.getMean()).isCloseTo(0.85, within(1e-9));
+      assertThat(k24Cell.getPassRate()).isCloseTo(1.0, within(1e-9));
+    }
+
+    @Test
+    @DisplayName(
+        "D5: PLO_CATEGORY fallback sang student_results, tự phát hiện khóa và trả về level = PLO")
+    void testCurriculumClassificationPloCategoryFallbackAndAutoDiscoverCohorts() {
+      AnalyticsQueryRequest req =
+          AnalyticsQueryRequest.builder()
+              .dimension(AnalyticsDimension.CURRICULUM_CLASSIFICATION)
+              .classificationType(CurriculumClassificationType.PLO_CATEGORY)
+              .programVersionId("pv_cntt")
+              .runId("run_success_1")
+              .build();
+
+      Plo generalPlo =
+          Plo.builder().id("plo_gen").code("PLO1").category(PloCategory.GENERAL).build();
+      AggregateResult programAgg =
+          AggregateResult.builder()
+              .runId("run_success_1")
+              .level(ResultLevel.PLO)
+              .subjectId("plo_gen")
+              .scope(AggregateResult.Scope.builder().type(AggregateScopeType.PROGRAM).build())
+              .counts(AggregateResult.Counts.builder().enrolled(2).passed(1).failed(1).build())
+              .mean(0.60)
+              .build();
+      Student stK22 = Student.builder().id("st_1").cohort("K22").build();
+      Student stK24 = Student.builder().id("st_2").cohort("K24").build();
+      StudentResult sr1 =
+          StudentResult.builder()
+              .studentId("st_1")
+              .subjectId("plo_gen")
+              .status(ResultStatus.COMPUTED)
+              .value(0.80)
+              .passed(true)
+              .build();
+      StudentResult sr2 =
+          StudentResult.builder()
+              .studentId("st_2")
+              .subjectId("plo_gen")
+              .status(ResultStatus.COMPUTED)
+              .value(0.40)
+              .passed(false)
+              .build();
+
+      when(calculationRunRepository.findById("run_success_1")).thenReturn(Optional.of(successRun));
+      when(ploRepository.findByProgramVersionIdOrderByCodeAsc("pv_cntt"))
+          .thenReturn(List.of(generalPlo));
+      when(aggregateResultRepository.findByRunIdAndLevel("run_success_1", ResultLevel.PLO))
+          .thenReturn(List.of(programAgg));
+      when(studentResultRepository.findByRunIdAndLevel("run_success_1", ResultLevel.PLO))
+          .thenReturn(List.of(sr1, sr2));
+      when(studentRepository.findAllById(any())).thenReturn(List.of(stK22, stK24));
+
+      AnalyticsMatrixResponse resp = analyticsService.getAnalyticsMatrix(req, adminPrincipal);
+
+      assertThat(resp.getLevel()).isEqualTo(ResultLevel.PLO);
+      assertThat(resp.getColumns()).extracting("code").containsExactly("K22", "K24");
+      MatrixMetricCell genK22 = resp.getMatrix().get(0).get(0);
+      assertThat(genK22.getPassed()).isEqualTo(1);
+      assertThat(genK22.getMean()).isCloseTo(0.80, within(1e-9));
+      MatrixMetricCell genK24 = resp.getMatrix().get(0).get(1);
+      assertThat(genK24.getFailed()).isEqualTo(1);
+      assertThat(genK24.getMean()).isCloseTo(0.40, within(1e-9));
+    }
+
+    @Test
+    @DisplayName(
+        "D3: resolveCalculationRun cho COHORT ưu tiên lượt PROGRAM/COHORT phủ đúng khóa đang lọc")
+    void testResolveCalculationRunPrefersProgramOrCohortRunCoveringRequestedCohorts() {
+      AnalyticsQueryRequest req =
+          AnalyticsQueryRequest.builder()
+              .dimension(AnalyticsDimension.COHORT)
+              .programVersionId("pv_cntt")
+              .cohorts(List.of("K24"))
+              .build();
+
+      CalculationRun sectionRun =
+          CalculationRun.builder()
+              .id("run_section_newest")
+              .programVersionId("pv_cntt")
+              .scope(CalculationScope.SECTION)
+              .status(CalculationStatus.SUCCESS)
+              .build();
+      CalculationRun otherCohortRun =
+          CalculationRun.builder()
+              .id("run_cohort_k22")
+              .programVersionId("pv_cntt")
+              .scope(CalculationScope.COHORT)
+              .scopeRef(CalculationRun.ScopeRef.builder().cohorts(List.of("K22")).build())
+              .status(CalculationStatus.SUCCESS)
+              .build();
+      CalculationRun programRun =
+          CalculationRun.builder()
+              .id("run_program_k24")
+              .programVersionId("pv_cntt")
+              .scope(CalculationScope.PROGRAM)
+              .status(CalculationStatus.SUCCESS)
+              .build();
+
+      when(calculationRunRepository.findByProgramVersionIdOrderByStartedAtDesc("pv_cntt"))
+          .thenReturn(List.of(sectionRun, otherCohortRun, programRun));
+      when(ploRepository.findByProgramVersionIdOrderByCodeAsc("pv_cntt")).thenReturn(List.of());
+      when(aggregateResultRepository.findByRunIdAndLevel("run_program_k24", ResultLevel.PLO))
+          .thenReturn(List.of());
+      when(studentResultRepository.findByRunIdAndLevel("run_program_k24", ResultLevel.PLO))
+          .thenReturn(List.of());
+
+      AnalyticsMatrixResponse resp = analyticsService.getAnalyticsMatrix(req, adminPrincipal);
+
+      assertThat(resp.getRunId()).isEqualTo("run_program_k24");
     }
   }
 
