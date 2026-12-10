@@ -9,6 +9,7 @@ import com.hcmute.lms.lmsapi.document.User;
 import com.hcmute.lms.lmsapi.dto.AssessmentScoreTemplate;
 import com.hcmute.lms.lmsapi.dto.CsvImportResultResponse;
 import com.hcmute.lms.lmsapi.dto.PageResponse;
+import com.hcmute.lms.lmsapi.dto.SectionAssessmentsWorkspaceResponse;
 import com.hcmute.lms.lmsapi.dto.SectionRequest;
 import com.hcmute.lms.lmsapi.dto.SectionResponse;
 import com.hcmute.lms.lmsapi.dto.SectionStatusUpdateRequest;
@@ -34,9 +35,13 @@ import com.hcmute.lms.lmsapi.repository.FacultyRepository;
 import com.hcmute.lms.lmsapi.repository.SyllabusRepository;
 import com.hcmute.lms.lmsapi.repository.TermRepository;
 import com.hcmute.lms.lmsapi.repository.UserRepository;
+import com.hcmute.lms.lmsapi.service.AssessmentService;
 import com.hcmute.lms.lmsapi.service.AuditService;
+import com.hcmute.lms.lmsapi.service.CloService;
+import com.hcmute.lms.lmsapi.service.CourseService;
 import com.hcmute.lms.lmsapi.service.ScopeAuthorizationService;
 import com.hcmute.lms.lmsapi.service.SectionService;
+import com.hcmute.lms.lmsapi.service.SyllabusChapterService;
 import com.hcmute.lms.lmsapi.util.ObjectIdUtils;
 import com.hcmute.lms.lmsapi.util.PageableValidationUtils;
 import java.util.ArrayList;
@@ -73,6 +78,10 @@ public class SectionServiceImpl implements SectionService {
   private final SectionMapper sectionMapper;
   private final UserMapper userMapper;
   private final SectionImportHelper sectionImportHelper;
+  private final AssessmentService assessmentService;
+  private final CloService cloService;
+  private final SyllabusChapterService syllabusChapterService;
+  private final CourseService courseService;
 
   @Autowired(required = false)
   private AuditService auditService;
@@ -190,6 +199,45 @@ public class SectionServiceImpl implements SectionService {
   public SectionResponse getSection(String id) {
     CourseSection section = requireSection(id);
     return toResponse(section);
+  }
+
+  @Override
+  public SectionAssessmentsWorkspaceResponse getAssessmentsWorkspace(
+      String sectionId, UserPrincipal principal) {
+    CourseSection section = requireSection(sectionId);
+    String syllabusId = section.getSyllabusId();
+
+    var assessments = assessmentService.getSectionAssessments(sectionId);
+    // Khung mẫu thuộc phạm vi đề cương: không có READ trên đề cương thì trả rỗng, không chặn
+    // workspace.
+    var templates =
+        syllabusId != null
+                && !syllabusId.isBlank()
+                && scopeAuthorizationService.canAccessSyllabus(
+                    principal, syllabusId, AccessType.READ)
+            ? assessmentService.getTemplates(syllabusId)
+            : List.<com.hcmute.lms.lmsapi.dto.AssessmentResponse>of();
+    var chapters =
+        syllabusId != null && !syllabusId.isBlank()
+            ? syllabusChapterService.getChapters(syllabusId)
+            : List.<com.hcmute.lms.lmsapi.dto.SyllabusChapterResponse>of();
+    var clos =
+        syllabusId != null && !syllabusId.isBlank()
+            ? cloService.getClos(syllabusId)
+            : List.<com.hcmute.lms.lmsapi.dto.CloResponse>of();
+    var course =
+        section.getCourseId() != null && !section.getCourseId().isBlank()
+            ? courseService.getCourseById(section.getCourseId())
+            : null;
+
+    return SectionAssessmentsWorkspaceResponse.builder()
+        .section(toResponse(section))
+        .assessments(assessments)
+        .templates(templates)
+        .chapters(chapters)
+        .clos(clos)
+        .course(course)
+        .build();
   }
 
   @Override

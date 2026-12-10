@@ -3,6 +3,7 @@ package com.hcmute.lms.lmsapi.service;
 import com.hcmute.lms.lmsapi.dto.AggregateResultResponse;
 import com.hcmute.lms.lmsapi.dto.CalculationRunRequest;
 import com.hcmute.lms.lmsapi.dto.CalculationRunResponse;
+import com.hcmute.lms.lmsapi.dto.DashboardSummaryResponse;
 import com.hcmute.lms.lmsapi.dto.PageResponse;
 import com.hcmute.lms.lmsapi.dto.StudentResultResponse;
 import com.hcmute.lms.lmsapi.enums.ResultLevel;
@@ -40,4 +41,11 @@ public interface CalculationService {
 
   PageResponse<AggregateResultResponse> getAggregateResults(
       String runId, ResultLevel level, String sectionId, int page, int size);
+
+  /**
+   * Tóm tắt dashboard: số lớp trong phạm vi, đếm lượt tính theo trạng thái, lượt SUCCESS mới nhất
+   * trong phạm vi và aggregates theo từng cấp độ của lượt đó. Khi chưa có lượt SUCCESS thì
+   * aggregates rỗng.
+   */
+  DashboardSummaryResponse getDashboardSummary();
 }

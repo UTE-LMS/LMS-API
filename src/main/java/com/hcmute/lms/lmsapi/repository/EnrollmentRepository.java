@@ -17,6 +17,8 @@ public interface EnrollmentRepository extends MongoRepository<Enrollment, String
   List<Enrollment> findBySectionIdInAndStatus(
       Collection<String> sectionIds, EnrollmentStatus status);
 
+  List<Enrollment> findBySectionIdIn(Collection<String> sectionIds);
+
   long countBySectionIdAndStatus(String sectionId, EnrollmentStatus status);
 
   boolean existsBySectionId(String sectionId);

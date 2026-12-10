@@ -5,9 +5,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 import lombok.AllArgsConstructor;
-import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import lombok.experimental.SuperBuilder;
 import org.springframework.data.domain.Page;
 
 /**
@@ -17,13 +17,13 @@ import org.springframework.data.domain.Page;
  * @param <T> kiểu dữ liệu của các phần tử trong trang
  */
 @Data
-@Builder
+@SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
 public class PageResponse<T> {
 
   /** Mảng chứa danh sách đối tượng dữ liệu trong trang hiện tại. */
-  @Builder.Default private List<T> content = new ArrayList<>();
+  @lombok.Builder.Default private List<T> content = new ArrayList<>();
 
   /** Chỉ số trang hiện tại (0-indexed). */
   private int page;

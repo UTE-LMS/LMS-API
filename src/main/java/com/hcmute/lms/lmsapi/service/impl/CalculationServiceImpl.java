@@ -184,6 +184,11 @@ public class CalculationServiceImpl implements CalculationService {
     return calculationQueryHelper.getAggregateResults(runId, level, sectionId, page, size);
   }
 
+  @Override
+  public com.hcmute.lms.lmsapi.dto.DashboardSummaryResponse getDashboardSummary() {
+    return calculationQueryHelper.getDashboardSummary();
+  }
+
   private CourseCloCalculationEngine.CalculationAccumulator executeFourLevelCalculation(
       CalculationRun run,
       CalculationRunRequest request,

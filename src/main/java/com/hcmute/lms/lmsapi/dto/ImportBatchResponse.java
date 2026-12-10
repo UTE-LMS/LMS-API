@@ -1,5 +1,6 @@
 package com.hcmute.lms.lmsapi.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.hcmute.lms.lmsapi.enums.ImportBatchStatus;
 import com.hcmute.lms.lmsapi.enums.ImportSourceSystem;
 import com.hcmute.lms.lmsapi.enums.ReimportPolicy;
@@ -29,7 +30,20 @@ public class ImportBatchResponse {
   private ImportBatchStatus status;
   private Stats stats;
   private String uploadedBy;
+
+  /** Họ tên người tải lên lô (enrich ở service); null khi người dùng không còn tồn tại. */
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private String uploadedByName;
+
   private String confirmedBy;
+
+  /**
+   * Họ tên người xác nhận lô (enrich ở service); null khi chưa xác nhận hoặc người dùng không còn
+   * tồn tại.
+   */
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private String confirmedByName;
+
   private Instant confirmedAt;
   private Instant createdAt;
 

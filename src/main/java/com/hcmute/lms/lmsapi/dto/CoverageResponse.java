@@ -25,6 +25,13 @@ public class CoverageResponse {
   @JsonInclude(JsonInclude.Include.NON_NULL)
   private ChapterCoverageResponse chapterCoverage;
 
+  /**
+   * Tổng trọng số CLO toàn lớp do backend cộng sẵn (chỉ có ở endpoint /coverage khi bài là bản
+   * lớp); null ở các đường đọc khác để không phá hợp đồng cũ.
+   */
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private List<SectionCloWeightTotalResponse> sectionCloWeightTotals;
+
   @Data
   @Builder
   @NoArgsConstructor

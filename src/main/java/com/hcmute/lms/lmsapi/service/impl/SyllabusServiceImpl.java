@@ -1,9 +1,21 @@
 package com.hcmute.lms.lmsapi.service.impl;
 
+import com.hcmute.lms.lmsapi.document.Clo;
+import com.hcmute.lms.lmsapi.document.CloPiLink;
 import com.hcmute.lms.lmsapi.document.Course;
+import com.hcmute.lms.lmsapi.document.Pi;
+import com.hcmute.lms.lmsapi.document.Plo;
+import com.hcmute.lms.lmsapi.document.Program;
 import com.hcmute.lms.lmsapi.document.ProgramCourse;
+import com.hcmute.lms.lmsapi.document.ProgramVersion;
 import com.hcmute.lms.lmsapi.document.Syllabus;
+import com.hcmute.lms.lmsapi.document.SyllabusChapter;
 import com.hcmute.lms.lmsapi.document.Term;
+import com.hcmute.lms.lmsapi.dto.CloPiLinkResponse;
+import com.hcmute.lms.lmsapi.dto.PiResponse;
+import com.hcmute.lms.lmsapi.dto.PloResponse;
+import com.hcmute.lms.lmsapi.dto.ProgramVersionResponse;
+import com.hcmute.lms.lmsapi.dto.SyllabusDetailResponse;
 import com.hcmute.lms.lmsapi.dto.SyllabusRequest;
 import com.hcmute.lms.lmsapi.dto.SyllabusResponse;
 import com.hcmute.lms.lmsapi.enums.AuditAction;
@@ -13,16 +25,30 @@ import com.hcmute.lms.lmsapi.exception.BusinessRuleViolationException;
 import com.hcmute.lms.lmsapi.exception.ErrorCode;
 import com.hcmute.lms.lmsapi.exception.ResourceNotFoundException;
 import com.hcmute.lms.lmsapi.mapper.SyllabusMapper;
+import com.hcmute.lms.lmsapi.mapper.impl.CloMapperImpl;
+import com.hcmute.lms.lmsapi.mapper.impl.CloPiLinkMapperImpl;
+import com.hcmute.lms.lmsapi.mapper.impl.PiMapperImpl;
+import com.hcmute.lms.lmsapi.mapper.impl.PloMapperImpl;
+import com.hcmute.lms.lmsapi.mapper.impl.ProgramVersionMapperImpl;
+import com.hcmute.lms.lmsapi.repository.CloPiLinkRepository;
+import com.hcmute.lms.lmsapi.repository.CloRepository;
 import com.hcmute.lms.lmsapi.repository.CourseRepository;
+import com.hcmute.lms.lmsapi.repository.PiRepository;
+import com.hcmute.lms.lmsapi.repository.PloRepository;
 import com.hcmute.lms.lmsapi.repository.ProgramCourseRepository;
+import com.hcmute.lms.lmsapi.repository.ProgramRepository;
 import com.hcmute.lms.lmsapi.repository.ProgramVersionRepository;
+import com.hcmute.lms.lmsapi.repository.SyllabusChapterRepository;
 import com.hcmute.lms.lmsapi.repository.SyllabusRepository;
 import com.hcmute.lms.lmsapi.repository.TermRepository;
 import com.hcmute.lms.lmsapi.service.AuditService;
 import com.hcmute.lms.lmsapi.service.SyllabusService;
 import com.hcmute.lms.lmsapi.util.ObjectIdUtils;
 import com.hcmute.lms.lmsapi.util.TermOrderingUtils;
+import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -47,6 +73,17 @@ public class SyllabusServiceImpl implements SyllabusService {
   private final ProgramCourseRepository programCourseRepository;
   private final TermRepository termRepository;
   private final SyllabusMapper syllabusMapper;
+  private final CloRepository cloRepository;
+  private final SyllabusChapterRepository chapterRepository;
+  private final CloPiLinkRepository cloPiLinkRepository;
+  private final PiRepository piRepository;
+  private final PloRepository ploRepository;
+  private final ProgramRepository programRepository;
+  private final CloMapperImpl cloMapper;
+  private final PiMapperImpl piMapper;
+  private final PloMapperImpl ploMapper;
+  private final CloPiLinkMapperImpl cloPiLinkMapper;
+  private final ProgramVersionMapperImpl programVersionMapper;
 
   @Autowired(required = false)
   private AuditService auditService;
@@ -126,6 +163,124 @@ public class SyllabusServiceImpl implements SyllabusService {
   @Override
   public SyllabusResponse getSyllabus(String id) {
     return toResponse(requireSyllabus(id));
+  }
+
+  @Override
+  public SyllabusDetailResponse getSyllabusDetail(String id, Collection<String> programVersionIds) {
+    Syllabus syllabus = requireSyllabus(id);
+
+    List<Clo> clos = cloRepository.findBySyllabusIdOrderByCodeAsc(id);
+    List<SyllabusChapter> chapters = chapterRepository.findBySyllabusIdOrderByCodeAsc(id);
+    List<CloPiLink> allLinks = cloPiLinkRepository.findBySyllabusId(id);
+
+    Set<String> requestedPvIds = new LinkedHashSet<>();
+    if (programVersionIds != null) {
+      for (String pvId : programVersionIds) {
+        if (pvId != null && !pvId.isBlank()) {
+          ObjectIdUtils.requireValid(pvId.trim(), "programVersionId");
+          requestedPvIds.add(pvId.trim());
+        }
+      }
+    }
+    if (requestedPvIds.isEmpty()) {
+      allLinks.forEach(
+          link -> {
+            if (link.getProgramVersionId() != null && !link.getProgramVersionId().isBlank()) {
+              requestedPvIds.add(link.getProgramVersionId());
+            }
+          });
+    }
+
+    List<ProgramVersion> versions =
+        requestedPvIds.isEmpty() ? List.of() : programVersionRepository.findAllById(requestedPvIds);
+    Map<String, ProgramVersion> versionById =
+        versions.stream()
+            .collect(Collectors.toMap(ProgramVersion::getId, Function.identity(), (a, b) -> a));
+    Map<String, Program> programById = new HashMap<>();
+    if (!versions.isEmpty()) {
+      programRepository
+          .findAllById(versions.stream().map(ProgramVersion::getProgramId).distinct().toList())
+          .forEach(p -> programById.put(p.getId(), p));
+    }
+
+    Map<String, List<Pi>> pisByPv = new HashMap<>();
+    Map<String, List<Plo>> plosByPv = new HashMap<>();
+    Map<String, String> ploCodeById = new HashMap<>();
+    if (!requestedPvIds.isEmpty()) {
+      piRepository
+          .findByProgramVersionIdInOrderByProgramVersionIdAscCodeAsc(requestedPvIds)
+          .forEach(
+              pi ->
+                  pisByPv
+                      .computeIfAbsent(pi.getProgramVersionId(), k -> new java.util.ArrayList<>())
+                      .add(pi));
+      ploRepository
+          .findByProgramVersionIdInOrderByProgramVersionIdAscCodeAsc(requestedPvIds)
+          .forEach(
+              plo -> {
+                plosByPv
+                    .computeIfAbsent(plo.getProgramVersionId(), k -> new java.util.ArrayList<>())
+                    .add(plo);
+                ploCodeById.put(plo.getId(), plo.getCode());
+              });
+    }
+
+    Map<String, String> piCodeById = new HashMap<>();
+    pisByPv.values().forEach(pis -> pis.forEach(pi -> piCodeById.put(pi.getId(), pi.getCode())));
+
+    Map<String, List<CloPiLink>> linksByPv = new LinkedHashMap<>();
+    for (CloPiLink link : allLinks) {
+      if (link.getProgramVersionId() != null && !link.getProgramVersionId().isBlank()) {
+        linksByPv
+            .computeIfAbsent(link.getProgramVersionId(), k -> new java.util.ArrayList<>())
+            .add(link);
+      }
+    }
+
+    List<SyllabusDetailResponse.ProgramVersionBlock> blocks =
+        requestedPvIds.stream()
+            .map(
+                pvId -> {
+                  ProgramVersion version = versionById.get(pvId);
+                  ProgramVersionResponse versionResponse =
+                      version == null
+                          ? null
+                          : programVersionMapper.toResponse(
+                              version,
+                              programById.get(version.getProgramId()),
+                              plosByPv.getOrDefault(pvId, List.of()).size(),
+                              pisByPv.getOrDefault(pvId, List.of()).size());
+                  List<PiResponse> piResponses =
+                      pisByPv.getOrDefault(pvId, List.of()).stream()
+                          .map(pi -> enrichPi(piMapper.toResponse(pi), ploCodeById))
+                          .toList();
+                  List<PloResponse> ploResponses =
+                      ploMapper.toResponseList(plosByPv.getOrDefault(pvId, List.of()));
+                  List<CloPiLinkResponse> linkResponses =
+                      cloPiLinkMapper.toResponseList(
+                          linksByPv.getOrDefault(pvId, List.of()), piCodeById);
+                  return SyllabusDetailResponse.ProgramVersionBlock.builder()
+                      .programVersion(versionResponse)
+                      .pis(piResponses)
+                      .plos(ploResponses)
+                      .cloPiLinks(linkResponses)
+                      .build();
+                })
+            .toList();
+
+    return SyllabusDetailResponse.builder()
+        .syllabus(toResponse(syllabus))
+        .clos(cloMapper.toResponseList(clos))
+        .chapters(SyllabusChapterServiceImpl.toResponses(chapters, cloRepository))
+        .programVersions(blocks)
+        .build();
+  }
+
+  private PiResponse enrichPi(PiResponse piResponse, Map<String, String> ploCodeById) {
+    if (piResponse != null && piResponse.getPloId() != null && !piResponse.getPloId().isBlank()) {
+      piResponse.setPloCode(ploCodeById.get(piResponse.getPloId()));
+    }
+    return piResponse;
   }
 
   @Override

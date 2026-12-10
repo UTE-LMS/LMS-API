@@ -9,11 +9,13 @@ import com.hcmute.lms.lmsapi.document.ProgramVersion;
 import com.hcmute.lms.lmsapi.document.StudentResult;
 import com.hcmute.lms.lmsapi.dto.AggregateResultResponse;
 import com.hcmute.lms.lmsapi.dto.CalculationRunResponse;
+import com.hcmute.lms.lmsapi.dto.DashboardSummaryResponse;
 import com.hcmute.lms.lmsapi.dto.PageResponse;
 import com.hcmute.lms.lmsapi.dto.StudentResultResponse;
 import com.hcmute.lms.lmsapi.dto.UserPrincipal;
 import com.hcmute.lms.lmsapi.enums.AccessType;
 import com.hcmute.lms.lmsapi.enums.CalculationScope;
+import com.hcmute.lms.lmsapi.enums.CalculationStatus;
 import com.hcmute.lms.lmsapi.enums.ResultLevel;
 import com.hcmute.lms.lmsapi.enums.Role;
 import com.hcmute.lms.lmsapi.exception.ResourceNotFoundException;
@@ -113,40 +115,11 @@ class CalculationQueryHelper {
           if (facultyId == null) {
             return PageResponse.of(List.of(), page, size, 0);
           }
-          List<String> programIds =
-              programRepository.findByFacultyId(facultyId).stream().map(Program::getId).toList();
-          List<String> pvIds =
-              programIds.isEmpty()
-                  ? List.of()
-                  : programVersionRepository.findByProgramIdIn(programIds).stream()
-                      .map(ProgramVersion::getId)
-                      .toList();
-          List<String> courseIds =
-              courseRepository.findByFacultyId(facultyId).stream().map(Course::getId).toList();
-          List<String> sectionIds =
-              courseIds.isEmpty()
-                  ? List.of()
-                  : courseSectionRepository.findByCourseIdIn(courseIds).stream()
-                      .map(CourseSection::getId)
-                      .toList();
-
-          List<Criteria> orCriteria = new ArrayList<>();
-          if (!pvIds.isEmpty()) {
-            orCriteria.add(Criteria.where("programVersionId").in(pvIds));
-          }
-          if (!sectionIds.isEmpty()) {
-            orCriteria.add(
-                Criteria.where("scope")
-                    .is(CalculationScope.SECTION)
-                    .and("scopeRef.sectionIds")
-                    .in(sectionIds));
-          }
-          if (orCriteria.isEmpty()) {
+          FacultyScopeIds scope = resolveFacultyScope(facultyId);
+          if (scope.isEmpty()) {
             return PageResponse.of(List.of(), page, size, 0);
           }
-          Query query =
-              Query.query(new Criteria().orOperator(orCriteria.toArray(new Criteria[0])))
-                  .with(pageable);
+          Query query = Query.query(scope.criteria()).with(pageable);
           long total =
               mongoTemplate.count(Query.of(query).limit(-1).skip(-1), CalculationRun.class);
           List<CalculationRun> runs = mongoTemplate.find(query, CalculationRun.class);
@@ -280,6 +253,215 @@ class CalculationQueryHelper {
     }
 
     return PageResponse.slice(results, page, size, responseAssembler::toAggregateResponses);
+  }
+
+  DashboardSummaryResponse getDashboardSummary() {
+    UserPrincipal principal = CalculationServiceImpl.getCurrentUserPrincipal();
+    boolean isGlobal = principal == null || principal.getRoles() == null || principal.isAdmin();
+    boolean isPm = !isGlobal && principal.isFacultyManager();
+    boolean isLecturerOnly =
+        !isGlobal && !isPm && Role.hasRole(principal.getRoles(), Role.LECTURER);
+
+    long sectionCount;
+    List<CalculationRun> visibleRuns;
+    if (isGlobal) {
+      sectionCount = courseSectionRepository.count();
+      visibleRuns = calculationRunRepository.findAllByOrderByStartedAtDesc();
+    } else if (isLecturerOnly) {
+      List<CourseSection> mySections =
+          courseSectionRepository.findByLecturerIdsContaining(principal.getId());
+      sectionCount = mySections.size();
+      if (mySections.isEmpty()) {
+        visibleRuns = List.of();
+      } else {
+        List<String> mySectionIds = mySections.stream().map(CourseSection::getId).toList();
+        Query query =
+            Query.query(
+                Criteria.where("scope")
+                    .is(CalculationScope.SECTION)
+                    .and("scopeRef.sectionIds")
+                    .in(mySectionIds));
+        query.with(
+            org.springframework.data.domain.Sort.by(
+                org.springframework.data.domain.Sort.Direction.DESC, "startedAt"));
+        visibleRuns = mongoTemplate.find(query, CalculationRun.class);
+      }
+    } else if (isPm) {
+      String facultyId = principal.getFacultyId();
+      if (facultyId == null) {
+        return DashboardSummaryResponse.builder()
+            .sectionCount(0)
+            .totalRuns(0)
+            .successfulRuns(0)
+            .failedRuns(0)
+            .runningRuns(0)
+            .latestSuccessfulRun(null)
+            .aggregatesByAssessmentClo(List.of())
+            .aggregatesByClo(List.of())
+            .aggregatesByPi(List.of())
+            .aggregatesByPlo(List.of())
+            .build();
+      }
+      FacultyScopeIds scope = resolveFacultyScope(facultyId);
+      sectionCount = scope.sectionIds().size();
+      if (scope.isEmpty()) {
+        visibleRuns = List.of();
+      } else {
+        Query query = Query.query(scope.criteria());
+        query.with(
+            org.springframework.data.domain.Sort.by(
+                org.springframework.data.domain.Sort.Direction.DESC, "startedAt"));
+        visibleRuns = mongoTemplate.find(query, CalculationRun.class);
+      }
+    } else {
+      return DashboardSummaryResponse.builder()
+          .sectionCount(0)
+          .totalRuns(0)
+          .successfulRuns(0)
+          .failedRuns(0)
+          .runningRuns(0)
+          .latestSuccessfulRun(null)
+          .aggregatesByAssessmentClo(List.of())
+          .aggregatesByClo(List.of())
+          .aggregatesByPi(List.of())
+          .aggregatesByPlo(List.of())
+          .build();
+    }
+
+    long successfulRuns =
+        visibleRuns.stream().filter(r -> r.getStatus() == CalculationStatus.SUCCESS).count();
+    long failedRuns =
+        visibleRuns.stream().filter(r -> r.getStatus() == CalculationStatus.FAILED).count();
+    long runningRuns =
+        visibleRuns.stream()
+            .filter(
+                r ->
+                    r.getStatus() == CalculationStatus.PENDING
+                        || r.getStatus() == CalculationStatus.PROCESSING)
+            .count();
+
+    CalculationRun latest =
+        visibleRuns.stream()
+            .filter(r -> r.getStatus() == CalculationStatus.SUCCESS)
+            .max(
+                java.util.Comparator.comparing(
+                    CalculationRun::getStartedAt,
+                    java.util.Comparator.nullsFirst(java.util.Comparator.naturalOrder())))
+            .orElse(null);
+
+    if (latest == null) {
+      return DashboardSummaryResponse.builder()
+          .sectionCount(sectionCount)
+          .totalRuns(visibleRuns.size())
+          .successfulRuns(successfulRuns)
+          .failedRuns(failedRuns)
+          .runningRuns(runningRuns)
+          .latestSuccessfulRun(null)
+          .aggregatesByAssessmentClo(List.of())
+          .aggregatesByClo(List.of())
+          .aggregatesByPi(List.of())
+          .aggregatesByPlo(List.of())
+          .build();
+    }
+
+    CalculationRunResponse latestResponse =
+        responseAssembler
+            .toRunResponses(
+                List.of(latest),
+                Map.of(latest.getId(), studentResultRepository.countByRunId(latest.getId())),
+                Map.of(latest.getId(), aggregateResultRepository.countByRunId(latest.getId())))
+            .get(0);
+
+    List<AggregateResult> allAggregates = aggregateResultRepository.findByRunId(latest.getId());
+    List<AggregateResultResponse> assessmentCloAggregates =
+        responseAssembler.toAggregateResponses(
+            filterAggregatesByLevel(allAggregates, ResultLevel.ASSESSMENT_CLO, principal));
+    List<AggregateResultResponse> cloAggregates =
+        responseAssembler.toAggregateResponses(
+            filterAggregatesByLevel(allAggregates, ResultLevel.CLO, principal));
+    List<AggregateResultResponse> piAggregates =
+        responseAssembler.toAggregateResponses(
+            filterAggregatesByLevel(allAggregates, ResultLevel.PI, principal));
+    List<AggregateResultResponse> ploAggregates =
+        responseAssembler.toAggregateResponses(
+            filterAggregatesByLevel(allAggregates, ResultLevel.PLO, principal));
+
+    return DashboardSummaryResponse.builder()
+        .sectionCount(sectionCount)
+        .totalRuns(visibleRuns.size())
+        .successfulRuns(successfulRuns)
+        .failedRuns(failedRuns)
+        .runningRuns(runningRuns)
+        .latestSuccessfulRun(latestResponse)
+        .aggregatesByAssessmentClo(assessmentCloAggregates)
+        .aggregatesByClo(cloAggregates)
+        .aggregatesByPi(piAggregates)
+        .aggregatesByPlo(ploAggregates)
+        .build();
+  }
+
+  private List<AggregateResult> filterAggregatesByLevel(
+      List<AggregateResult> all, ResultLevel level, UserPrincipal principal) {
+    boolean isGlobal = principal == null || principal.getRoles() == null || principal.isAdmin();
+    boolean isPm = !isGlobal && principal.isFacultyManager();
+    boolean isLecturerOnly =
+        !isGlobal && !isPm && Role.hasRole(principal.getRoles(), Role.LECTURER);
+    if (isLecturerOnly) {
+      if (level == ResultLevel.PI || level == ResultLevel.PLO) {
+        return List.of();
+      }
+      List<String> mySectionIds =
+          courseSectionRepository.findByLecturerIdsContaining(principal.getId()).stream()
+              .map(CourseSection::getId)
+              .toList();
+      return all.stream()
+          .filter(r -> r.getLevel() == level)
+          .filter(r -> r.getSectionId() != null && mySectionIds.contains(r.getSectionId()))
+          .toList();
+    }
+    return all.stream().filter(r -> r.getLevel() == level).toList();
+  }
+
+  private record FacultyScopeIds(List<String> programVersionIds, List<String> sectionIds) {
+
+    boolean isEmpty() {
+      return programVersionIds.isEmpty() && sectionIds.isEmpty();
+    }
+
+    Criteria criteria() {
+      List<Criteria> orCriteria = new ArrayList<>();
+      if (!programVersionIds.isEmpty()) {
+        orCriteria.add(Criteria.where("programVersionId").in(programVersionIds));
+      }
+      if (!sectionIds.isEmpty()) {
+        orCriteria.add(
+            Criteria.where("scope")
+                .is(CalculationScope.SECTION)
+                .and("scopeRef.sectionIds")
+                .in(sectionIds));
+      }
+      return new Criteria().orOperator(orCriteria.toArray(new Criteria[0]));
+    }
+  }
+
+  private FacultyScopeIds resolveFacultyScope(String facultyId) {
+    List<String> programIds =
+        programRepository.findByFacultyId(facultyId).stream().map(Program::getId).toList();
+    List<String> pvIds =
+        programIds.isEmpty()
+            ? List.of()
+            : programVersionRepository.findByProgramIdIn(programIds).stream()
+                .map(ProgramVersion::getId)
+                .toList();
+    List<String> courseIds =
+        courseRepository.findByFacultyId(facultyId).stream().map(Course::getId).toList();
+    List<String> sectionIds =
+        courseIds.isEmpty()
+            ? List.of()
+            : courseSectionRepository.findByCourseIdIn(courseIds).stream()
+                .map(CourseSection::getId)
+                .toList();
+    return new FacultyScopeIds(pvIds, sectionIds);
   }
 
   private Map<String, Long> countByRunIds(Class<?> documentClass, List<String> runIds) {

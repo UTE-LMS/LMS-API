@@ -23,4 +23,9 @@ public interface CalculationRunRepository extends MongoRepository<CalculationRun
       String programVersionId, Pageable pageable);
 
   List<CalculationRun> findByScopeOrderByStartedAtDesc(CalculationScope scope);
+
+  java.util.Optional<CalculationRun> findFirstByStatusOrderByStartedAtDesc(
+      CalculationStatus status);
+
+  java.util.List<CalculationRun> findByStatusOrderByStartedAtDesc(CalculationStatus status);
 }

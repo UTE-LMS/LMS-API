@@ -64,6 +64,12 @@ public class CalculationController {
     return ResponseEntity.ok(calculationService.getCalculationRuns(programVersionId, page, size));
   }
 
+  @GetMapping("/dashboard-summary")
+  @PreAuthorize("isAuthenticated()")
+  public ResponseEntity<com.hcmute.lms.lmsapi.dto.DashboardSummaryResponse> getDashboardSummary() {
+    return ResponseEntity.ok(calculationService.getDashboardSummary());
+  }
+
   @GetMapping("/{id}")
   @PreAuthorize("isAuthenticated()")
   public ResponseEntity<CalculationRunResponse> getCalculationRun(

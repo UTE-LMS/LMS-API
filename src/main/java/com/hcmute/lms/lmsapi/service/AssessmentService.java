@@ -3,11 +3,11 @@ package com.hcmute.lms.lmsapi.service;
 import com.hcmute.lms.lmsapi.dto.AssessmentItemsRequest;
 import com.hcmute.lms.lmsapi.dto.AssessmentRequest;
 import com.hcmute.lms.lmsapi.dto.AssessmentResponse;
-import com.hcmute.lms.lmsapi.dto.AssessmentScoreItemResponse;
+import com.hcmute.lms.lmsapi.dto.AssessmentScorePageResponse;
 import com.hcmute.lms.lmsapi.dto.AssessmentScoreTemplate;
 import com.hcmute.lms.lmsapi.dto.AssessmentUpdateRequest;
 import com.hcmute.lms.lmsapi.dto.CoverageResponse;
-import com.hcmute.lms.lmsapi.dto.PageResponse;
+import com.hcmute.lms.lmsapi.dto.SectionCloWeightTotalResponse;
 import java.util.List;
 
 /** Khai báo bài đánh giá: khung theo đề cương và bản của từng lớp (ADR 0014, DB Schema v0.7). */
@@ -29,6 +29,12 @@ public interface AssessmentService {
 
   CoverageResponse getCoverage(String id);
 
+  /**
+   * Tổng trọng số CLO toàn lớp cho một bài (backend cộng sẵn từ mọi bài SECTION cùng lớp). Bài
+   * khung (SYLLABUS_TEMPLATE, không thuộc lớp) trả danh sách rỗng.
+   */
+  List<SectionCloWeightTotalResponse> getSectionCloWeightTotals(String assessmentId);
+
   AssessmentResponse lock(String id, String actorId);
 
   AssessmentResponse unlock(String id, String actorId);
@@ -42,10 +48,9 @@ public interface AssessmentService {
    * trang, {@code totalElements} = tổng số sinh viên khớp) để chế độ xem ma trận theo sinh viên
    * không bị cắt đôi dữ liệu giữa hai trang.
    */
-  PageResponse<AssessmentScoreItemResponse> getAssessmentScores(
-      String id, String search, int page, int size);
+  AssessmentScorePageResponse getAssessmentScores(String id, String search, int page, int size);
 
-  PageResponse<AssessmentScoreItemResponse> getSectionAssessmentScores(
+  AssessmentScorePageResponse getSectionAssessmentScores(
       String sectionId, String assessmentId, String search, int page, int size);
 
   AssessmentScoreTemplate exportAssessmentScores(String id, String search);
