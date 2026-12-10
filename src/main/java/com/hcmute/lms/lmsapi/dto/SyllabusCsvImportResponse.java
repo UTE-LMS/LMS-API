@@ -20,8 +20,10 @@ public class SyllabusCsvImportResponse {
   private SyllabusStatus status;
   private VerificationStatus verificationStatus;
   private int cloCount;
+  private int chapterCount;
   private int linkCount;
   private List<String> warnings;
   private List<CloResponse> clos;
+  private List<SyllabusChapterResponse> chapters;
   private List<CloPiLinkResponse> links;
 }

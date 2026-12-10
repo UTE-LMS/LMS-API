@@ -8,16 +8,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.hcmute.lms.lmsapi.document.Assessment;
 import com.hcmute.lms.lmsapi.document.Course;
 import com.hcmute.lms.lmsapi.document.Faculty;
 import com.hcmute.lms.lmsapi.document.Syllabus;
 import com.hcmute.lms.lmsapi.document.User;
+import com.hcmute.lms.lmsapi.enums.AssessmentScope;
+import com.hcmute.lms.lmsapi.enums.AssessmentStatus;
 import com.hcmute.lms.lmsapi.enums.Role;
 import com.hcmute.lms.lmsapi.enums.SyllabusStatus;
 import com.hcmute.lms.lmsapi.testsupport.IntegrationTestBase;
 import com.hcmute.lms.lmsapi.util.ImportTemplateResponses;
 import com.hcmute.lms.lmsapi.util.XlsxCsvConverter;
 import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,10 +32,10 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 
-@DisplayName("F03: Syllabus Chapters CSV/XLSX Import Integration")
+@DisplayName("F03: Unified Syllabus (CLOs + Chapters) Import Integration")
 class SyllabusChapterImportIntegrationTest extends IntegrationTestBase {
 
-  private Syllabus syllabus;
+  private Course course;
   private String adminToken;
   private String deanInScopeToken;
   private String viceDeanInScopeToken;
@@ -45,17 +49,12 @@ class SyllabusChapterImportIntegrationTest extends IntegrationTestBase {
   void setUpFixtures() {
     Faculty faculty = fixtures.faculty();
     Faculty otherFaculty = fixtures.faculty();
-
     User assignedLecturer = fixtures.user(Role.LECTURER);
 
-    Course course = fixtures.course();
+    course = fixtures.course();
     course.setFacultyId(faculty.getId());
     course.setAssignedLecturerIds(List.of(assignedLecturer.getId()));
     course = mongo().save(course);
-
-    syllabus = fixtures.syllabus(course, SyllabusStatus.CONFIRMED);
-    fixtures.clo(syllabus, "CLO1");
-    fixtures.clo(syllabus, "CLO2");
 
     deanInScopeToken = fixtures.bearer(saveUserWithFaculty(Role.DEAN, faculty.getId()));
     viceDeanInScopeToken = fixtures.bearer(saveUserWithFaculty(Role.VICE_DEAN, faculty.getId()));
@@ -63,7 +62,6 @@ class SyllabusChapterImportIntegrationTest extends IntegrationTestBase {
     viceDeanOutOfScopeToken =
         fixtures.bearer(saveUserWithFaculty(Role.VICE_DEAN, otherFaculty.getId()));
     viceDeanNoFacultyToken = fixtures.bearerFor(Role.VICE_DEAN);
-
     adminToken = fixtures.bearerFor(Role.ADMIN);
     assignedLecturerToken = fixtures.bearer(assignedLecturer);
     unassignedLecturerToken = fixtures.bearerFor(Role.LECTURER);
@@ -75,34 +73,75 @@ class SyllabusChapterImportIntegrationTest extends IntegrationTestBase {
     return mongo().save(user);
   }
 
-  private MockMultipartFile csvFile(String filename, String content) {
+  private MockMultipartFile csvPart(String partName, String filename, String content) {
     return new MockMultipartFile(
-        "file", filename, "text/csv", content.getBytes(StandardCharsets.UTF_8));
+        partName, filename, "text/csv", content.getBytes(StandardCharsets.UTF_8));
   }
 
-  private MockMultipartFile xlsxFile(String filename, String csvContent) {
-    byte[] xlsx = XlsxCsvConverter.fromCsv(csvContent.getBytes(StandardCharsets.UTF_8));
-    return new MockMultipartFile("file", filename, ImportTemplateResponses.XLSX_MEDIA_TYPE, xlsx);
+  private MockMultipartFile xlsxFile(String filename, Map<String, String> sheets) {
+    Map<String, byte[]> bytesMap = new LinkedHashMap<>();
+    sheets.forEach((k, v) -> bytesMap.put(k, v.getBytes(StandardCharsets.UTF_8)));
+    return new MockMultipartFile(
+        "file",
+        filename,
+        ImportTemplateResponses.XLSX_MEDIA_TYPE,
+        XlsxCsvConverter.fromMultiSheetCsv(bytesMap));
   }
 
-  private ResultActions performImport(String token, String syllabusId, MockMultipartFile file)
+  private ResultActions performSyllabusImport(
+      String token, String version, MockMultipartFile file, MockMultipartFile chaptersFile)
       throws Exception {
-    return mockMvc.perform(
-        multipart("/api/v1/syllabi/{syllabusId}/chapters/import", syllabusId)
-            .file(file)
-            .header(HttpHeaders.AUTHORIZATION, token));
-  }
-
-  private ResultActions performGetImportTemplate(String token, String syllabusId) throws Exception {
-    return mockMvc.perform(
-        getAs(token, "/api/v1/syllabi/{syllabusId}/chapters/import-template", syllabusId));
+    var req = multipart("/api/v1/courses/{courseId}/syllabi/import", course.getId());
+    req.file(file);
+    if (chaptersFile != null) {
+      req.file(chaptersFile);
+    }
+    return mockMvc.perform(req.param("version", version).header(HttpHeaders.AUTHORIZATION, token));
   }
 
   @Test
-  @DisplayName("Tải tệp mẫu CSV và XLSX thành công cho các vai trò hợp lệ; từ chối định dạng khác")
-  void downloadImportTemplate_csvAndXlsx() throws Exception {
-    MvcResult csvRes =
-        performGetImportTemplate(deanInScopeToken, syllabus.getId())
+  @DisplayName("Tải template Excel 2 sheet và CSV 2 phần (clos/chapters); sai tham số -> 400")
+  void downloadUnifiedTemplates() throws Exception {
+    MvcResult xlsxRes =
+        mockMvc
+            .perform(
+                getAs(
+                    deanInScopeToken,
+                    "/api/v1/courses/{courseId}/syllabi/import-template?format=xlsx",
+                    course.getId()))
+            .andExpect(status().isOk())
+            .andExpect(
+                header()
+                    .string(
+                        HttpHeaders.CONTENT_DISPOSITION, containsString("syllabus-template.xlsx")))
+            .andReturn();
+    assertThat(XlsxCsvConverter.getSheetNames(xlsxRes.getResponse().getContentAsByteArray()))
+        .containsExactly("CLOs", "Chapters");
+
+    MvcResult csvClosRes =
+        mockMvc
+            .perform(
+                getAs(
+                    assignedLecturerToken,
+                    "/api/v1/courses/{courseId}/syllabi/import-template?format=csv&part=clos",
+                    course.getId()))
+            .andExpect(status().isOk())
+            .andExpect(
+                header()
+                    .string(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        containsString("syllabus-clo-template.csv")))
+            .andReturn();
+    assertThat(csvClosRes.getResponse().getContentAsString(StandardCharsets.UTF_8))
+        .contains("cloCode,cloDescription,bloomLevel,defaultPassThreshold");
+
+    MvcResult csvChaptersRes =
+        mockMvc
+            .perform(
+                getAs(
+                    viceDeanInScopeToken,
+                    "/api/v1/courses/{courseId}/syllabi/import-template?format=csv&part=chapters",
+                    course.getId()))
             .andExpect(status().isOk())
             .andExpect(
                 header()
@@ -110,170 +149,171 @@ class SyllabusChapterImportIntegrationTest extends IntegrationTestBase {
                         HttpHeaders.CONTENT_DISPOSITION,
                         containsString("syllabus-chapters-template.csv")))
             .andReturn();
-    assertThat(csvRes.getResponse().getContentAsString(StandardCharsets.UTF_8))
-        .contains("code,title,description,cloCodes")
-        .contains("CLO1;CLO2");
-
-    performGetImportTemplate(viceDeanInScopeToken, syllabus.getId()).andExpect(status().isOk());
-    performGetImportTemplate(assignedLecturerToken, syllabus.getId()).andExpect(status().isOk());
-
-    MvcResult xlsxRes =
-        mockMvc
-            .perform(
-                getAs(
-                        adminToken,
-                        "/api/v1/syllabi/{syllabusId}/chapters/import-template",
-                        syllabus.getId())
-                    .param("format", "xlsx"))
-            .andExpect(status().isOk())
-            .andExpect(
-                header()
-                    .string(
-                        HttpHeaders.CONTENT_DISPOSITION,
-                        containsString("syllabus-chapters-template.xlsx")))
-            .andReturn();
-    assertThat(xlsxRes.getResponse().getContentAsByteArray()).hasSizeGreaterThan(0);
+    assertThat(csvChaptersRes.getResponse().getContentAsString(StandardCharsets.UTF_8))
+        .contains("code,title,description,cloCodes");
 
     mockMvc
         .perform(
             getAs(
-                    deanInScopeToken,
-                    "/api/v1/syllabi/{syllabusId}/chapters/import-template",
-                    syllabus.getId())
-                .param("format", "xls"))
+                adminToken,
+                "/api/v1/courses/{courseId}/syllabi/import-template?format=csv&part=invalid",
+                course.getId()))
         .andExpect(status().isBadRequest());
   }
 
   @Test
-  @DisplayName("Import chương từ CSV và upsert lại bằng XLSX giữ nguyên ID và gán CLO")
-  void importChapters_csvAndXlsxUpsertFlow() throws Exception {
-    String csv =
-        "code,title,description,cloCodes\n"
-            + "CH1,Chương 1: Tổng quan,Giới thiệu chung,CLO1\n"
-            + "CH2,Chương 2: Thực hành,,\n";
+  @DisplayName(
+      "Import gộp Excel 2 sheet -> re-import CSV 2 tệp giữ ID chương -> chặn xóa chương đang gắn bài đánh giá")
+  void unifiedImport_xlsxThenCsvReimportAndAssessmentGuard() throws Exception {
+    MockMultipartFile xlsx =
+        xlsxFile(
+            "syllabus.xlsx",
+            Map.of(
+                "CLOs",
+                "cloCode,cloDescription,bloomLevel,defaultPassThreshold\n"
+                    + "CLO1,Khái niệm,2,0.6\n"
+                    + "CLO2,Thực hành,3,0.6\n",
+                "Chapters",
+                "code,title,description,cloCodes\n"
+                    + "CH1,Chương 1,Tổng quan,CLO1\n"
+                    + "CH2,Chương 2,Ứng dụng,CLO1;CLO2\n"));
 
-    MvcResult importCsvRes =
-        performImport(deanInScopeToken, syllabus.getId(), csvFile("chapters.csv", csv))
+    MvcResult firstRes =
+        performSyllabusImport(deanInScopeToken, "2026.1", xlsx, null)
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.totalRows").value(2))
-            .andExpect(jsonPath("$.importedCount").value(2))
-            .andExpect(jsonPath("$.updatedCount").value(0))
-            .andExpect(jsonPath("$.warnings", hasSize(1)))
+            .andExpect(jsonPath("$.cloCount").value(2))
+            .andExpect(jsonPath("$.chapterCount").value(2))
             .andExpect(jsonPath("$.chapters", hasSize(2)))
             .andReturn();
 
-    String ch1Id = read(importCsvRes, "$.chapters[0].id");
+    String syllabusId = read(firstRes, "$.syllabusId");
+    String ch1Id = read(firstRes, "$.chapters[0].id");
 
-    String xlsxUpdate =
-        "code,title,description,cloCodes\n"
-            + "CH1,Chương 1: Tổng quan (cập nhật),Mô tả mới,CLO1;CLO2\n"
-            + "CH3,Chương 3: Đánh giá,Tổng kết,CLO2\n";
+    // Re-import bằng 2 tệp CSV: giữ CH1, bỏ CH2 (chưa gắn assessment), thêm CH3
+    MockMultipartFile closCsv =
+        csvPart(
+            "file",
+            "clos.csv",
+            "cloCode,cloDescription,bloomLevel,defaultPassThreshold\n"
+                + "CLO1,Khái niệm cập nhật,2,0.6\n"
+                + "CLO2,Thực hành cập nhật,4,0.7\n");
+    MockMultipartFile chaptersCsv =
+        csvPart(
+            "chaptersFile",
+            "chapters.csv",
+            "code,title,description,cloCodes\n"
+                + "CH1,Chương 1 mới,Mô tả mới,CLO1\n"
+                + "CH3,Chương 3,Mở rộng,CLO2\n");
 
-    performImport(adminToken, syllabus.getId(), xlsxFile("chapters.xlsx", xlsxUpdate))
+    performSyllabusImport(assignedLecturerToken, "2026.1", closCsv, chaptersCsv)
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.totalRows").value(2))
-        .andExpect(jsonPath("$.importedCount").value(1))
-        .andExpect(jsonPath("$.updatedCount").value(1))
-        .andExpect(jsonPath("$.warnings", hasSize(0)))
-        .andExpect(jsonPath("$.chapters", hasSize(3)))
+        .andExpect(jsonPath("$.chapterCount").value(2))
         .andExpect(jsonPath("$.chapters[0].id").value(ch1Id))
-        .andExpect(jsonPath("$.chapters[0].title").value("Chương 1: Tổng quan (cập nhật)"))
-        .andExpect(jsonPath("$.chapters[0].cloIds", hasSize(2)));
-
-    performImport(
-            viceDeanInScopeToken,
-            syllabus.getId(),
-            csvFile(
-                "ch2-update.csv",
-                "code,title,description,cloCodes\nCH2,Chương 2: Thực hành (cập nhật),Mô tả 2,CLO1\n"))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.updatedCount").value(1))
-        .andExpect(jsonPath("$.chapters", hasSize(3)));
-
-    performImport(
-            assignedLecturerToken,
-            syllabus.getId(),
-            csvFile(
-                "ch3-update.csv",
-                "code,title,description,cloCodes\nCH3,Chương 3: Đánh giá (GV cập nhật),Tổng kết,CLO2\n"))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.updatedCount").value(1))
-        .andExpect(jsonPath("$.chapters", hasSize(3)));
+        .andExpect(jsonPath("$.chapters[0].title").value("Chương 1 mới"))
+        .andExpect(jsonPath("$.chapters[1].code").value("CH3"));
 
     for (String readerToken : List.of(unassignedLecturerToken, deanOutOfScopeToken)) {
       mockMvc
-          .perform(getAs(readerToken, "/api/v1/syllabi/{syllabusId}/chapters", syllabus.getId()))
+          .perform(getAs(readerToken, "/api/v1/syllabi/{syllabusId}/chapters", syllabusId))
           .andExpect(status().isOk())
-          .andExpect(jsonPath("$", hasSize(3)))
+          .andExpect(jsonPath("$", hasSize(2)))
           .andExpect(jsonPath("$[0].clos[0].code").value("CLO1"))
-          .andExpect(jsonPath("$[0].clos[1].code").value("CLO2"));
+          .andExpect(jsonPath("$[1].clos[0].code").value("CLO2"));
     }
+
+    // Gắn CH1 vào 1 bài đánh giá rồi re-import bỏ CH1 -> 422
+    mongo()
+        .save(
+            Assessment.builder()
+                .syllabusId(syllabusId)
+                .code("GK1")
+                .name("Giữa kỳ")
+                .scope(AssessmentScope.SYLLABUS_TEMPLATE)
+                .status(AssessmentStatus.DRAFT)
+                .chapterIds(List.of(ch1Id))
+                .build());
+
+    MockMultipartFile dropCh1Chapters =
+        csvPart(
+            "chaptersFile",
+            "chapters-drop.csv",
+            "code,title,description,cloCodes\nCH3,Chương 3,Mở rộng,CLO1;CLO2\n");
+    performSyllabusImport(adminToken, "2026.1", closCsv, dropCh1Chapters)
+        .andExpect(status().isUnprocessableContent());
   }
 
   @Test
   @DisplayName(
-      "Phân quyền 4 vai trò: DEAN/VICE_DEAN ngoài khoa hoặc thiếu khoa và LECTURER không được phân công bị 403; POST/PUT/DELETE tạo-sửa-xóa tay bị gỡ")
-  void authorizationAndRemovedManualCrudEndpoints() throws Exception {
-    MockMultipartFile file = csvFile("chapters.csv", "code,title\nCH1,Chương 1\n");
+      "Phân quyền 4 vai trò và xác nhận đã gỡ 2 endpoint import chương lẻ (/chapters/import*)")
+  void authorizationAndRemovedStandaloneChapterImportEndpoints() throws Exception {
+    MockMultipartFile closCsv =
+        csvPart("file", "clos.csv", "cloCode,bloomLevel,defaultPassThreshold\nCLO1,2,0.6\n");
+    MockMultipartFile chaptersCsv =
+        csvPart("chaptersFile", "chapters.csv", "code,title,cloCodes\nCH1,Chương 1,CLO1\n");
 
-    for (String unauthorizedToken :
+    for (String unauthorized :
         List.of(
             unassignedLecturerToken,
             deanOutOfScopeToken,
             viceDeanOutOfScopeToken,
             viceDeanNoFacultyToken)) {
-      performImport(unauthorizedToken, syllabus.getId(), file).andExpect(status().isForbidden());
-      performGetImportTemplate(unauthorizedToken, syllabus.getId())
+      performSyllabusImport(unauthorized, "2026.9", closCsv, chaptersCsv)
+          .andExpect(status().isForbidden());
+      mockMvc
+          .perform(
+              getAs(
+                  unauthorized,
+                  "/api/v1/courses/{courseId}/syllabi/import-template",
+                  course.getId()))
           .andExpect(status().isForbidden());
     }
 
-    Map<String, Object> manualReq = Map.of("code", "CH1", "title", "Chương 1");
-    // Endpoint POST tạo tay đã bị gỡ; GlobalExceptionHandler bắt
-    // HttpRequestMethodNotSupportedException qua Exception.class nên trả về 500.
+    Syllabus existing = mongo().save(fixtures.syllabus(course, SyllabusStatus.CONFIRMED));
     mockMvc
         .perform(
-            postAs(
-                adminToken, "/api/v1/syllabi/{syllabusId}/chapters", manualReq, syllabus.getId()))
-        .andExpect(status().is5xxServerError());
-
-    String dummyChapterId = "671dcba5f123456789abc200";
-    mockMvc
-        .perform(
-            putAs(
+            getAs(
                 adminToken,
-                "/api/v1/syllabi/{syllabusId}/chapters/{chapterId}",
-                manualReq,
-                syllabus.getId(),
-                dummyChapterId))
+                "/api/v1/syllabi/{syllabusId}/chapters/import-template",
+                existing.getId()))
         .andExpect(status().isNotFound());
-
     mockMvc
         .perform(
-            deleteAs(
-                adminToken,
-                "/api/v1/syllabi/{syllabusId}/chapters/{chapterId}",
-                syllabus.getId(),
-                dummyChapterId))
+            multipart("/api/v1/syllabi/{syllabusId}/chapters/import", existing.getId())
+                .file(csvPart("file", "chapters.csv", "code,title,cloCodes\nCH1,Ch 1,CLO1\n"))
+                .header(HttpHeaders.AUTHORIZATION, adminToken))
         .andExpect(status().isNotFound());
   }
 
   @Test
-  @DisplayName("Ca âm: từ chối .xls (400), CLO không tồn tại (422) và đề cương ARCHIVED (422)")
-  void negativeImportCases() throws Exception {
-    performImport(adminToken, syllabus.getId(), csvFile("chapters.xls", "code,title\nCH1,A\n"))
-        .andExpect(status().isBadRequest());
+  @DisplayName(
+      "Ca âm: .xls (400), Excel 1 sheet (422), CSV thiếu chaptersFile (422), thiếu gán CLO 2 chiều (422)")
+  void negativeUnifiedImportCases() throws Exception {
+    MockMultipartFile legacyXls = csvPart("file", "syllabus.xls", "a,b\n");
+    performSyllabusImport(adminToken, "2026.1", legacyXls, null).andExpect(status().isBadRequest());
 
-    performImport(
-            adminToken,
-            syllabus.getId(),
-            csvFile("bad-clo.csv", "code,title,cloCodes\nCH1,Chương 1,CLO99\n"))
+    MockMultipartFile oneSheetXlsx =
+        xlsxFile(
+            "one-sheet.xlsx",
+            Map.of("CLOs", "cloCode,bloomLevel,defaultPassThreshold\nCLO1,2,0.6\n"));
+    performSyllabusImport(adminToken, "2026.1", oneSheetXlsx, null)
         .andExpect(status().isUnprocessableContent());
 
-    syllabus.setStatus(SyllabusStatus.ARCHIVED);
-    mongo().save(syllabus);
+    MockMultipartFile closCsv =
+        csvPart(
+            "file",
+            "clos.csv",
+            "cloCode,bloomLevel,defaultPassThreshold\nCLO1,2,0.6\nCLO2,3,0.6\n");
+    performSyllabusImport(adminToken, "2026.1", closCsv, null)
+        .andExpect(status().isUnprocessableContent());
 
-    performImport(
-            adminToken, syllabus.getId(), csvFile("chapters.csv", "code,title\nCH1,Chương 1\n"))
+    MockMultipartFile chapterMissingClo =
+        csvPart("chaptersFile", "chapters.csv", "code,title,cloCodes\nCH1,Chương 1,\n");
+    performSyllabusImport(adminToken, "2026.1", closCsv, chapterMissingClo)
+        .andExpect(status().isUnprocessableContent());
+
+    MockMultipartFile unassignedClo2 =
+        csvPart("chaptersFile", "chapters.csv", "code,title,cloCodes\nCH1,Chương 1,CLO1\n");
+    performSyllabusImport(adminToken, "2026.1", closCsv, unassignedClo2)
         .andExpect(status().isUnprocessableContent());
   }
 }

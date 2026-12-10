@@ -1291,3 +1291,57 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
   - Trong `AnalyticsServiceImpl.exportAnalyticsMatrixXlsx(request, principal, metric)`, khi `metric == null` lại chuyển tiếp sang `matrixExcelExporter.exportToXlsx(matrix, null)` làm test spy `AnalyticsServiceImplTest.testStudentHappyPathCloLevel` (`verify(matrixExcelExporter).exportToXlsx(any())`) báo sai chữ ký; đã giữ gọi overload 1 tham số khi `metric == null`.
 - **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
 - **Commit / PR:** đã commit và push nhánh `feat/analytics-excel-chart`, chờ mở PR về `main`.
+
+
+---
+
+## Phiên #79 — 2026-12-08: Đối chiếu mã nguồn hiện tại để tạo tài liệu Đối tượng – Phạm vi nghiên cứu và cập nhật Bản cam kết Bước 3
+
+- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Cơ sở / công cụ / mô hình:** Antigravity, Gemini 4 Neon (High)
+- **Mục tiêu:** Tạo file markdown mới `doc/doi-tuong-va-pham-vi-nghien-cuu.md` hiệu chỉnh nội dung Đối tượng và Phạm vi nghiên cứu cho khớp 100% với mã nguồn hiện tại của `LMS-API`, đồng thời rà soát và cập nhật `doc/ban-cam-ket-buoc-3-metric.md` theo đúng nghiệp vụ, phân quyền 4 vai trò (`ADMIN`, `DEAN`, `VICE_DEAN`, `LECTURER`), API, cấu trúc dữ liệu (25 collection vận hành, chương học `syllabus_chapters`, tách luồng `clo_pi_links` liên khoa, năm học tự sinh 3 học kỳ bỏ `startDate`/`endDate`, xuất biểu đồ Excel `XSSFChart`, `MustChangePasswordFilter`) và ngưỡng JaCoCo hiện hành.
+- **File AI sinh/sửa:**
+  - `doc/doi-tuong-va-pham-vi-nghien-cuu.md` (mới)
+  - `doc/ban-cam-ket-buoc-3-metric.md` (cập nhật)
+  - `logsAI/ai-usage-log.md` (cập nhật)
+- **Kiểm chứng đã làm:**
+  - Đối chiếu trực tiếp với `Role.java`, `SecurityConfig.java`, `ScopeAuthorizationServiceImpl.java`, `MustChangePasswordFilter.java`, `MongoConfig.java`, `pom.xml`, `.github/workflows/ci.yml`, các controller (`FacultyController`, `ProgramVersionController`, `CourseController`, `SyllabusController`, `SyllabusChapterController`, `CloPiLinkController`, `TermController`, `AssessmentController`, `ImportBatchController`, `ReportController`, `AnalyticsController`, `TraceController`), các service/engine (`CourseCloCalculationEngine`, `ProgramOutcomeCalculationEngine`, `CalculationServiceImpl`, `ReportServiceImpl`, `AssessmentAlignmentServiceImpl`, `AssessmentChapterCoverageEvaluator`, `StudentImportHelper`, `SectionImportHelper`, `EnrollmentImportHelper`, `ProgramImportServiceImpl`, `SyllabusImportServiceImpl`, `MatrixExcelExporter`), cùng các ADR `0016`, `0017`, `0018` và `doc/database_import.js` / `doc/phan-quyen.md`.
+  - Quét kiểm tra không còn sót thuật ngữ cũ (`PROGRAM_MANAGER`, `QA Officer`, `QA_OFFICER`, `/assign-pm`, `/unassign-pm`, `/transfer-pm`, `/score-template`, `độ lệch chuẩn`, `min/max`) trong hai tài liệu đích và kiểm tra `git status`.
+  - Lưu ý chưa kiểm chứng bên ngoài repo: thông tin `TailwindCSS` ở Frontend thuộc repo `LMS-UI`, cần sinh viên đối chiếu thêm bên `LMS-UI`.
+- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Commit / PR:** đã commit và push nhánh `feat/unify-syllabus-clo-chapter-import`, chuẩn bị mở PR về `main`.
+
+---
+
+## Phiên #80 — 2026-12-10: Gộp import CLO và Chương học vào luồng import đề cương (Excel 2 sheet / CSV 2 tệp)
+
+- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Cơ sở / công cụ / mô hình:** Antigravity, Gemini 4 Neon (High)
+- **Mục tiêu:** Gộp chức năng import danh sách chương học vào luồng import đề cương (CLO), bắt buộc nhập đồng thời cả CLO và Chương học gán CLO qua 1 tệp Excel `.xlsx` 2 sheet (`CLOs`, `Chapters`) hoặc 2 tệp `.csv` (`file` + `chaptersFile`); áp dụng ràng buộc gán CLO 2 chiều (mỗi chương phải có ≥ 1 CLO và mọi CLO đều phải thuộc ≥ 1 chương); gỡ bỏ 2 endpoint import chương riêng lẻ (`/api/v1/syllabi/{syllabusId}/chapters/import-template`, `/api/v1/syllabi/{syllabusId}/chapters/import`), chỉ giữ `GET /api/v1/syllabi/{syllabusId}/chapters`.
+- **File AI sinh/sửa/xóa:**
+  - Nguồn chính:
+    - `src/main/java/com/hcmute/lms/lmsapi/repository/AssessmentRepository.java` (thêm `findBySyllabusId`)
+    - `src/main/java/com/hcmute/lms/lmsapi/dto/SyllabusCsvImportResponse.java` (thêm `chapterCount`, `chapters`)
+    - Xóa `src/main/java/com/hcmute/lms/lmsapi/dto/SyllabusChapterImportResponse.java`
+    - `src/main/java/com/hcmute/lms/lmsapi/controller/SyllabusChapterController.java` (chỉ giữ `GET /api/v1/syllabi/{syllabusId}/chapters`)
+    - `src/main/java/com/hcmute/lms/lmsapi/service/SyllabusChapterService.java`
+    - `src/main/java/com/hcmute/lms/lmsapi/service/impl/SyllabusChapterServiceImpl.java`
+    - `src/main/java/com/hcmute/lms/lmsapi/controller/SyllabusController.java` (thêm `part=clos|chapters` cho CSV template, hỗ trợ `xlsx` 2 sheet, thêm `@RequestPart(value = "chaptersFile", required = false)` ở `/import` và `/import/preview`)
+    - `src/main/java/com/hcmute/lms/lmsapi/service/SyllabusImportService.java`
+    - `src/main/java/com/hcmute/lms/lmsapi/service/impl/SyllabusImportServiceImpl.java` (import gộp 2 sheet/2 tệp, validate 2 chiều CLO–Chương, upsert chương giữ nguyên `_id`, chặn xóa chương đang gắn bài đánh giá)
+  - Test:
+    - `src/test/java/com/hcmute/lms/lmsapi/service/impl/SyllabusImportServiceImplTest.java`
+    - `src/test/java/com/hcmute/lms/lmsapi/service/impl/SyllabusChapterServiceImplTest.java`
+    - `src/test/java/com/hcmute/lms/lmsapi/controller/ProgramAndSyllabusImportIntegrationTest.java`
+    - `src/test/java/com/hcmute/lms/lmsapi/controller/SyllabusChapterImportIntegrationTest.java`
+  - Tài liệu & log:
+    - `doc/adr/0019-gop-import-clo-va-chuong-de-cuong.md` (mới)
+    - `doc/ban-cam-ket-buoc-3-metric.md`
+    - `doc/doi-tuong-va-pham-vi-nghien-cuu.md`
+    - `logsAI/ai-usage-log.md`
+- **Kiểm chứng đã làm:**
+  - Chạy `.\mvnw.cmd -B -ntp test "-Dtest=SyllabusImportServiceImplTest,SyllabusChapterServiceImplTest"`: `Tests run: 9, Failures: 0, Errors: 0, Skipped: 0`, `BUILD SUCCESS`.
+  - Chạy `.\mvnw.cmd -B -ntp verify` với `MONGODB_URI=mongodb://localhost:27019/learning_outcomes?replicaSet=rs0` (container `mongo:8.0` replica set `rs0` tạm nạp `doc/database_import.js` do container `lms-mongo` cục bộ ở cổng `27018` đang dùng schema validator cũ trước ADR 0017): `Tests run: 1000, Failures: 0, Errors: 0, Skipped: 0`; `jacoco:check` PASS (4 gói lõi ≥ 70%); `spotless:check` 512 tệp sạch; `spotbugs:check` 0 lỗi; `pmd:cpd-check` 0 khối trùng; `BUILD SUCCESS` (05:09 min). Đã dọn container tạm `lms-mongo-verify`.
+- **Lỗi/ảo giác AI tự phát hiện:** Không phát hiện lỗi logic mã mới; phát hiện môi trường Docker `lms-mongo` cục bộ cổng `27018` còn giữ schema validator `users.roles` cũ (`PROGRAM_MANAGER`/`QA`) khiến integration test fail nếu không trỏ sang MongoDB đã nạp `doc/database_import.js` mới nhất.
+- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Commit / PR:** đã commit và push nhánh `feat/unify-syllabus-clo-chapter-import`, chuẩn bị mở PR về `main`.

@@ -167,7 +167,7 @@ class ProgramAndSyllabusImportIntegrationTest extends IntegrationTestBase {
         .andExpect(jsonPath("$.content", hasSize(1)))
         .andExpect(jsonPath("$.totalElements").value(1));
 
-    // 5. Tải template Đề cương
+    // 5. Tải template Đề cương (CSV 2 phần + XLSX 2 sheet)
     mockMvc
         .perform(
             getAs(pmToken, "/api/v1/courses/{courseId}/syllabi/import-template", course.getId()))
@@ -178,20 +178,52 @@ class ProgramAndSyllabusImportIntegrationTest extends IntegrationTestBase {
                     HttpHeaders.CONTENT_DISPOSITION,
                     org.hamcrest.Matchers.containsString("syllabus-clo-template.csv")));
 
-    // 6. Import Đề cương CSV (không còn programVersionId) — LECTURER ngoài danh sách biên soạn bị
+    mockMvc
+        .perform(
+            getAs(
+                pmToken,
+                "/api/v1/courses/{courseId}/syllabi/import-template?format=csv&part=chapters",
+                course.getId()))
+        .andExpect(status().isOk())
+        .andExpect(
+            header()
+                .string(
+                    HttpHeaders.CONTENT_DISPOSITION,
+                    org.hamcrest.Matchers.containsString("syllabus-chapters-template.csv")));
+
+    mockMvc
+        .perform(
+            getAs(
+                pmToken,
+                "/api/v1/courses/{courseId}/syllabi/import-template?format=xlsx",
+                course.getId()))
+        .andExpect(status().isOk())
+        .andExpect(
+            header()
+                .string(
+                    HttpHeaders.CONTENT_DISPOSITION,
+                    org.hamcrest.Matchers.containsString("syllabus-template.xlsx")));
+
+    // 6. Import Đề cương CSV (2 tệp: file + chaptersFile) — LECTURER ngoài danh sách biên soạn bị
     // 403
     String syllabusCsv =
         "cloCode,cloDescription,bloomLevel,defaultPassThreshold\n"
             + "CLO1,Phân tích bài toán,3,0.5\n";
+    String chaptersCsv =
+        "code,title,description,cloCodes\n" + "CH1,Chương 1: Tổng quan,Giới thiệu,CLO1\n";
 
     MockMultipartFile syllabusFile =
         new MockMultipartFile(
             "file", "de-cuong.csv", "text/csv", syllabusCsv.getBytes(StandardCharsets.UTF_8));
+    MockMultipartFile chaptersFile =
+        new MockMultipartFile(
+            "chaptersFile", "chuong.csv", "text/csv", chaptersCsv.getBytes(StandardCharsets.UTF_8));
 
     mockMvc
         .perform(
             multipart("/api/v1/courses/{courseId}/syllabi/import", course.getId())
                 .file(syllabusFile)
+                .file(chaptersFile)
                 .param("version", "2026.1")
                 .header(HttpHeaders.AUTHORIZATION, lecturerToken))
         .andExpect(status().isForbidden());
@@ -201,11 +233,14 @@ class ProgramAndSyllabusImportIntegrationTest extends IntegrationTestBase {
             .perform(
                 multipart("/api/v1/courses/{courseId}/syllabi/import", course.getId())
                     .file(syllabusFile)
+                    .file(chaptersFile)
                     .param("version", "2026.1")
                     .header(HttpHeaders.AUTHORIZATION, pmToken))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.verificationStatus").value("VERIFIED"))
             .andExpect(jsonPath("$.cloCount").value(1))
+            .andExpect(jsonPath("$.chapterCount").value(1))
+            .andExpect(jsonPath("$.chapters[0].code").value("CH1"))
             .andExpect(jsonPath("$.linkCount").value(0))
             .andReturn();
 
