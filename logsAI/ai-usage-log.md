@@ -1345,3 +1345,24 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
 - **Lỗi/ảo giác AI tự phát hiện:** Không phát hiện lỗi logic mã mới; phát hiện môi trường Docker `lms-mongo` cục bộ cổng `27018` còn giữ schema validator `users.roles` cũ (`PROGRAM_MANAGER`/`QA`) khiến integration test fail nếu không trỏ sang MongoDB đã nạp `doc/database_import.js` mới nhất.
 - **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
 - **Commit / PR:** đã commit và push nhánh `feat/unify-syllabus-clo-chapter-import`, chuẩn bị mở PR về `main`.
+
+---
+
+## Phiên #81 — 2026-12-10: Backfill `chapterIds` cho bài kiểm tra cũ và cảnh báo chương chưa bao phủ cấp lớp
+
+- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Cơ sở / công cụ / mô hình:** Muse Spark (OpenCode)
+- **Mục tiêu:** Các bài kiểm tra tạo trước khi có tính năng chương (`Assessment.chapterIds` rỗng) cần được gán chương theo CLO tương ứng trong chương, đồng thời phát hiện lớp học mà toàn bộ bài kiểm tra không bao phủ hết chương của đề cương. Sinh viên chốt 3 quyết định: (1) rule **Overlap** `chapter.cloIds ∩ itemCloIds ≠ ∅`; (2) chỉ gán bài thuộc đề cương đã có `syllabus_chapters`, đề cương chưa có chương thì liệt kê ra; (3) không tự suy khi tạo mới, chỉ backfill DB cũ.
+- **File AI sinh/sửa:**
+  - `doc/migrations/backfill-assessment-chapters.js` (mới): quét `assessments`, gán chương theo Overlap, guard `$or [missing, null, size 0]` chống ghi đè bài đã gán tay, hỗ trợ `BACKFILL_DRY_RUN=1`, báo cáo đề cương chưa có chương và lớp có chương chưa bao phủ.
+  - `src/main/java/com/hcmute/lms/lmsapi/dto/AssessmentAlignmentResponse.java`: thêm `uncoveredChapters`/`uncoveredChapterCount`, hằng số `CHAPTER_NOT_COVERED`, nested `ChapterBrief`.
+  - `src/main/java/com/hcmute/lms/lmsapi/service/impl/AssessmentAlignmentServiceImpl.java`: thêm `SyllabusChapterRepository`, `findUncoveredChapters()` (chương đã gắn ≥ 1 CLO mà chưa bài nào trong lớp gắn vào), gắn `CHAPTER_NOT_COVERED` chỉ cho CLO thuộc chương chưa bao phủ, đề cương chưa có chương → rỗng.
+  - `src/test/java/com/hcmute/lms/lmsapi/service/impl/AssessmentAlignmentServiceImplTest.java`: +2 test (chương chưa bao phủ; đề cương chưa có chương).
+  - `doc/adr/0020-backfill-chapter-ids-bai-kiem-tra-cu.md` (mới), `logsAI/ai-usage-log.md`.
+- **Kiểm chứng đã làm:**
+  - Đo DB local (`mongosh` cổng 27018): 706 assessments (705 chưa gán), 21 chapters / 3 đề cương; 689 bài thuộc 44 đề cương chưa có chương.
+  - Chạy dry-run rồi ghi thật: 16 bài thuộc đề cương `6b07083c…` được gán (`QZ1` thiếu `CLO3`, `TH1` thiếu `CLO2`, `GK`/`CK` đủ); kiểm lại DB: 17 bài có chương (gồm 1 bài gán tay giữ nguyên), 689 bài còn lại rỗng.
+  - `.\mvnw.cmd -B -ntp test "-Dtest=AssessmentAlignmentServiceImplTest,AssessmentChapterCoverageEvaluatorTest"`: 10/10 pass; `spotless:apply` + `spotless:check` sạch. Lỗi biên dịch tạm trong phiên (thiếu import `AssessmentAlignmentService`, ép kiểu `int`) đã sửa.
+  - Chưa chạy toàn bộ test suite/`verify`.
+- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Commit / PR:** chưa commit (nhánh `feat/unify-syllabus-clo-chapter-import`).

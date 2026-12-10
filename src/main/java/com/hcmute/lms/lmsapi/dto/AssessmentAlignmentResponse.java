@@ -37,6 +37,15 @@ public class AssessmentAlignmentResponse {
   /** Số CLO của đề cương có cảnh báo (để màn hình hiển thị nhanh). */
   private int cloWithWarningCount;
 
+  /** Chương của đề cương chưa được bài kiểm tra nào trong lớp gắn vào (chapterIds). */
+  @Builder.Default private List<ChapterBrief> uncoveredChapters = new ArrayList<>();
+
+  /** Số chương của đề cương chưa được gắn vào bài kiểm tra nào của lớp. */
+  private int uncoveredChapterCount;
+
+  /** Cảnh báo cấp lớp khi có chương của đề cương chưa bài kiểm tra nào bao phủ. */
+  public static final String CHAPTER_NOT_COVERED = "CHAPTER_NOT_COVERED";
+
   /** Mã cảnh báo trên từng CLO. */
   public static final String NOT_ASSESSED = "NOT_ASSESSED";
 
@@ -71,6 +80,19 @@ public class AssessmentAlignmentResponse {
     @Builder.Default private List<BloomUsage> itemBloom = new ArrayList<>();
     @Builder.Default private List<PiContribution> linkedPis = new ArrayList<>();
     @Builder.Default private List<String> warnings = new ArrayList<>();
+  }
+
+  /** Tóm tắt một chương của đề cương chưa được bài kiểm tra nào của lớp bao phủ. */
+  @Data
+  @Builder
+  @NoArgsConstructor
+  @AllArgsConstructor
+  public static class ChapterBrief {
+    private String id;
+    private String code;
+    private String title;
+
+    @Builder.Default private List<String> cloCodes = new ArrayList<>();
   }
 
   @Data

@@ -9,9 +9,11 @@ import com.hcmute.lms.lmsapi.document.CourseSection;
 import com.hcmute.lms.lmsapi.document.OutcomeMapping;
 import com.hcmute.lms.lmsapi.document.Pi;
 import com.hcmute.lms.lmsapi.document.Plo;
+import com.hcmute.lms.lmsapi.document.SyllabusChapter;
 import com.hcmute.lms.lmsapi.dto.AssessmentAlignmentResponse;
 import com.hcmute.lms.lmsapi.dto.AssessmentAlignmentResponse.AssessmentUsage;
 import com.hcmute.lms.lmsapi.dto.AssessmentAlignmentResponse.BloomUsage;
+import com.hcmute.lms.lmsapi.dto.AssessmentAlignmentResponse.ChapterBrief;
 import com.hcmute.lms.lmsapi.dto.AssessmentAlignmentResponse.CloAlignment;
 import com.hcmute.lms.lmsapi.dto.AssessmentAlignmentResponse.PiContribution;
 import com.hcmute.lms.lmsapi.exception.ResourceNotFoundException;
@@ -21,12 +23,15 @@ import com.hcmute.lms.lmsapi.repository.CloRepository;
 import com.hcmute.lms.lmsapi.repository.CourseSectionRepository;
 import com.hcmute.lms.lmsapi.repository.PiRepository;
 import com.hcmute.lms.lmsapi.repository.PloRepository;
+import com.hcmute.lms.lmsapi.repository.SyllabusChapterRepository;
 import com.hcmute.lms.lmsapi.service.AssessmentAlignmentService;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -48,6 +53,7 @@ public class AssessmentAlignmentServiceImpl implements AssessmentAlignmentServic
   private final CloPiLinkRepository cloPiLinkRepository;
   private final PiRepository piRepository;
   private final PloRepository ploRepository;
+  private final SyllabusChapterRepository chapterRepository;
 
   @Override
   public AssessmentAlignmentResponse getSectionAlignment(String sectionId) {
@@ -72,6 +78,23 @@ public class AssessmentAlignmentServiceImpl implements AssessmentAlignmentServic
         a -> a.setPercentage(grandTotal > 0 ? a.getPoints() / grandTotal * 100.0 : null));
 
     int withWarning = (int) cloAlignments.stream().filter(a -> !a.getWarnings().isEmpty()).count();
+
+    List<ChapterBrief> uncoveredChapters = findUncoveredChapters(clos, assessments);
+    if (!uncoveredChapters.isEmpty()) {
+      Set<String> uncoveredCloIds = new HashSet<>();
+      uncoveredChapters.forEach(ch -> uncoveredCloIds.addAll(ch.getCloCodes()));
+      // Cảnh báo chỉ gắn cho CLO thuộc chương chưa bao phủ, không gắn tràn mọi CLO.
+      Map<String, String> cloCodeById = new HashMap<>();
+      clos.forEach(c -> cloCodeById.put(c.getId(), c.getCode()));
+      cloAlignments.forEach(
+          a -> {
+            if (uncoveredCloIds.contains(cloCodeById.get(a.getCloId()))) {
+              a.getWarnings().add(AssessmentAlignmentResponse.CHAPTER_NOT_COVERED);
+            }
+          });
+      withWarning = (int) cloAlignments.stream().filter(a -> !a.getWarnings().isEmpty()).count();
+    }
+
     return AssessmentAlignmentResponse.builder()
         .sectionId(section.getId())
         .sectionCode(section.getCode())
@@ -81,6 +104,8 @@ public class AssessmentAlignmentServiceImpl implements AssessmentAlignmentServic
         .totalPoints(totalPoints)
         .clos(cloAlignments)
         .cloWithWarningCount(withWarning)
+        .uncoveredChapters(uncoveredChapters)
+        .uncoveredChapterCount(uncoveredChapters.size())
         .build();
   }
 
@@ -205,6 +230,57 @@ public class AssessmentAlignmentServiceImpl implements AssessmentAlignmentServic
                   .build());
     }
     return result;
+  }
+
+  /**
+   * Chương của đề cương chưa có bài kiểm tra nào của lớp gắn vào (chapterIds). Đề cương chưa có
+   * chương nào thì trả danh sách rỗng (không cảnh báo sai): khi đó toàn bộ chương đều "chưa bao
+   * phủ" một cách giả tạo. Chỉ xét chương đã gắn ít nhất 1 CLO vì chương chưa gán CLO không thể
+   * được bài kiểm tra bao phủ theo quy tắc Superset.
+   */
+  private List<ChapterBrief> findUncoveredChapters(List<Clo> clos, List<Assessment> assessments) {
+    if (clos.isEmpty()) {
+      return List.of();
+    }
+    String syllabusId = clos.get(0).getSyllabusId();
+    List<SyllabusChapter> chapters =
+        safe(chapterRepository.findBySyllabusIdOrderByCodeAsc(syllabusId));
+    if (chapters.isEmpty()) {
+      return List.of();
+    }
+    Set<String> coveredChapterIds = new HashSet<>();
+    for (Assessment assessment : assessments) {
+      if (assessment.getChapterIds() != null) {
+        coveredChapterIds.addAll(assessment.getChapterIds());
+      }
+    }
+    Map<String, Clo> cloById = new HashMap<>();
+    clos.forEach(c -> cloById.put(c.getId(), c));
+    List<ChapterBrief> uncovered = new ArrayList<>();
+    for (SyllabusChapter chapter : chapters) {
+      if (coveredChapterIds.contains(chapter.getId())) {
+        continue;
+      }
+      if (chapter.getCloIds() == null || chapter.getCloIds().isEmpty()) {
+        continue;
+      }
+      List<String> cloCodes =
+          chapter.getCloIds().stream()
+              .map(cloById::get)
+              .filter(c -> c != null)
+              .sorted(
+                  Comparator.comparing(Clo::getCode, SyllabusChapterServiceImpl::compareCloCode))
+              .map(Clo::getCode)
+              .toList();
+      uncovered.add(
+          ChapterBrief.builder()
+              .id(chapter.getId())
+              .code(chapter.getCode())
+              .title(chapter.getTitle())
+              .cloCodes(cloCodes)
+              .build());
+    }
+    return uncovered;
   }
 
   private static <T> List<T> safe(List<T> list) {
