@@ -1366,3 +1366,22 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
   - Chưa chạy toàn bộ test suite/`verify`.
 - **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
 - **Commit / PR:** chưa commit (nhánh `feat/unify-syllabus-clo-chapter-import`).
+
+---
+
+## Phiên #82 — 2026-12-10: Seed chương từ file Fintech và gán hết chương cho đề cương chưa có chương
+
+- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Cơ sở / công cụ / mô hình:** Muse Spark (OpenCode)
+- **Mục tiêu:** Gán hết chương cho các đề cương chưa có chương nào dựa trên các file trong `doc/data/chapters_fintech/` (51 file `.xlsx`, sheet `Template`, cột `code,title,description,cloCodes`).
+- **File AI sinh/sửa:**
+  - `doc/migrations/seed-chapters-from-fintech-files.js` (mới): tra `cloIds` theo `cloCodes` cùng `syllabusId`, bỏ qua CLO không tồn tại/chương không còn CLO nào và báo cáo, giữ nguyên syllabus đã có chương, hỗ trợ `SEED_DRY_RUN=1`.
+  - `doc/migrations/chapters-by-course.json` (mới): trích xuất từ 51 file xlsx bằng Python/openpyxl (courseCode → chapters).
+  - `doc/adr/0020-backfill-chapter-ids-bai-kiem-tra-cu.md` (mục 4), `data/README.md`, `data/lms-data.archive.gz` (làm mới sau seed), `logsAI/ai-usage-log.md`.
+- **Kiểm chứng đã làm:**
+  - Đối chiếu trước ghi: 46/51 course có syllabus trong DB, 43 syllabus chưa có chương, mọi `cloCodes` trong file đều tồn tại trong `clos` của syllabus tương ứng (0 CLO lạ); 3 syllabus đã có chương trùng file giữ nguyên.
+  - Dry-run rồi ghi thật: tạo 279 chương (tổng 21 → 300, 0/46 syllabus thiếu chương); chạy lại `backfill-assessment-chapters.js` gán thêm 688 bài → 705/706 assessments có `chapterIds` (còn bài test `ITEST-7F902E74BC-AS-14` thuộc syllabus không có CLO/chương).
+  - 5 course trong file chưa có syllabus trong DB chỉ báo cáo, không tạo dữ liệu giả: `BPLA131808`, `ENIN220210`, `INTE421010`, `POMA331107` (chưa có course), `PRSK320705` (có course, chưa có syllabus).
+  - Làm mới dump `data/lms-data.archive.gz` (1.24MB) sau seed.
+- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Commit / PR:** commit và push cùng nhánh `feat/backfill-chapter-ids-and-uncovered-chapters` (gộp trong phiên tạo nhánh trước đó, chưa tạo PR).
