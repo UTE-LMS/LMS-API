@@ -37,6 +37,7 @@ import com.hcmute.lms.lmsapi.repository.ScoreRepository;
 import com.hcmute.lms.lmsapi.repository.StudentRepository;
 import com.hcmute.lms.lmsapi.repository.SyllabusRepository;
 import com.hcmute.lms.lmsapi.repository.TermRepository;
+import com.hcmute.lms.lmsapi.repository.UserRepository;
 import com.hcmute.lms.lmsapi.service.AuditService;
 import com.hcmute.lms.lmsapi.service.ImportFileStorage;
 import java.nio.charset.StandardCharsets;
@@ -75,6 +76,7 @@ class ImportBatchServiceImplTest {
   @Mock private ImportBatchMapper batchMapper;
   @Mock private AuditService auditService;
   @Mock private MongoTemplate mongoTemplate;
+  @Mock private UserRepository userRepository;
 
   private ImportBatchServiceImpl service;
   private String sectionId;
@@ -114,7 +116,8 @@ class ImportBatchServiceImplTest {
             batchMapper,
             auditService,
             columnMappingResolver,
-            confirmProcessor);
+            confirmProcessor,
+            userRepository);
     sectionId = new ObjectId().toHexString();
     assessmentId = new ObjectId().toHexString();
     termId = new ObjectId().toHexString();
@@ -368,5 +371,48 @@ class ImportBatchServiceImplTest {
     assertThatThrownBy(() -> service.previewFile("diem.xlsx", broken))
         .isInstanceOf(AppException.class)
         .hasMessageContaining(".xlsx");
+  }
+
+  @Test
+  @DisplayName("#9: getBatch enrich uploadedByName/confirmedByName từ users (một lần findAllById)")
+  void getBatch_enrichesUploaderAndConfirmerNames() {
+    String batchId = new ObjectId().toHexString();
+    String uploaderId = new ObjectId().toHexString();
+    String confirmerId = new ObjectId().toHexString();
+    ImportBatch batch =
+        ImportBatch.builder()
+            .id(batchId)
+            .sectionId(sectionId)
+            .assessmentId(assessmentId)
+            .uploadedBy(uploaderId)
+            .confirmedBy(confirmerId)
+            .status(ImportBatchStatus.CONFIRMED)
+            .build();
+    when(batchRepository.findById(batchId)).thenReturn(Optional.of(batch));
+    when(batchMapper.toResponse(batch))
+        .thenReturn(
+            com.hcmute.lms.lmsapi.dto.ImportBatchResponse.builder()
+                .id(batchId)
+                .uploadedBy(uploaderId)
+                .confirmedBy(confirmerId)
+                .build());
+    when(userRepository.findAllById(any()))
+        .thenReturn(
+            List.of(
+                com.hcmute.lms.lmsapi.document.User.builder()
+                    .id(uploaderId)
+                    .username("gv1")
+                    .fullName("Giảng viên Một (DỮ LIỆU THỬ NGHIỆM)")
+                    .build(),
+                com.hcmute.lms.lmsapi.document.User.builder()
+                    .id(confirmerId)
+                    .username("gv2")
+                    .fullName("Giảng viên Hai (DỮ LIỆU THỬ NGHIỆM)")
+                    .build()));
+
+    var response = service.getBatch(batchId);
+
+    assertThat(response.getUploadedByName()).isEqualTo("Giảng viên Một (DỮ LIỆU THỬ NGHIỆM)");
+    assertThat(response.getConfirmedByName()).isEqualTo("Giảng viên Hai (DỮ LIỆU THỬ NGHIỆM)");
   }
 }

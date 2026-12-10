@@ -9,11 +9,10 @@ import com.hcmute.lms.lmsapi.dto.AssessmentItemDto;
 import com.hcmute.lms.lmsapi.dto.AssessmentItemsRequest;
 import com.hcmute.lms.lmsapi.dto.AssessmentRequest;
 import com.hcmute.lms.lmsapi.dto.AssessmentResponse;
-import com.hcmute.lms.lmsapi.dto.AssessmentScoreItemResponse;
 import com.hcmute.lms.lmsapi.dto.AssessmentScoreTemplate;
 import com.hcmute.lms.lmsapi.dto.AssessmentUpdateRequest;
 import com.hcmute.lms.lmsapi.dto.CoverageResponse;
-import com.hcmute.lms.lmsapi.dto.PageResponse;
+import com.hcmute.lms.lmsapi.dto.SectionCloWeightTotalResponse;
 import com.hcmute.lms.lmsapi.enums.AssessmentScope;
 import com.hcmute.lms.lmsapi.enums.AssessmentStatus;
 import com.hcmute.lms.lmsapi.enums.AuditAction;
@@ -22,6 +21,7 @@ import com.hcmute.lms.lmsapi.exception.BusinessRuleViolationException;
 import com.hcmute.lms.lmsapi.exception.ErrorCode;
 import com.hcmute.lms.lmsapi.exception.ResourceNotFoundException;
 import com.hcmute.lms.lmsapi.mapper.AssessmentMapper;
+import com.hcmute.lms.lmsapi.mapper.impl.AssessmentMapperImpl;
 import com.hcmute.lms.lmsapi.repository.AssessmentRepository;
 import com.hcmute.lms.lmsapi.repository.CloRepository;
 import com.hcmute.lms.lmsapi.repository.CourseSectionRepository;
@@ -195,7 +195,86 @@ public class AssessmentServiceImpl implements AssessmentService {
     response.setChapterCoverage(
         chapterCoverageEvaluator.evaluateForItems(
             assessment.getSyllabusId(), assessment.getChapterIds(), assessment.getItems()));
+    if (assessment.getScope() == AssessmentScope.SECTION
+        && assessment.getSectionId() != null
+        && !assessment.getSectionId().isBlank()) {
+      response.setSectionCloWeightTotals(computeSectionCloWeightTotals(assessment));
+    }
     return response;
+  }
+
+  @Override
+  public List<SectionCloWeightTotalResponse> getSectionCloWeightTotals(String assessmentId) {
+    Assessment assessment = requireAssessment(assessmentId);
+    if (assessment.getScope() != AssessmentScope.SECTION
+        || assessment.getSectionId() == null
+        || assessment.getSectionId().isBlank()) {
+      return List.of();
+    }
+    return computeSectionCloWeightTotals(assessment);
+  }
+
+  private List<SectionCloWeightTotalResponse> computeSectionCloWeightTotals(Assessment current) {
+    List<Assessment> sectionAssessments =
+        assessmentRepository.findBySectionId(current.getSectionId());
+
+    Map<String, Double> ownByClo = new HashMap<>();
+    Map<String, Double> totalByClo = new HashMap<>();
+    for (Assessment a : sectionAssessments) {
+      if (a.getCloWeights() == null) {
+        continue;
+      }
+      boolean isCurrent = current.getId().equals(a.getId());
+      for (AssessmentCloWeight w : a.getCloWeights()) {
+        if (w.getCloId() == null || w.getWeight() == null) {
+          continue;
+        }
+        totalByClo.merge(w.getCloId(), w.getWeight(), Double::sum);
+        if (isCurrent) {
+          ownByClo.merge(w.getCloId(), w.getWeight(), Double::sum);
+        }
+      }
+    }
+    // Bài hiện tại có thể chưa nằm trong danh sách vừa tải (đang soạn chưa lưu) — cộng thêm phần
+    // của nó.
+    boolean currentPresent =
+        sectionAssessments.stream().anyMatch(a -> current.getId().equals(a.getId()));
+    if (!currentPresent && current.getCloWeights() != null) {
+      for (AssessmentCloWeight w : current.getCloWeights()) {
+        if (w.getCloId() == null || w.getWeight() == null) {
+          continue;
+        }
+        totalByClo.merge(w.getCloId(), w.getWeight(), Double::sum);
+        ownByClo.merge(w.getCloId(), w.getWeight(), Double::sum);
+      }
+    }
+
+    Map<String, String> cloCodes = new HashMap<>();
+    if (!totalByClo.isEmpty()) {
+      cloRepository
+          .findAllById(new ArrayList<>(totalByClo.keySet()))
+          .forEach(clo -> cloCodes.put(clo.getId(), clo.getCode()));
+    }
+
+    return totalByClo.entrySet().stream()
+        .sorted(Map.Entry.comparingByKey())
+        .map(
+            e ->
+                SectionCloWeightTotalResponse.builder()
+                    .cloId(e.getKey())
+                    .cloCode(cloCodes.get(e.getKey()))
+                    .ownWeight(ownByClo.getOrDefault(e.getKey(), 0.0))
+                    .totalWeight(e.getValue())
+                    .status(weightStatus(e.getValue()))
+                    .build())
+        .toList();
+  }
+
+  private String weightStatus(double totalWeight) {
+    if (Math.abs(totalWeight - 1.0) < 1e-9) {
+      return "EXACT";
+    }
+    return totalWeight < 1.0 ? "UNDER" : "OVER";
   }
 
   @Override
@@ -363,7 +442,12 @@ public class AssessmentServiceImpl implements AssessmentService {
   }
 
   private AssessmentResponse toEnrichedResponse(Assessment assessment) {
-    AssessmentResponse response = assessmentMapper.toResponse(assessment);
+    return toEnrichedResponse(assessment, cloCodesById(assessment));
+  }
+
+  private AssessmentResponse toEnrichedResponse(
+      Assessment assessment, Map<String, String> cloCodesById) {
+    AssessmentResponse response = assessmentMapperImpl().toResponse(assessment, cloCodesById);
     response.setChapterCoverage(
         chapterCoverageEvaluator.evaluateForItems(
             assessment.getSyllabusId(), assessment.getChapterIds(), assessment.getItems()));
@@ -374,7 +458,63 @@ public class AssessmentServiceImpl implements AssessmentService {
     if (assessments == null || assessments.isEmpty()) {
       return List.of();
     }
-    return assessments.stream().map(this::toEnrichedResponse).toList();
+    // Một lần tìm CLO cho cả danh sách để tránh N+1 khi liệt kê bài của lớp/khung.
+    Map<String, String> cloCodesById = cloCodesById(assessments);
+    return assessments.stream().map(a -> toEnrichedResponse(a, cloCodesById)).toList();
+  }
+
+  private AssessmentMapperImpl assessmentMapperImpl() {
+    return (AssessmentMapperImpl) assessmentMapper;
+  }
+
+  private Map<String, String> cloCodesById(Assessment assessment) {
+    return cloCodesById(List.of(assessment));
+  }
+
+  private Map<String, String> cloCodesById(List<Assessment> assessments) {
+    java.util.LinkedHashSet<String> cloIds = new java.util.LinkedHashSet<>();
+    for (Assessment assessment : assessments) {
+      collectCloIds(assessment, cloIds);
+    }
+    return cloCodesById(cloIds);
+  }
+
+  private void collectCloIds(Assessment assessment, java.util.Set<String> cloIds) {
+    if (assessment.getCloWeights() != null) {
+      assessment
+          .getCloWeights()
+          .forEach(
+              w -> {
+                if (w.getCloId() != null) {
+                  cloIds.add(w.getCloId());
+                }
+              });
+    }
+    if (assessment.getItems() != null) {
+      assessment
+          .getItems()
+          .forEach(
+              item -> {
+                if (item.getOutcomeMappings() != null) {
+                  item.getOutcomeMappings()
+                      .forEach(
+                          m -> {
+                            if (m.getCloId() != null) {
+                              cloIds.add(m.getCloId());
+                            }
+                          });
+                }
+              });
+    }
+  }
+
+  private Map<String, String> cloCodesById(java.util.Collection<String> cloIds) {
+    if (cloIds == null || cloIds.isEmpty()) {
+      return Map.of();
+    }
+    Map<String, String> cloCodesById = new HashMap<>();
+    cloRepository.findAllById(cloIds).forEach(clo -> cloCodesById.put(clo.getId(), clo.getCode()));
+    return cloCodesById;
   }
 
   private void requireEditable(Assessment assessment) {
@@ -443,13 +583,13 @@ public class AssessmentServiceImpl implements AssessmentService {
   }
 
   @Override
-  public PageResponse<AssessmentScoreItemResponse> getAssessmentScores(
+  public com.hcmute.lms.lmsapi.dto.AssessmentScorePageResponse getAssessmentScores(
       String id, String search, int page, int size) {
     return scoreQueryHelper.getAssessmentScores(id, search, page, size);
   }
 
   @Override
-  public PageResponse<AssessmentScoreItemResponse> getSectionAssessmentScores(
+  public com.hcmute.lms.lmsapi.dto.AssessmentScorePageResponse getSectionAssessmentScores(
       String sectionId, String assessmentId, String search, int page, int size) {
     return scoreQueryHelper.getSectionAssessmentScores(sectionId, assessmentId, search, page, size);
   }

@@ -105,6 +105,7 @@ public class SectionMapperImpl implements SectionMapper {
         .syllabusStatus(syllabus != null ? syllabus.getStatus() : null)
         .termId(section.getTermId())
         .termCode(term != null ? term.getCode() : null)
+        .termStatus(term != null ? term.getStatus() : null)
         .lecturerIds(lecturerIds)
         .lecturers(lecturers)
         .enrolledCount(section.getEnrolledCount())

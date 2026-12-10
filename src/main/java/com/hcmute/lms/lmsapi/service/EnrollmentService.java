@@ -6,9 +6,12 @@ import com.hcmute.lms.lmsapi.dto.EnrollmentImportResponse;
 import com.hcmute.lms.lmsapi.dto.EnrollmentListResponse;
 import com.hcmute.lms.lmsapi.dto.EnrollmentResponse;
 import com.hcmute.lms.lmsapi.dto.EnrollmentStatusUpdateRequest;
+import com.hcmute.lms.lmsapi.dto.StudentEnrollmentBriefResponse;
 import com.hcmute.lms.lmsapi.dto.UserPrincipal;
 import com.hcmute.lms.lmsapi.enums.EnrollmentStatus;
 import java.io.InputStream;
+import java.util.Collection;
+import java.util.List;
 import org.springframework.web.multipart.MultipartFile;
 
 /** Ghi danh sinh viên vào lớp học phần (F05a / US-20). */
@@ -25,6 +28,21 @@ public interface EnrollmentService {
    */
   EnrollmentListResponse getEnrollments(
       String sectionId, EnrollmentStatus status, String search, int page, int size);
+
+  /**
+   * Sinh viên đã khử trùng ghi danh trong nhiều lớp (một request thay cho vòng lặp theo từng lớp).
+   * Mỗi sectionId phải thuộc phạm vi READ của người gọi; chỉ cần một lớp không được phép thì từ
+   * chối toàn bộ (fail-closed, không lộ dữ liệu của lớp ngoài phạm vi).
+   *
+   * @param sectionIds các lớp cần lấy (bắt buộc khác rỗng, tối đa {@value #MAX_BATCH_SECTION_IDS})
+   * @param status trạng thái ghi danh cần lấy (null: lấy cả hai)
+   * @param principal người dùng đang gọi (để kiểm tra phạm vi READ theo từng lớp)
+   */
+  List<StudentEnrollmentBriefResponse> getEnrollmentsBySections(
+      Collection<String> sectionIds, EnrollmentStatus status, UserPrincipal principal);
+
+  /** Giới hạn số lớp trong một lần hỏi batch để tránh tải không kiểm soát. */
+  int MAX_BATCH_SECTION_IDS = 100;
 
   /**
    * Nhập danh sách lớp từ tệp CSV (US-20/AC-1..AC-3): chỉ ghi danh ENROLLED những sinh viên đã tồn

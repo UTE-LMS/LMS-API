@@ -10,7 +10,9 @@ import com.hcmute.lms.lmsapi.dto.EnrollmentListResponse;
 import com.hcmute.lms.lmsapi.dto.EnrollmentResponse;
 import com.hcmute.lms.lmsapi.dto.EnrollmentStatusUpdateRequest;
 import com.hcmute.lms.lmsapi.dto.PageResponse;
+import com.hcmute.lms.lmsapi.dto.StudentEnrollmentBriefResponse;
 import com.hcmute.lms.lmsapi.dto.UserPrincipal;
+import com.hcmute.lms.lmsapi.enums.AccessType;
 import com.hcmute.lms.lmsapi.enums.AuditAction;
 import com.hcmute.lms.lmsapi.enums.EnrollmentStatus;
 import com.hcmute.lms.lmsapi.enums.StudentStatus;
@@ -21,19 +23,25 @@ import com.hcmute.lms.lmsapi.repository.EnrollmentRepository;
 import com.hcmute.lms.lmsapi.repository.StudentRepository;
 import com.hcmute.lms.lmsapi.service.AuditService;
 import com.hcmute.lms.lmsapi.service.EnrollmentService;
+import com.hcmute.lms.lmsapi.service.ScopeAuthorizationService;
 import com.hcmute.lms.lmsapi.util.ObjectIdUtils;
 import com.hcmute.lms.lmsapi.util.PageableValidationUtils;
 import java.io.InputStream;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -47,6 +55,7 @@ public class EnrollmentServiceImpl implements EnrollmentService {
   private final StudentRepository studentRepository;
   private final EnrollmentMapper enrollmentMapper;
   private final EnrollmentImportHelper enrollmentImportHelper;
+  private final ScopeAuthorizationService scopeAuthorizationService;
 
   @Autowired(required = false)
   private AuditService auditService;
@@ -114,6 +123,67 @@ public class EnrollmentServiceImpl implements EnrollmentService {
 
   private boolean containsIgnoreCase(String value, String keyword) {
     return value != null && value.toLowerCase(Locale.ROOT).contains(keyword);
+  }
+
+  @Override
+  public List<StudentEnrollmentBriefResponse> getEnrollmentsBySections(
+      Collection<String> sectionIds, EnrollmentStatus status, UserPrincipal principal) {
+    if (sectionIds == null || sectionIds.isEmpty()) {
+      throw new BusinessRuleViolationException("Danh sách lớp học phần không được để trống");
+    }
+    Set<String> distinctSectionIds = new LinkedHashSet<>();
+    for (String sectionId : sectionIds) {
+      ObjectIdUtils.requireValid(sectionId, "sectionId");
+      distinctSectionIds.add(sectionId);
+    }
+    if (distinctSectionIds.size() > MAX_BATCH_SECTION_IDS) {
+      throw new BusinessRuleViolationException(
+          "Số lớp tối đa trong một lần hỏi là " + MAX_BATCH_SECTION_IDS);
+    }
+    // Fail-closed: chỉ một lớp ngoài phạm vi READ là từ chối toàn bộ request.
+    for (String sectionId : distinctSectionIds) {
+      if (!scopeAuthorizationService.canAccessSection(principal, sectionId, AccessType.READ)) {
+        throw new AccessDeniedException("Không có quyền truy cập lớp học phần: " + sectionId);
+      }
+    }
+
+    List<Enrollment> enrollments =
+        status == null
+            ? enrollmentRepository.findBySectionIdIn(distinctSectionIds)
+            : enrollmentRepository.findBySectionIdInAndStatus(distinctSectionIds, status);
+    if (enrollments.isEmpty()) {
+      return List.of();
+    }
+
+    Map<String, Student> students =
+        studentRepository
+            .findAllById(enrollments.stream().map(Enrollment::getStudentId).distinct().toList())
+            .stream()
+            .collect(Collectors.toMap(Student::getId, Function.identity()));
+
+    Map<String, Set<String>> sectionIdsByStudent = new LinkedHashMap<>();
+    for (Enrollment enrollment : enrollments) {
+      sectionIdsByStudent
+          .computeIfAbsent(enrollment.getStudentId(), id -> new LinkedHashSet<>())
+          .add(enrollment.getSectionId());
+    }
+
+    return sectionIdsByStudent.entrySet().stream()
+        .map(
+            entry -> {
+              Student student = students.get(entry.getKey());
+              return StudentEnrollmentBriefResponse.builder()
+                  .studentId(entry.getKey())
+                  .studentCode(student != null ? student.getStudentCode() : null)
+                  .studentName(student != null ? student.getFullName() : null)
+                  .sectionIds(List.copyOf(entry.getValue()))
+                  .build();
+            })
+        .sorted(
+            Comparator.comparing(
+                StudentEnrollmentBriefResponse::getStudentCode,
+                Comparator.nullsLast(Comparator.naturalOrder())))
+        .toList();
   }
 
   @Override

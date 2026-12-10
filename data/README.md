@@ -2,7 +2,8 @@
 
 File `lms-data.archive.gz` (~1.2MB) là `mongodump --archive --gzip` của database
 `learning_outcomes` tại thời điểm 2026-12-10 (369k+ documents ở 27 collection,
-đã gồm backfill `chapterIds` theo ADR 0020). File này **không** chứa mật khẩu
+đã gồm 300 chương và backfill `chapterIds` 705/706 bài theo ADR 0020 + mục 4).
+File này **không** chứa mật khẩu
 của người dùng thật — collection `users` trong dump mang hash BCrypt của tài
 khoản demo/dev local, partner dùng để đăng nhập demo hoặc tự tạo admin mới.
 
@@ -33,5 +34,5 @@ Kiểm chứng nhanh sau khi nạp:
 
 ```powershell
 mongosh "mongodb://localhost:27018/learning_outcomes?directConnection=true" --eval "db.assessments.countDocuments({chapterIds:{$exists:true,$ne:[]}})"
-# kỳ vọng: 17
+# kỳ vọng: 705 (1 bài test ITEST còn rỗng vì syllabus của nó không có CLO/chương)
 ```

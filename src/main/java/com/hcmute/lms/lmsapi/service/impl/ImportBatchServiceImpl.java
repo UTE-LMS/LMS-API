@@ -37,6 +37,7 @@ import com.hcmute.lms.lmsapi.repository.ScoreRepository;
 import com.hcmute.lms.lmsapi.repository.StudentRepository;
 import com.hcmute.lms.lmsapi.repository.SyllabusRepository;
 import com.hcmute.lms.lmsapi.repository.TermRepository;
+import com.hcmute.lms.lmsapi.repository.UserRepository;
 import com.hcmute.lms.lmsapi.service.AuditService;
 import com.hcmute.lms.lmsapi.service.ImportBatchService;
 import com.hcmute.lms.lmsapi.service.ImportFileStorage;
@@ -83,6 +84,7 @@ public class ImportBatchServiceImpl implements ImportBatchService {
   private final AuditService auditService;
   private final ImportColumnMappingResolver columnMappingResolver;
   private final ImportBatchConfirmProcessor confirmProcessor;
+  private final UserRepository userRepository;
 
   @Override
   public ImportBatchResponse createBatch(
@@ -388,18 +390,56 @@ public class ImportBatchServiceImpl implements ImportBatchService {
 
   @Override
   public ImportBatchResponse getBatch(String batchId) {
-    return batchMapper.toResponse(requireBatch(batchId));
+    ImportBatch batch = requireBatch(batchId);
+    return enrichBatchResponse(batchMapper.toResponse(batch), userNamesById(List.of(batch)));
   }
 
   @Override
   public List<ImportBatchResponse> listBatches(String sectionId, String assessmentId) {
     CourseSection section = requireSection(sectionId);
     Assessment assessment = requireSectionAssessment(section, assessmentId);
-    return batchRepository
-        .findBySectionIdAndAssessmentIdOrderByCreatedAtDesc(section.getId(), assessment.getId())
-        .stream()
-        .map(batchMapper::toResponse)
+    List<ImportBatch> batches =
+        batchRepository.findBySectionIdAndAssessmentIdOrderByCreatedAtDesc(
+            section.getId(), assessment.getId());
+    Map<String, String> userNames = userNamesById(batches);
+    return batches.stream()
+        .map(b -> enrichBatchResponse(batchMapper.toResponse(b), userNames))
         .toList();
+  }
+
+  private Map<String, String> userNamesById(List<ImportBatch> batches) {
+    java.util.LinkedHashSet<String> userIds = new java.util.LinkedHashSet<>();
+    for (ImportBatch batch : batches) {
+      if (batch.getUploadedBy() != null && !batch.getUploadedBy().isBlank()) {
+        userIds.add(batch.getUploadedBy());
+      }
+      if (batch.getConfirmedBy() != null && !batch.getConfirmedBy().isBlank()) {
+        userIds.add(batch.getConfirmedBy());
+      }
+    }
+    if (userIds.isEmpty()) {
+      return Map.of();
+    }
+    Map<String, String> names = new HashMap<>();
+    userRepository
+        .findAllById(userIds)
+        .forEach(
+            u -> names.put(u.getId(), u.getFullName() != null ? u.getFullName() : u.getUsername()));
+    return names;
+  }
+
+  private ImportBatchResponse enrichBatchResponse(
+      ImportBatchResponse response, Map<String, String> userNamesById) {
+    if (response == null) {
+      return null;
+    }
+    if (response.getUploadedBy() != null) {
+      response.setUploadedByName(userNamesById.get(response.getUploadedBy()));
+    }
+    if (response.getConfirmedBy() != null) {
+      response.setConfirmedByName(userNamesById.get(response.getConfirmedBy()));
+    }
+    return response;
   }
 
   @Override

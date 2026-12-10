@@ -26,3 +26,12 @@
 - DB local: 16 bài thuộc đề cương `6b07083c…` được gán chương (trên 17 bài có chương sau backfill, gồm 1 bài gán tay trước đó). Trong 16 bài này, `QZ1` thiếu `CLO3`, `TH1` thiếu `CLO2` theo chương đã gắn (cảnh báo Superset), `GK`/`CK` bao phủ đủ.
 - Lớp `6b05b67d…` (đề cương `6b05ae39…`, 8 chương, 1 bài `Chapter1` DRAFT chưa có `items`) chưa bao phủ `CH2`–`CH8` — đây là lớp duy nhất báo `CHAPTER_NOT_COVERED` sau backfill.
 - 689 bài thuộc 44 đề cương chưa có chương vẫn `chapterIds` rỗng cho đến khi các đề cương đó được import lại theo ADR 0019; khi đó chạy lại `doc/migrations/backfill-assessment-chapters.js`.
+
+## 4. Bổ sung cùng ngày 2026-12-10 — Seed chương từ file Fintech
+
+Theo yêu cầu "gán hết chương cho các đề cương chưa có chương nào dựa vào các file trong `doc/data/chapters_fintech`":
+
+- Script mới `doc/migrations/seed-chapters-from-fintech-files.js` + dữ liệu trích xuất `doc/migrations/chapters-by-course.json` (từ 51 file `chapters_<COURSECODE>.xlsx`, sheet `Template`, cột `code,title,description,cloCodes`). Mỗi chương được tra `cloIds` từ `clos` cùng `syllabusId` theo mã; CLO không tồn tại trong đề cương bị bỏ qua và báo cáo (lần chạy thật: 0 trường hợp); chương không còn CLO nào bị bỏ qua (0 trường hợp); syllabus đã có chương giữ nguyên (3 syllabus).
+- Kết quả DB local: tạo **279 chương** cho 43 syllabus (tổng `syllabus_chapters` 21 → 300); 0/46 syllabus thiếu chương. 5 course trong file chưa có syllabus trong DB (`BPLA131808`, `ENIN220210`, `INTE421010`, `POMA331107` chưa có course; `PRSK320705` có course nhưng chưa có syllabus) — không tạo dữ liệu giả, chỉ báo cáo.
+- Chạy lại `backfill-assessment-chapters.js`: gán thêm 688 bài → **705/706 assessments có `chapterIds`**. Bài còn lại `ITEST-7F902E74BC-AS-14` thuộc syllabus test `6b08a891…` không có CLO/chương nào trong DB (dữ liệu integration test sót), giữ nguyên rỗng.
+- Dump chia sẻ `data/lms-data.archive.gz` được làm mới sau thay đổi này (xem `data/README.md`).

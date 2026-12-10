@@ -37,7 +37,11 @@ import com.hcmute.lms.lmsapi.repository.FacultyRepository;
 import com.hcmute.lms.lmsapi.repository.SyllabusRepository;
 import com.hcmute.lms.lmsapi.repository.TermRepository;
 import com.hcmute.lms.lmsapi.repository.UserRepository;
+import com.hcmute.lms.lmsapi.service.AssessmentService;
+import com.hcmute.lms.lmsapi.service.CloService;
+import com.hcmute.lms.lmsapi.service.CourseService;
 import com.hcmute.lms.lmsapi.service.ScopeAuthorizationService;
+import com.hcmute.lms.lmsapi.service.SyllabusChapterService;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -67,6 +71,10 @@ class SectionServiceImplTest {
   @Mock private UserRepository userRepository;
   @Mock private FacultyRepository facultyRepository;
   @Mock private ScopeAuthorizationService scopeAuthorizationService;
+  @Mock private AssessmentService assessmentService;
+  @Mock private CloService cloService;
+  @Mock private SyllabusChapterService syllabusChapterService;
+  @Mock private CourseService courseService;
 
   private SectionServiceImpl service;
 
@@ -91,7 +99,11 @@ class SectionServiceImplTest {
             scopeAuthorizationService,
             new SectionMapperImpl(),
             new UserMapperImpl(),
-            sectionImportHelper);
+            sectionImportHelper,
+            assessmentService,
+            cloService,
+            syllabusChapterService,
+            courseService);
   }
 
   private SectionRequest request() {
@@ -662,5 +674,99 @@ class SectionServiceImplTest {
     assertThat(result.getContent().get(1).getLecturers())
         .extracting(SectionResponse.LecturerSummary::getUsername)
         .containsExactly("lecturer");
+  }
+
+  private CourseSection workspaceSection() {
+    return CourseSection.builder()
+        .id(SECTION_ID)
+        .code("SEC-01")
+        .courseId(COURSE_ID)
+        .syllabusId(SYLLABUS_ID)
+        .termId(TERM_ID)
+        .lecturerIds(List.of(LECTURER_ID))
+        .enrolledCount(0)
+        .status(SectionStatus.OPEN)
+        .build();
+  }
+
+  private void stubWorkspaceSection() {
+    when(sectionRepository.findById(SECTION_ID)).thenReturn(Optional.of(workspaceSection()));
+    when(userRepository.findAllById(any())).thenReturn(List.of());
+    when(termRepository.findById(TERM_ID))
+        .thenReturn(
+            Optional.of(
+                Term.builder().id(TERM_ID).code("2026-HK1").status(TermStatus.OPEN).build()));
+    when(courseRepository.findById(COURSE_ID))
+        .thenReturn(
+            Optional.of(
+                Course.builder().id(COURSE_ID).code("CS101").name("Nhập môn CNTT").build()));
+    when(syllabusRepository.findById(SYLLABUS_ID))
+        .thenReturn(
+            Optional.of(
+                Syllabus.builder()
+                    .id(SYLLABUS_ID)
+                    .courseId(COURSE_ID)
+                    .version("2026.1")
+                    .status(SyllabusStatus.CONFIRMED)
+                    .build()));
+  }
+
+  @Test
+  @DisplayName(
+      "assessments-workspace (#4): có READ đề cương -> templates được nạp cùng assessments/chapters/clos/course")
+  void assessmentsWorkspace_withSyllabusRead_includesTemplates() {
+    stubWorkspaceSection();
+    UserPrincipal principal = UserPrincipal.builder().id(LECTURER_ID).username("u").build();
+    when(assessmentService.getSectionAssessments(SECTION_ID)).thenReturn(List.of());
+    when(scopeAuthorizationService.canAccessSyllabus(principal, SYLLABUS_ID, AccessType.READ))
+        .thenReturn(true);
+    when(assessmentService.getTemplates(SYLLABUS_ID))
+        .thenReturn(
+            List.of(
+                com.hcmute.lms.lmsapi.dto.AssessmentResponse.builder()
+                    .id("671dcba5f123456789abc601")
+                    .code("T1")
+                    .build()));
+    when(syllabusChapterService.getChapters(SYLLABUS_ID)).thenReturn(List.of());
+    when(cloService.getClos(SYLLABUS_ID))
+        .thenReturn(
+            List.of(
+                com.hcmute.lms.lmsapi.dto.CloResponse.builder()
+                    .id("671dcba5f123456789abc001")
+                    .code("CLO1")
+                    .build()));
+    when(courseService.getCourseById(COURSE_ID))
+        .thenReturn(
+            com.hcmute.lms.lmsapi.dto.CourseResponse.builder().id(COURSE_ID).code("CS101").build());
+
+    var workspace = service.getAssessmentsWorkspace(SECTION_ID, principal);
+
+    assertThat(workspace.getSection().getCode()).isEqualTo("SEC-01");
+    assertThat(workspace.getTemplates()).hasSize(1);
+    assertThat(workspace.getClos()).hasSize(1);
+    assertThat(workspace.getCourse().getCode()).isEqualTo("CS101");
+  }
+
+  @Test
+  @DisplayName(
+      "assessments-workspace (#4): thiếu READ đề cương -> templates rỗng, phần còn lại vẫn trả (không hở quyền, không chặn workspace)")
+  void assessmentsWorkspace_withoutSyllabusRead_templatesEmpty() {
+    stubWorkspaceSection();
+    UserPrincipal principal = UserPrincipal.builder().id(LECTURER_ID).username("u").build();
+    when(assessmentService.getSectionAssessments(SECTION_ID)).thenReturn(List.of());
+    when(scopeAuthorizationService.canAccessSyllabus(principal, SYLLABUS_ID, AccessType.READ))
+        .thenReturn(false);
+    when(syllabusChapterService.getChapters(SYLLABUS_ID)).thenReturn(List.of());
+    when(cloService.getClos(SYLLABUS_ID)).thenReturn(List.of());
+    when(courseService.getCourseById(COURSE_ID))
+        .thenReturn(
+            com.hcmute.lms.lmsapi.dto.CourseResponse.builder().id(COURSE_ID).code("CS101").build());
+
+    var workspace = service.getAssessmentsWorkspace(SECTION_ID, principal);
+
+    assertThat(workspace.getTemplates()).isEmpty();
+    verify(assessmentService, never()).getTemplates(any());
+    assertThat(workspace.getSection().getCode()).isEqualTo("SEC-01");
+    assertThat(workspace.getCourse().getCode()).isEqualTo("CS101");
   }
 }

@@ -1,0 +1,3018 @@
+{
+ "ABDA433708": [
+  {
+   "code": "CH1",
+   "title": "Chương 1: Tổng quan về dữ liệu lớn",
+   "description": "1.1. Khái niệm và vai trò của dữ liệu lớn trong doanh nghiệp.; 1.2. Nội dung và phạm vi áp dụng dữ liệu lớn.; 1.3. Sự phát triển của dữ liệu lớn.",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO6"
+   ]
+  },
+  {
+   "code": "CH2",
+   "title": "Chương 2: Chiến lược áp dụng và lập kế hoạch dữ liệu lớn",
+   "description": "2.1. Organization Prerequisites; 2.2. Data Procurement; 2.3. Privacy; 2.4. Security; 2.5. Provenance; 2.6. Limited Realtime Support; 2.7. Distinct Performance Challenges; 2.8. Distinct Governance Requirements; 2.9. Distinct Methodology; 2.10. Clouds; 2.11. Big Data Analytics Lifecycle",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO6"
+   ]
+  },
+  {
+   "code": "CH3",
+   "title": "Chương 3: Công nghệ Doanh nghiệp và Dữ liệu lớn Kinh doanh thông minh (BI)",
+   "description": "3.1 Online Transaction Processing (OLTP); 3.2 Online Analytical Processing (OLAP); 3.3 Extract Transform Load (ETL); 3.4 Data Warehouses; 3.5 Data Marts; 3.6 Traditional BI; 3.7 Big Data BI",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3",
+    "CLO6"
+   ]
+  },
+  {
+   "code": "CH4",
+   "title": "Chương 4: Phân tích dữ liệu khám phá và khai thác dữ liệu",
+   "description": "Preparation; Overview; Data sources; Data understanding; Data preparation; Tables and Graphs; 4.1 Introduction; 4.2 Tables; 4.3 Graphs",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3",
+    "CLO6"
+   ]
+  },
+  {
+   "code": "CH5",
+   "title": "Chương 5: Các phương pháp thống kê",
+   "description": "5.1. Overview; 5.2. Descriptive statistics; 5.3. Inferential statistics; 5.4. Comparative statistics",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3",
+    "CLO6"
+   ]
+  },
+  {
+   "code": "CH6",
+   "title": "Chương 6: Grouping",
+   "description": "6.1 Introduction; 6.2 Clustering; 6.3 Associative rules; 6.4 Decision trees",
+   "cloCodes": [
+    "CLO3",
+    "CLO6"
+   ]
+  },
+  {
+   "code": "CH7",
+   "title": "Chương 7: Prediction",
+   "description": "7.1 Introduction; 7.2 Simple regression models; 7.3 K-nearest neighbors; 7.4 Classification and regression trees; 7.5 Neural networks; 7.6 Other methods",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3",
+    "CLO6"
+   ]
+  },
+  {
+   "code": "CH8",
+   "title": "Chương 8: Các ứng dụng dữ liệu lớn",
+   "description": "8.1. Quản trị kinh doanh; 8.2. Văn hóa & Du lịch; 8.3. Tài chính; 8.4. Bán lẻ; 8.5. TMĐT; 8.6. Công nghệ thông tin; 8.7. Khác",
+   "cloCodes": [
+    "CLO3",
+    "CLO6"
+   ]
+  }
+ ],
+ "AIFI331110": [
+  {
+   "code": "CH1",
+   "title": "Chương 1: Nền tảng AI và ứng dụng trong phân tích tài chính",
+   "description": "1. Tài chính và phân tích tài chính; Khái niệm và vai trò của phân tích tài chính; Các loại dữ liệu và thông tin tài chính; Các phương pháp phân tích truyền thống; 2. AI và ứng dụng trong tài chính; Tổng quan về AI và Machine Learning; Các công cụ và thư viện AI phổ biến; Quy trình xây dựng mô hình AI; 3. Xử lý dữ liệu tài chính với AI; Thu thập và làm sạch dữ liệu; Các kỹ thuật tiền xử lý dữ liệu; Trực quan hóa dữ liệu tài chính; thực hành: (3); 1. Cài đặt môi trường phát triển (1); Cài đặt Python và các thư viện; Thiết lập Jupyter Notebook; 2. Thực hành xử lý dữ liệu tài chính (2); Thu thập dữ liệu từ các nguồn khác nhau; Làm sạch và chuẩn hóa dữ liệu; Trực quan hóa với matplotlib và seaborn; Đọc trước tài liệu về AI và ML; Tìm hiểu các nguồn dữ liệu tài chính; Thực hành các bài lab về xử lý dữ liệu; Nghiên cứu case study về ứng dụng AI; Tài liệu học tập cần thiết:; Chương 1, 2 GT1: \"Advances in Financial Machine Learning\"; Chương 1 GT2: \"Artificial Intelligence in Finance\"...",
+   "cloCodes": [
+    "CLO1"
+   ]
+  },
+  {
+   "code": "CH2",
+   "title": "Chương 2: Ứng dụng công nghệ AI trong tối ưu hóa hoạt động tài chính",
+   "description": "1. Phân tích báo cáo tài chính với AI; Các loại báo cáo tài chính; Quy trình phân tích tự động; Trích xuất thông tin quan trọng; 2. Tối ưu hóa hoạt động tài chính; Nhận diện cơ hội tối ưu; Phân tích chi phí-lợi ích; Tự động hóa quy trình; 3. Xây dựng hệ thống hỗ trợ quyết định; Mô hình dự báo tài chính; Hệ thống cảnh báo sớm; thực hành: (3); 1. Xây dựng công cụ phân tích (2); Phân tích báo cáo tự động; Tạo dashboard phân tích; 2. Triển khai giải pháp (1); Nghiên cứu các giải pháp tối ưu; Làm bài tập thực hành; Tài liệu học tập cần thiết; Tài liệu về phân tích tài chính với AI",
+   "cloCodes": [
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH3",
+   "title": "Chương 3: Phân tích và đề xuất giải pháp cải tiến với AI",
+   "description": "1. Phân tích hiệu quả hoạt động; Các chỉ số đánh giá hiệu quả; Phân tích so sánh chuỗi thời gian; Phát hiện điểm yếu và bất thường; 2. Thiết kế giải pháp cải tiến; Phương pháp xác định cơ hội cải tiến; Các kỹ thuật AI áp dụng vào cải tiến; Đánh giá hiệu quả giải pháp; 3. Lập kế hoạch triển khai; Xây dựng lộ trình; Quản lý rủi ro; Đo lường thành công; thực hành: (3); 1. Thực hành phân tích (2); Thu thập và xử lý dữ liệu; Xây dựng báo cáo đánh giá; 2. Workshop về giải pháp (1); Thảo luận nhóm; Trình bày đề xuất; Đọc thêm:; Nghiên cứu cases studies; Tài liệu về cải tiến quy trình; Project nhóm; Tài liệu học tập cần thiết; Chương 5 GT1; Chương 4 GT2",
+   "cloCodes": [
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH4",
+   "title": "Chương 4: Quản lý và kiểm soát hoạt động tài chính với AI",
+   "description": "1. Xây dựng hệ thống quản lý tài chính thông minh; Thiết kế kiến trúc hệ thống; Tích hợp các công cụ AI; Xây dựng dashboard quản lý; 2. Giám sát và kiểm soát tự động; Theo dõi các chỉ số KPI; Hệ thống cảnh báo thông minh; Phân tích và dự báo xu hướng; 3. Tối ưu hóa quy trình ra quyết định; Thu thập và phân tích dữ liệu; Đề xuất quyết định tự động; Đánh giá hiệu quả; thực hành: (3); 1. Xây dựng dashboard (2); Thiết kế giao diện; Tích hợp dữ liệu thời gian thực; 2. Cấu hình hệ thống giám sát (1); Đọc thêm:; Tài liệu về quản lý tài chính thông minh; Case studies về ứng dụng AI trong quản lý; Bài tập thực hành; Tài liệu học tập cần thiết; Chương 7 GT1; Chương 5 GT2",
+   "cloCodes": [
+    "CLO4"
+   ]
+  },
+  {
+   "code": "CH5",
+   "title": "Chương 5: Thi giữ kỳ, ôn tập và Tổng kết",
+   "description": "1. Thi giữa kỳ; 2. Ôn tập kiến thức; Hệ thống hóa các chương; Giải đáp thắc mắc; Hướng dẫn ôn tập; 3. Báo cáo project; Trình bày kết quả; Đánh giá và phản biện; Tổng kết rút kinh nghiệm; thực hành: (3); 1. Demo project cuối kỳ (2); Trình bày demo; Đánh giá kết quả; 2. Tổng kết thực hành (1); Ôn tập:; Xem lại toàn bộ bài giảng; Làm bài tập tổng hợp; Hoàn thiện project; Tài liệu học tập cần thiết; Tất cả tài liệu đã học",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3",
+    "CLO4"
+   ]
+  }
+ ],
+ "APCM220307": [
+  {
+   "code": "CH1",
+   "title": "Chương 1: Process Spreadsheet with Microsoft Excel",
+   "description": "1.1 Giới thiệu về Microsoft Excel 2016; Cài đặt và Khởi động (Vấn đề bản quyền và trên các platform khác như Mac, Ubuntu…); Giao diện người dùng của Microsoft Excel: Ribbon, Quick Access, Title Bar...; Giới thiệu về cấu trúc Workbook; 1.2 Soạn thảo và sử dụng cơ bản; Kiểu dữ liệu của các cell (Data types); Ô (gọi là cell) và giới hạn nhập liệu; Nhập liệu và xử lý dữ liệu cơ bản với Worksheet; Tìm kiếm và thay thế các dữ liệu; Lọc dữ liệu; Thêm, xóa, sửa, chọn các cell, dòng và cột; Chèn các đối tượng khác vào worksheet: kiểu văn bản, symbol, hình ảnh...; Sử dụng các hàm cơ bản Excel (Basic fuctions); 1.3 Làm việc với Excel worksheet; Chọn lựa worksheet; Insert, Delete, Edit worksheet; Insert hyperlinks to link all sheets together; 1.4 Create charts; Classify kinds of chart; Create chart; Format chart; 1.5 Công thức và hàm trong Excel; Perform calculation with simple formulas; Use Microsoft Excel‘s available functions...",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH2",
+   "title": "Chương 2: Creating Pivot table",
+   "description": "2.1 Giới thiệu về PivotTable trong Excel; Một số khái niệm; Đặc điểm và tính năng của PivotTable; 2.2 Ứng dụng pivottable; Dựa vào bảng dữ liệu sẵn có, giải quyết các bài toán trong kinh tế:; Lập bảng tổng hợp trả nợ cho nhà cung cấp; Lập bảng tổng hợp phải thu khách hàng; Lập bảng báo cáo xuất nhập tồn cho hàng hóa, nguyên vật liệu, công cụ dụng cụ,..; Lập bảng thống kê thu nhập, thuế TNCN và ngày công của người lao động; Lập bảng lương hàng tháng để gửi cho ngân hàng thanh toán cho nhân viên; Các bảng số liệu khác ứng dụng trong logistic, kho vận, hàng hải, thương mại điện tử, kinh doanh quốc tế; 2.3 Pivottable và Dashboard; Vẽ biểu đồ, đồ thị cho PivotTable (PivotChart); Dashboard, liên kết các PivotChart với slicer",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH3",
+   "title": "Chương 3: Giới thiệu về Visual Basice Application (VBA trong Excel)",
+   "description": "3.1 Giới thiệu về VBA; 3.2 Các khái niệm cơ bản về lập trình; 3.3 Các đối tượng trong VBA; 3.4 Các kiểu dữ liệu cơ bản trong VBA; 3.5 Một vài ví dụ về VBA trong Excel",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH4",
+   "title": "Chương 4: Lập trình cơ bản với VBA",
+   "description": "4.1 Khái niệm về ngôn ngữ lập trình; 4.2 Kiểu dữ liệu cơ bản trong VBA; 4.3 Các câu lệnh cơ bản và cú pháp trong VBA; 4.4 Các thuộc tính của từng đối tượng trong VBA; 4.5 Các sự kiện trong VBA; 4.6 Sử dụng các hàm có sẵn của WorksheetFunction; 4.7 Ứng dụng VBA vào giải quyết một số bài toán trong kinh tế & quản lý",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH5",
+   "title": "Chương 5: VBA với Web API",
+   "description": "5.1 Giới thiệu về Web API; 5.2 Giới thiệu về kiểu dữ liệu JSON; 5.3 VBA gọi Web API đơn giản; 5.3 VBA gọi Web API có header chứng thực",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH6",
+   "title": "Chương 6: Giới thiệu về Python và Google Colaboratory",
+   "description": "6.1 Giới thiệu về Python; 6.2 Giới thiệu về Google Colaboratory và Python Jupiter Notebook; 6.3 Tạo file và kết nối đến data trên google drive; 6.4 Xử lý dữ liệu cơ bản với Google Colaboratory",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH7",
+   "title": "Chương 7: Ứng dụng Google Colaboratory thống kê và mô tả dữ liệu",
+   "description": "7.1 Một số khái niệm về thống kê mô tả; 7.2 Sử dung Pandas trong Python; 7.3 Một số ví dụ thống kê mô tả dữ liệu",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH8",
+   "title": "Chương 8: Ứng dụng Google Colaboratory trực quan hóa dữ liệu",
+   "description": "7.1 Giới thiệu về trực quan hóa dữ liệu; 7.2 Trực quan hóa dữ liệu với MatplotLib; 7.3 Trực quan hóa dữ liệu với Seaborn; 7.4 Ứng dụng trực quan hóa trong bài toán kinh tế & quản lý",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3"
+   ]
+  }
+ ],
+ "BAAC331407": [
+  {
+   "code": "CH01",
+   "title": "Chương 1: TỔNG QUAN VỀ KẾ TOÁN NGÂN HÀNG",
+   "description": "Làm quen lớp, giới thiệu chương trình môn học, nội quy lớp học, quy định đối với sinh viên và giảng viên trong quá trình dạy và học.(1); Bài học (6); Ngân hàng nhà nước Việt Nam; Vị trí, chức năng của ngân hàng nhà nước; Tổ chức của ngân hàng nhà nước Việt Nam; Hoạt động của ngân hàng nhà nước; Thực thi chính sách tiền tệ; Phát hành tiền giấy và tiền kim loại; Hoạt động tín dụng; Mở tài khoản, hoạt động thanh toán và ngân quỹ; Quản lý ngoại hối và hoạt động ngoại hối; Hoạt động thông tin; Hệ thống ngân hàng thương mại; Cơ cấu tổ chức ngân hàng thương mại; Nội dung và phạm vi hoạt động của ngân hàng thương mại; Huy động vốn; Hoạt động thanh toán và ngân quỹ; Các hoạt động khác; Một số lý luận cơ bản về kế toán ngân hàng; Khái niệm của kế toán ngân hàng; Đối tượng của kế toán ngân hàng; Nhiệm vụ của kế toán ngân hàng; Đặc điểm của kế toán ngân hàng; Chứng từ kế toán ngân hàng; Hệ thống tài khoản của kế toán ngân hàng; Quy trình kế toán ngân hàng; Tổ chức bộ máy kế toán ngân hàng",
+   "cloCodes": [
+    "CLO1",
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH02",
+   "title": "Chương 2: BÁO CÁO TÀI CHÍNH TRONG CÁC NGÂN HÀNG THƯƠNG MẠI",
+   "description": "Nội Dung (ND) chính trên lớp:; Bảng cân đối tài khoản; Bảng cân đối kế toán; Báo các kết quả hoạt động kinh doanh; Báo cáo lưu chuyển tiền tệ (SV tự nghiên cứu); Thuyết minh báo cáo tài chính (SV tự nghiên cứu); Một số chỉ tiêu phân tích báo cáo tài chính; Chỉ tiêu tốc độ tăng trưởng huy động vốn; Tình trạng tài sản cố định; Tỷ lệ tài sản có lời so với nguồn vốn phải trả; Chỉ tiêu phản ánh tình hình tín dụng; Chỉ tiêu phân tích khả năng sinh lời; Chỉ tiêu phân tích tình hình dự trữ; Chỉ tiêu phân tích khả năng thanh khoản",
+   "cloCodes": [
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH03",
+   "title": "Chương 3: KẾ TOÁN NGHIỆP VỤ NGÂN QUỸ",
+   "description": "Khái niệm; Kế toán tiền mặt bằng đồng Việt Nam; Nguyên tắc hạch toán; Chứng từ; Hạch toán chi tiết; Tài khoản sử dụng; Qui trình kế toán; Kế toán tiền mặt tại quỹ bằng ngoại tệ; Kế toán kim loại quý, đá quý; Kế toán tiền gửi tại ngân hàng nhà nước và các tổ chức tín dụng khác",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH04",
+   "title": "Chương 4: KẾ TOÁN HUY ĐỘNG VỐN",
+   "description": "Bài học (4); Khái niệm và vai trò của hoạt động huy động vốn; Hình thức huy động vốn; Huy động vốn qua tài khoản tiền gửi; Huy động vốn qua phát hành giấy tờ có giá; Huy động vốn từ các tổ chức tín dụng khác và từ ngân hàng nhà nước; Kế toán hoạt động huy động vốn; Kế toán nghiệp vụ tiền gửi; Huy động vốn bằng VNĐ; Huy động vốn bằng vàng; Huy đông vốn bằng VNĐ được đảm bảo bằng vàng; Kế toán nghiệp vụ huy động vốn qua phát hành giấy tờ có giá; Kế toán vốn đi vay từ các tổ chức tín dụng khác và từ ngân hàng nhà nước; Kế toán các nguồn vốn khác; Hướng dẫn giải các bài tập chương 2, 3. (1); Tuần thứ 5: <KIỂM TRA GIỮA KỲ> Lần 1<( 2/0/4)>; Kiểm tra giữa kỳ (tối thiểu 90 phút) – 2 đề",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH05",
+   "title": "Chương 5: KẾ TOÁN NGHIỆP VỤ TÍN DỤNG",
+   "description": "Bài học (6); Một số vần đề cơ bản về kế toán nghiệp vụ tín dụng; Ý nghĩa và vai trò của hoạt động tín dụng; Nguyên tắc của tín dụng ngân hàng; Thời hạn của tín dụng ngân hàng; Lãi suất tín dụng ngân hàng; Phương thức tín dụng ngân hàng; Chứng từ và quy trình tín dụng trong ngân hàng; Tổ chức kế toán nghiệp vụ tín dụng; Kế toán nghiệp vụ tín dụng trong ngân hàng; Kế toán nghiệp vụ cho vay thông thường; Kế toán nghiệp vụ chiết khấu thương phiếu và giấy tờ có giá; Kế toán nghiệp vụ cho vay trả góp; Kế toán nghiệp vụ cho thuê tài chính; Kế toán nghiệp vụ cho vay ủy thác; Kế toán nghiệp vụ cho vay đồng tài trợ; Kế toán nghiệp vụ cho vay bằng vàng; Hướng dẫn giải các bài tập chương 4 (1)",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH06",
+   "title": "Chương 6: KẾ TOÁN NGHIỆP VỤ THANH TOÁN QUA NGÂN HÀNG (HÌNH THỨC THANH TOÁN KHÔNG DÙNG TIỀN MẶT)",
+   "description": "Bài học (3); Khái niệm và vai trò hình thức thanh toán qua ngân hàng; Ý nghĩa và nguyên tắc của hình thức thanh toán không dung tiền mặt; Kế toán nghiệp vụ thanh toán qua ngân hàng; Thanh toán bằng séc; Thanh toán bằng ủy nhiệm chi; Thanh toán bằng ủy nhiệm thu; Thanh toán bằng thư tín dụng; Thanh toán bằng thẻ thanh toán; Hướng dẫn giải các bài tập chương 5,6 (1)",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH07",
+   "title": "Chương 7: KẾ TOÁN CÁC NGHIỆP VỤ THANH TOÁN VỐN GIỮA CÁC NGÂN HÀNG",
+   "description": "Những quy định chung về thanh toán liên ngân hàng; Xử lý và hạch toán lệnh chuyển tiền liên ngân hàng; Thanh toán điện tử trong cùng hệ thống ngân hàng (thanh toán nội bộ); Thanh toán bù trừ; Tổng quát về thanh toán bù trừ; Tài khoản sử dụng và chứng từ trong thanh toán bù trừ; Phương pháp hạch toán; Thanh toán qua ngân hàng nhà nước; Hướng dẫn giải các bài tập chương 7; Tuần thứ 8: <KIỂM TRA GIỮA KỲ> Lần 2<( 2/0/4)>; Kiểm tra giữa kỳ (tối thiểu 90 phút) – 2 đề",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH08",
+   "title": "Chương 8: KẾ TOÁN TÀI SẢN CỐ ĐỊNH VÀ CÔNG CỤ LAO ĐỘNG",
+   "description": "Kế toán tài sản cố định; Khái niệm, phân loại và tài khoản sử dụng; Phương pháp hạch toán; Kế toán công cụ lao động; Kế toán xây dựng cơ bản (SV tự nghiên cứu); Hướng dẫn giải các bài tập chương 8",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH09",
+   "title": "Chương 9: KẾ TOÁN NGHIỆP VỤ KINH DOANH NGOẠI TỆ VÀ THANH TOÁN QUỐC TẾ (sinh viên tự nghiên cứu)",
+   "description": "Phương pháp hạch toán nghiệp vụ kinh doanh ngoại tệ và dịch vụ khác; Mua bán ngoại tệ kinh doanh trong nước; Chuyển đổi ngoại tệ cho khách hàng trong nước; Chuyển đổi ngoại tệ thanh toán, kinh doanh trên thị trường quốc tế; Chuyển tiền phi mậu dịch; Kế toán nghiệp vụ kinh doanh vàng bạc; Quy định chung; Tài khoản sử dụng; Phương pháp hạch toán; Kế toán nghiệp vụ thanh toán quốc tế; Các phương thức thanh toán quốc tế phổ biến; Kế toán nghiệp vụ đầu tư, kinh doanh chứng khoán; Nghiệp vụ đầu tư chứng khoán; Nghiệp vụ kinh doanh chứng khoán; Nghiệp vụ chiết khấu giấy tờ có giá(bao gồm chứng khoán); Kế toán nghiệp vụ công cụ tài chính phái sinh; Tổng quát về công cụ phái sinh; Nghiệp vụ giao dịch kỳ hạn (Forward); Nghiệp vụ giao dịch hoán đổi (Swap); Nghiệp vụ giao dịch quyền chọn (Options)",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH10",
+   "title": "Chương 10: KẾ TOÁN THU NHẬP, CHI PHÍ VÀ KẾT QUẢ KINH DOANH CỦA NGÂN HÀNG",
+   "description": "Kế toán thuế giá trị giá tăng; Tài khoản sử dụng; Phương pháp hạch toán; Kế toán thu nhập; Kế toán chi phí; Kế toán kết quả kinh doanh và phân phối lợi nhuận; 4.1. Kế toán kết quả kinh doanh; 4.2. Hạch toán phân phối lợi nhuận; Hướng dẫn giải các bài tập chương 9,10; Tuần thứ 9: <SỬA BÀI TẬP - ÔN TẬP>; <( 1/0/2)>; Sửa bài tập chương 10; Ôn tập(Hệ thống hóa toàn bộ kiến thức); Đọc điểm quá trình",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3"
+   ]
+  }
+ ],
+ "BCOM320106": [
+  {
+   "code": "CH1",
+   "title": "Chương 1: Khái quát về giao tiếp",
+   "description": "Khái quát về giao tiếp; Diễn biến của quá trình giao tiếp; 3. Chức năng giao tiếp; 4. Ý nghĩa của hoạt động giao tiếp; 5. Tầm quan trọng của giao tiếp; 6. Câu hỏi thảo luận nhóm",
+   "cloCodes": [
+    "CLO1"
+   ]
+  },
+  {
+   "code": "CH2",
+   "title": "Chương 2: Phương tiện và lễ nghi trong giao tiếp",
+   "description": "1. Giao tiếp bằng ngôn ngữ nói; 2. Giao tiếp bằng ngôn ngữ viết; 3. Giao tiếp phi ngôn ngữ; 4. Lễ nghi trong giao tiếp; 5. Câu hỏi thảo luận",
+   "cloCodes": [
+    "CLO6",
+    "CLO7"
+   ]
+  },
+  {
+   "code": "CH3",
+   "title": "Chương 3: Kỹ năng lắng nghe- đặt câu hỏi",
+   "description": "1. Những lợi ích của việc lắng nghe; 2. Các cấp độ của việc lắng nghe; 3. Những rào cản làm giảm hiệu quả lắng nghe; 4. Kỹ năng lắng nghe hiệu quả; 5. Kỹ năng đặt câu hỏi",
+   "cloCodes": [
+    "CLO7"
+   ]
+  },
+  {
+   "code": "CH4",
+   "title": "Chương 4: Đàm phán kinh doanh",
+   "description": "1. Đặc điểm đàm phán kinh doanh; 2. Các yếu tố ảnh hưởng đến đàm phán; 3. Các phong cách đàm phán trong kinh doanh; 4. Nghệ thuật đàm phán kinh doanh; 5. Chiến lược đàm phán kinh doanh",
+   "cloCodes": [
+    "CLO5"
+   ]
+  },
+  {
+   "code": "CH5",
+   "title": "Chương 5: Giao tiếp kinh doanh đa văn hóa",
+   "description": "Khái niệm về văn hóa; Vai trò của văn hóa trong giao tiếp kinh doanh; Những đặc điểm cần lưu ý khi giao tiếp giữa các quốc gia khác nhau; Tìm hiểu giao tiếp đa văn hóa; Đọc - - Phân tích những rào cản trong giao tiếp đa văn hóa",
+   "cloCodes": [
+    "CLO5"
+   ]
+  },
+  {
+   "code": "CH6",
+   "title": "Chương 6: Ứng dụng kỹ năng giao tiếp trong tuyển dụng",
+   "description": "1. Phân tích bản thân và yêu cầu công việc; 2. Thu thập thông tin về các cơ hội việc làm; 3. Chuẩn bị lý lịch; 4. Phỏng vấn xin việc; 5. Chuẩn bị cho giao tiếp tuyển dụng khác",
+   "cloCodes": [
+    "CLO5"
+   ]
+  }
+ ],
+ "BEFI330910": [
+  {
+   "code": "CH1",
+   "title": "Chương 1: Lý thuyết hữu dụng kỳ vọng",
+   "description": "Làm quen lớp, giới thiệu chương trình môn học, nội quy lớp học, quy định đối với sinh viên và giảng viên trong quá trình dạy và học.(1); Bài học (5); Kinh tế học tân cổ điển; Lý thuyết hữu dụng kỳ vọng; Thái độ đối với rủi ro; Nghịch lý ALLAIS; Mẫu hình",
+   "cloCodes": [
+    "CLO1"
+   ]
+  },
+  {
+   "code": "CH2",
+   "title": "Chương 2: Lý thuyết triển vọng",
+   "description": "Giới thiệu; Lý thuyết triển vọng; Mẫu hình; Tính toán bất hợp lý",
+   "cloCodes": [
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH3",
+   "title": "Chương 3: Tự nghiệm và lệch lạc",
+   "description": "Kiểm tra giữa kỳ (Tuần 6) tối thiểu 60 phút – 2 đề (1); Nội dung học tập chương 3: (14); Giới thiệu; Nhận thức, trí nhớ và tự nghiệm; Sự quen thuộc và các tự nghiệm có liên quan; Tính đại diện và các lệch lạc có liên quan",
+   "cloCodes": [
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH4",
+   "title": "Chương 4: Tác động của tự nghiệm và lệch lạc đối với việc ra quyết định tài chính",
+   "description": "Kiểm tra giữa kỳ (Tuần 6) tối thiểu 60 phút – 2 đề (1); Nội dung học tập chương 4: (5); Giới thiệu; Hành vi bắt nguồn từ sự quen thuộc; Các hành vi tài chính bắt nguồn từ tính đại diện",
+   "cloCodes": [
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH5",
+   "title": "Chương 5: Sự tự tin quá mức",
+   "description": "Giới thiệu; Sự ước lượng sai; Những khuynh hướng khác của quá tự tin; Những nhân tố ngăn cản sự điều chỉnh; Ứng dụng cho tài chính",
+   "cloCodes": [
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH6",
+   "title": "Chương 6: Ảnh hưởng của sự tự tin trong các quyết định tài chính.",
+   "description": "Kiểm tra lần 3: (1); Chương 6: (5); Giới thiệu; Sự quá tự tin và giao dịch quá mức; Số liệu thống kê nhân khẩu và hành vi; Đa dạng hóa thấp và chấp nhận rủi ro quá mức; Sự lạc quan thái quá và các nhà phân tích",
+   "cloCodes": [
+    "CLO3"
+   ]
+  }
+ ],
+ "BFRM330510": [
+  {
+   "code": "CH1",
+   "title": "Chương 1: Tổng quan về QTRRTCNH",
+   "description": "Làm quen lớp, giới thiệu chương trình môn học, nội quy lớp học, quy định đối với sinh viên và giảng viên trong quá trình dạy và học.(1); Bài học (5); 1.1. Giới thiệu về ngân hàng thương mại; 1.2. Giới thiệu về các định chế tiền gửi tiết kiệm; 1.3. Giới thiệu về các liên đoàn tín dụng; 1.4. Khái niệm về rủi ro ngân hàng; 1.5 Các loại rủi ro ngân hàng; 1.6. Câu hỏi và bài tập tình huống",
+   "cloCodes": [
+    "CLO1"
+   ]
+  },
+  {
+   "code": "CH2",
+   "title": "Chương 2: Rủi ro lãi suất",
+   "description": "2.1. Mô hình định giá lại; 2.2 Mô hình thời lượng; 2.3 Mô hình kỳ hạn; 2.4 Đặc điểm kỳ hạn; 2.5 Kỳ hạn và rủi ro lãi suất; 2.6 Câu hỏi và bài tập tình huống",
+   "cloCodes": [
+    "CLO1",
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH3",
+   "title": "Chương 3: Rủi ro tín dụng",
+   "description": "Kiểm tra lần 1: (1); Chương 3:; 3.1 Các loại tín dụng; 3.2 Xác định lợi nhuận của khoản cho vay; 3.3 Lượng hóa rủi ro tín dụng; 3.4 Các mô hình rủi ro vỡ nợ; 3.5 Các mô hình rủi ro tín dụng tập trung; 3.6 Đa dạng hóa danh mục và lý thuyết danh mục hiện đại; 3.7. Câu hỏi và bài tập tình huống",
+   "cloCodes": [
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH4",
+   "title": "Chương 4: Rủi ro thanh khoản và ngoại hối",
+   "description": "4.1 Giới thiệu; 4.2 Nguyên nhân rủi ro thanh khoản; 4.3 Rủi ro thanh khoản tại các định chế tiền gửi; 4.4 Tỷ giá và giao dịch ngoại hối; 4.5 Nguyên nhân rủi ro ngoại hối; 4.6 Mua bán ngoại hối; 4.7 Vị thế nợ và tài sản nước ngoài; 4.8 Lãi suất, lạm phát và tỷ giá; 4.9 Câu hỏi và bài tập tình huống",
+   "cloCodes": [
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH5",
+   "title": "Chương 5: Rủi ro thị trường và ngoại bảng",
+   "description": "Kiểm tra lần 2: (1); Chương 5:; Giới thiệu; 5.2 Lượng hóa rủi ro thị trường; 5.3 Các mô hình rủi ro thị trường; 5.4 Các hoạt động ngoại bảng; 5.5 Lợi nhuận và rủi ro ngoại bảng; 5.6 Câu hỏi và bài tập tình huống",
+   "cloCodes": [
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH6",
+   "title": "Chương 6: Rủi ro công nghệ và hoạt động",
+   "description": "6.1 Giới thiệu; 6.2 Nguyên nhân rủi ro hoạt động; 6.3 Đổi mới công nghệ và lợi nhuận; 6.4 Tác động của công nghệ đối với dịch vụ tài chính bán buôn và bán sỹ; 6.5 Tác động của công nghệ đối với doanh thu và chi phí; 6.6 Công nghệ và hệ thống thanh toán; 6.7 Rủi ro hoạt động khác; 6.8 Câu hỏi và bài tập tình huống",
+   "cloCodes": [
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH7",
+   "title": "Chương 7: Quản trị nợ và thanh khoản",
+   "description": "Kiểm tra lần 3 (1); Chương 7:; 7.1 Quản trị tài sản thanh khoản; 7.2 Danh mục tài sản thanh khoản; 7.3 Quản trị nợ; 7.4 Lựa chọn cấu trúc nợ; 7.4 Quản trị rủi ro thanh khoản và nợ; 7.5 Câu hỏi và bài tập tình huống",
+   "cloCodes": [
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH8",
+   "title": "Chương 8",
+   "description": "8.1 Giới thiệu; 8.2 Qũy bảo hiểm ngân hàng; 8.3 Nguyên nhân mất khả năng chi trả quỹ tiền gửi; 8.4 Phòng ngừa hoảng loạn và rủi ro đạo đức; 8.5 Kiểm soát rủi ro tổ chức tiền gửi; 8.6 Cửa sổ chiết khấu; 8.7 Câu hỏi và bài tập tình huống",
+   "cloCodes": [
+    "CLO3"
+   ]
+  }
+ ],
+ "BLAW220308": [
+  {
+   "code": "CH1",
+   "title": "Chương 1: Tổng quan về Luật kinh tế",
+   "description": "Khái niệm luật kinh tế; Hành lang pháp lý cho hoạt động kinh tế; Quản lý Nhà Nước đối với hoạt động kinh tế; Vai trò của pháp luật Kinh tế trong nền kinh tế thị trường",
+   "cloCodes": [
+    "CLO1",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH2",
+   "title": "Chương 2: PHÁP LUẬT VỀ DOANH NGHIỆP",
+   "description": "Những vấn đề chung về doanh nghiệp; Khái niệm chung về doanh nghiệp; Thủ tục thành lập doanh nghiệp; Quyền và nghĩa vụ của doanh nghiệp; Tổ chức lại, giải thể và phá sản doanh nghiệp; Doanh nghiệp tư nhân; Khái niệm; Đặc điểm pháp lý; Cơ cấu tổ chức; Quyền và nghĩa vụ; A/)Nội dung GD lý thuyết:; Công ty TNHH 1 thành viên; Công ty TNHH hai thành viên trở lên; Công ty cổ phần",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH3",
+   "title": "Chương 3: PHÁP LUẬT VỀ HỢP ĐỒNG",
+   "description": "Khái quát về Hợp đồng; Khái niệm; Phân loại; Chủ thể Hợp đồng; Hình thức Hợp đồng; Nội dung Hợp đồng; Giao kết Hợp đồng; Thời điểm giao kết; Hiệu lực giao kết; Điều kiện có hiệu lực của Hợp đồng; Các trường hợp dẫn đến Hợp đồng vô hiệu; Các biện pháp đảm bảo Hợp đồng; Chế tài Hợp đồng",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH4",
+   "title": "Chương 4: PHÁP LUẬT VỀ PHÁ SẢN",
+   "description": "Khái quát về phá sản; Khái niệm; Phân loại; Vai trò của Luật phá sản; Các chủ thể tham gia vào quá trình phá sản; Trình tự, thủ tục phá sản; Nộp đơn giải quyết phá sản; Tòa án thụ lý đơn; Hội nghị chủ nợ; Tuyên bố phá sản; Thủ tục phục hồi; Các hoạt động bị cấm hoặc hạn chế khi Doanh nghiệp/HTX lâm vào tình trạng phá sản; Phân chia tài sản",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH5",
+   "title": "Chương 5: CÁC PHƯƠNG THỨC GIẢI QUYẾT TRANH CHẤP TRONG KINH DOANH THƯƠNG MẠI",
+   "description": "Khái quát về tranh chấp thương mại; Phương pháp thương lượng; Phương pháp hòa giải; Giải quyết tranh chấp bằng tòa án; Giải quyết tranh chấp bằng trọng tài thương mại; Khái niệm; Đặc điểm; Quy trình giải quyết",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3"
+   ]
+  }
+ ],
+ "BPLA121808": [
+  {
+   "code": "CH1",
+   "title": "Chương 1: Giới thiệu chung về khởi nghiệp",
+   "description": "1.1. Khởi nghiệp là gì? Khởi nghiệp vs lập nghiệp ?; 1.2. Đặc điểm của người khởi nghiệp?; 1.3. Xu hướng khởi nghiệp trên thế giới: hệ sinh thái khởi nghiệp; 1.4 Quá trình khởi nghiệp: từ ý tưởng đến sản phẩm đến thị trường.; 1.5 Các loại hình khởi nghiệp?; 1.6 Cần chuẩn bị gì để khởi nghiệp?; 1.7 Những yếu tố quan trọng để khởi nghiệp?",
+   "cloCodes": [
+    "CLO1"
+   ]
+  },
+  {
+   "code": "CH2",
+   "title": "Chương 2: Xây dựng sơ đồ mô hình kinh doanh (business model canvas)",
+   "description": "2.1. Giới thiệu về sơ đồ mô hình kinh doanh; 2.2. Các yếu tố trong mô hình; 2.3 Sự ảnh hưởng của các yếu tố trong môi trường kinh doanh đến mô hình kinh doanh",
+   "cloCodes": [
+    "CLO2",
+    "CLO6"
+   ]
+  },
+  {
+   "code": "CH3",
+   "title": "Chương 3: Hồ sơ khách hàng",
+   "description": "3.1 Phân khúc khách hàng và định vị doanh nghiệp.; 3.2 Biểu đồ thấu cảm; 3.3 Bản đồ hành trình khách hàng; 3.4 Tuyên bố giá trị; 3.5 Phát triển sản phẩm/ dịch vụ mới; 3.6 Các kênh tiếp cận khách hàng; 3.7 Quản trị quan hệ khách hàng",
+   "cloCodes": [
+    "CLO2",
+    "CLO6"
+   ]
+  },
+  {
+   "code": "CH4",
+   "title": "Chương 4: Quản trị hoạt động kinh doanh",
+   "description": "4.1 Quản trị sản xuất: sản xuất tinh gọn; 4.2 Quản trị chất lượng; 4.3 Quản trị nguồn nhân lực. Xây dựng đội ngũ.; 4.4 Quản trị đối tác và nhà cung cấp",
+   "cloCodes": [
+    "CLO2",
+    "CLO3",
+    "CLO6"
+   ]
+  },
+  {
+   "code": "CH5",
+   "title": "Chương 5: Khảo sát thị trường và xây dựng chiến lược kinh doanh",
+   "description": "5.1 Khảo sát thị trường và phân tích đối thủ cạnh tranh; 5.2 Xây dựng chiến lược bán hàng (sale); 5.3 Xây dựng chiến lược tiếp cận khách hàng (marketing); 5.4 Xây dựng chiến lược vận hành (operation)",
+   "cloCodes": [
+    "CLO2",
+    "CLO3",
+    "CLO6"
+   ]
+  },
+  {
+   "code": "CH6",
+   "title": "Chương 6: Quản trị tài chính",
+   "description": "6.1 Xác định các dòng doanh thu; 6.2 Xác định cấu trúc chi phí; 6.3 Xác định nguồn vốn ban đầu cần huy động; 6.4 Xác định điểm hóa vốn (dự kiến); 6.5 Xác định các cột mốc phát triển; 6.6 Các bảng báo cáo về tài chính:; Bảng dự đoán doanh thu; Bảng phân tích lãi lỗ; Bảng phân tích dòng tiền; 6.7 An toàn tài chính",
+   "cloCodes": [
+    "CLO2",
+    "CLO3",
+    "CLO6"
+   ]
+  },
+  {
+   "code": "CH7",
+   "title": "Chương 7: Phát triển kế hoạch khởi nghiệp",
+   "description": "8.1 Thành lập doanh nghiệp: hình thức sở hữu doanh nghiệp; 8.2 Các quy định pháp lý liên quan đến khởi nghiệp; 8.3 Chiến lược huy động vốn; 8.4 Chiến lược phát triển doanh nghiệp; 8.5 Chiến lược quản trị rủi ro; Báo cáo dự án khởi nghiệp; Báo cáo dự án khởi nghiệp theo hình thức gọi vốn",
+   "cloCodes": [
+    "CLO4",
+    "CLO5",
+    "CLO6"
+   ]
+  }
+ ],
+ "BPLA131808": [
+  {
+   "code": "CH1",
+   "title": "Chương 1: Giới thiệu chung về khởi nghiệp",
+   "description": "1.1. Khởi nghiệp là gì? Khởi nghiệp vs lập nghiệp ?; 1.2. Đặc điểm của người khởi nghiệp?; 1.3. Xu hướng khởi nghiệp trên thế giới: hệ sinh thái khởi nghiệp; 1.4 Quá trình khởi nghiệp: từ ý tưởng đến sản phẩm đến thị trường.; 1.5 Các loại hình khởi nghiệp?; 1.6 Cần chuẩn bị gì để khởi nghiệp?; 1.7 Những yếu tố quan trọng để khởi nghiệp?",
+   "cloCodes": [
+    "CLO1"
+   ]
+  },
+  {
+   "code": "CH2",
+   "title": "Chương 2: Xây dựng sơ đồ mô hình kinh doanh (business model canvas)",
+   "description": "2.1. Giới thiệu về sơ đồ mô hình kinh doanh; 2.2. Các yếu tố trong mô hình; 2.3 Sự ảnh hưởng của các yếu tố trong môi trường kinh doanh đến mô hình kinh doanh",
+   "cloCodes": [
+    "CLO2",
+    "CLO6"
+   ]
+  },
+  {
+   "code": "CH3",
+   "title": "Chương 3: Hồ sơ khách hàng",
+   "description": "3.1 Phân khúc khách hàng và định vị doanh nghiệp.; 3.2 Biểu đồ thấu cảm; 3.3 Bản đồ hành trình khách hàng; 3.4 Tuyên bố giá trị; 3.5 Phát triển sản phẩm/ dịch vụ mới; 3.6 Các kênh tiếp cận khách hàng; 3.7 Quản trị quan hệ khách hàng",
+   "cloCodes": [
+    "CLO2",
+    "CLO6"
+   ]
+  },
+  {
+   "code": "CH4",
+   "title": "Chương 4: Quản trị hoạt động kinh doanh",
+   "description": "4.1 Quản trị sản xuất: sản xuất tinh gọn; 4.2 Quản trị chất lượng; 4.3 Quản trị nguồn nhân lực. Xây dựng đội ngũ.; 4.4 Quản trị đối tác và nhà cung cấp",
+   "cloCodes": [
+    "CLO2",
+    "CLO3",
+    "CLO6"
+   ]
+  },
+  {
+   "code": "CH5",
+   "title": "Chương 5: Khảo sát thị trường và xây dựng chiến lược kinh doanh",
+   "description": "5.1 Khảo sát thị trường và phân tích đối thủ cạnh tranh; 5.2 Xây dựng chiến lược bán hàng (sale); 5.3 Xây dựng chiến lược tiếp cận khách hàng (marketing); 5.4 Xây dựng chiến lược vận hành (operation)",
+   "cloCodes": [
+    "CLO2",
+    "CLO3",
+    "CLO6"
+   ]
+  },
+  {
+   "code": "CH6",
+   "title": "Chương 6: Quản trị tài chính",
+   "description": "6.1 Xác định các dòng doanh thu; 6.2 Xác định cấu trúc chi phí; 6.3 Xác định nguồn vốn ban đầu cần huy động; 6.4 Xác định điểm hóa vốn (dự kiến); 6.5 Xác định các cột mốc phát triển; 6.6 Các bảng báo cáo về tài chính:; Bảng dự đoán doanh thu; Bảng phân tích lãi lỗ; Bảng phân tích dòng tiền; 6.7 An toàn tài chính",
+   "cloCodes": [
+    "CLO2",
+    "CLO3",
+    "CLO6"
+   ]
+  },
+  {
+   "code": "CH7",
+   "title": "Chương 7: Phát triển kế hoạch khởi nghiệp",
+   "description": "8.1 Thành lập doanh nghiệp: hình thức sở hữu doanh nghiệp; 8.2 Các quy định pháp lý liên quan đến khởi nghiệp; 8.3 Chiến lược huy động vốn; 8.4 Chiến lược phát triển doanh nghiệp; 8.5 Chiến lược quản trị rủi ro; Báo cáo dự án khởi nghiệp; Báo cáo dự án khởi nghiệp theo hình thức gọi vốn",
+   "cloCodes": [
+    "CLO4",
+    "CLO5",
+    "CLO6"
+   ]
+  }
+ ],
+ "BTDC230610": [
+  {
+   "code": "CH1",
+   "title": "Chương 1: Nền tảng Blockchain và ứng dụng trong tài chính",
+   "description": "1. Blockchain và tài chính số; Lịch sử và vai trò của blockchain trong tài chính; Các đặc điểm và thành phần cơ bản; Các công nghệ nền tảng; 2. Cơ chế hoạt động blockchain; Cấu trúc và các thành phần; Cơ chế đồng thuận; Mã hóa và bảo mật; 3. Ứng dụng trong tài chính; Các mô hình ứng dụng; Case studies và xu hướng; thực hành: (3); 1. Cài đặt môi trường phát triển (1); Cài đặt các công cụ cần thiết; Thiết lập Jupyter Notebook; 2. Thực hành với blockchain (2); Khám phá cấu trúc blockchain; Thực hiện giao dịch cơ bản; Demo các ứng dụng mẫu; Nghiên cứu tài liệu về blockchain; Tìm hiểu các nguồn dữ liệu và ví dụ; Làm bài tập thực hành; Tài liệu học tập cần thiết:; Chương 1, 2 GT1: \"Mastering Bitcoin\"; Chương 1 GT2: \"Blockchain Basics\"; Tài liệu hướng dẫn cài đặt và thực hành",
+   "cloCodes": [
+    "CLO1"
+   ]
+  },
+  {
+   "code": "CH2",
+   "title": "Chương 2: Smart Contract và DApps",
+   "description": "1. Smart Contract; Khái niệm và nguyên lý hoạt động; Ngôn ngữ Solidity cơ bản; Các thành phần của smart contract; 2. Phát triển DApps; Kiến trúc ứng dụng phi tập trung; Framework và công cụ phát triển; Testing và deployment; 3. Ứng dụng trong tài chính; DeFi và các protocol; Tokenization và NFT; Case studies; thực hành: (3); 1. Phát triển smart contract (2); Viết smart contract đơn giản; Tương tác với smart contract; 2. Workshop DApps (1); Demo và thực hành; Code review; Nghiên cứu tài liệu Solidity; Làm bài tập thực hành; Project nhóm; Tài liệu học tập cần thiết; Chương 3,4 GT1; Tài liệu Solidity; Sample DApps",
+   "cloCodes": [
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH3",
+   "title": "Chương 3: Tiền điện tử và ví điện tử",
+   "description": "1. Tiền điện tử; Các loại tiền điện tử; Cơ chế hoạt động; Thị trường tiền điện tử; 2. Ví điện tử; Ví nóng và ví lạnh; Bảo mật và quản lý; Sao lưu và khôi phục; 3. Giao dịch; Quy trình giao dịch; Phí giao dịch; Thực hành tốt nhất; thực hành: (3); 1. Thực hành với ví điện tử (2); Tạo và quản lý ví; Thực hiện giao dịch; Bảo mật và backup; 2. Thực hành thị trường (1); Demo giao dịch; Phân tích thị trường; Research các loại crypto; Thực hành giao dịch demo; Case studies; Tài liệu học tập cần thiết; Chương 5,6 GT1; Tài liệu về crypto trading; Trading platforms tutorials",
+   "cloCodes": [
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH4",
+   "title": "Chương 4: Tài chính phi tập trung và Token hóa",
+   "description": "1. Tài chính phi tập trung (DeFi); Tổng quan về DeFi; Các giao thức phổ biến; Cho vay và vay; 2. Token hóa; Chuẩn token (ERC20, ERC721); Token chứng khoán; Token hóa tài sản; 3. Ứng dụng DeFi; Farming lợi nhuận; Quản lý rủi ro; thực hành: (3); 1. Thực hành DeFi (2; Tương tác với sàn DEX; Cung cấp thanh khoản; 2. Phát triển token (1); Lập trình token; Kiểm thử và triển khai; Nghiên cứu giao thức DeFi; Kinh tế học token; Phân tích rủi ro",
+   "cloCodes": [
+    "CLO4"
+   ]
+  },
+  {
+   "code": "CH5",
+   "title": "Chương 5: Bảo mật và Quy định",
+   "description": "1. .Bảo mật blockchain; Các lỗ hổng phổ biến; Thực hành bảo mật tốt nhất; Bảo mật hợp đồng thông minh; 2. Quy định và tuân thủ; Khung pháp lý; Yêu cầu KYC/AML; Các vấn đề pháp lý; 3. Tổng kết môn học; Ôn tập kiến thức; Xu hướng ngành; thực hành: (3); 1. Kiểm tra bảo mật (1); Đánh giá mã nguồn; Đánh giá lỗ hổng; 2. Demo đồ án cuối kỳ (2); Thuyết trình đồ án; Đánh giá",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3",
+    "CLO4"
+   ]
+  }
+ ],
+ "CRFU320810": [
+  {
+   "code": "CH1",
+   "title": "Chương 1: Tổng quan về Gọi vốn Cộng đồng",
+   "description": "Làm quen lớp, giới thiệu chương trình môn học, nội quy lớp học, quy định đối với sinh viên và giảng viên trong quá trình dạy và học.(1); Bài học (5); Khái niệm về gọi vốn cộng đồng; Các loại hình gọi vốn cộng đồng; Cách mạng trong gọi vốn cộng đồng",
+   "cloCodes": [
+    "CLO1"
+   ]
+  },
+  {
+   "code": "CH2",
+   "title": "Chương 2: Quy trình gọi vốn cộng đồng",
+   "description": "2.1. Gọi vốn cộng đồng là quyền của công ty?; 2.2. Chuẩn bị gọi vốn cộng đồng cho công ty; 2.3. Thiết lập vốn cộng đồng; 2.4. Quản lý và tiếp thị cung ứng vốn cộng đồng",
+   "cloCodes": [
+    "CLO1"
+   ]
+  },
+  {
+   "code": "CH3",
+   "title": "Chương 3: Kết nối với cộng đồng cung cấp vốn",
+   "description": "Kiểm tra 1 (1); Bài học (5); 3.1. Kiểm soát cộng đồng cung cấp vốn; 3.2. Thiết lập nhiều nguồn cung cấp vốn cộng đồng; 3.3. Mối quan hệ các kênh cung cấp vốn cộng đồng",
+   "cloCodes": [
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH4",
+   "title": "Chương 4: Xem xét đầu tư vốn cộng đồng",
+   "description": "Đầu tư vào vốn cộng đồng; Thiết lập đầu tư vào vốn cộng đồng; Cách thức để gia tăng vốn đầu tư vào cộng đồng",
+   "cloCodes": [
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH5",
+   "title": "Chương 5: Nội dung cơ bản trong lịch sử gọi vốn cộng đồng, pháp luật và quy định",
+   "description": "Kiểm tra lần 2.(1); Bài học (5); Lịch sử trong gọi vốn cộng đồng; Pháp luật trong gọi vốn cộng đồng; Quy định trong gọi vốn cộng đồng",
+   "cloCodes": [
+    "CLO3"
+   ]
+  }
+ ],
+ "DANA230410": [
+  {
+   "code": "CH1",
+   "title": "Chương 1: Giới thiệu tổng quan về phân tích dữ liệu và đạo đức nghiên cứu",
+   "description": "1.1. Dữ liệu là gì?; 1.2. Các phương pháp phân tích dữ liệu; 1.3. Các phần mềm sử dụng để phân tích dữ liệu; 1.4. Đạo đức nghiên cứu",
+   "cloCodes": [
+    "CLO1"
+   ]
+  },
+  {
+   "code": "CH2",
+   "title": "Chương 2: Phân tích dữ liệu định tính",
+   "description": "2.1 Giới thiệu; 2.2 Sự khác biệt giữa dữ liệu định tính và định lượng; 2.3 Cách tiếp cận khi phân tích định tính; 2.4 Quá trình phân tích diễn dịch; 2.5 Quá trình phân tích quy nạp; 2.6 Sử dụng phần mềm trong phân tích định tính",
+   "cloCodes": [
+    "CLO2",
+    "CLO3",
+    "CLO4"
+   ]
+  },
+  {
+   "code": "CH3",
+   "title": "Chương 3: Thu thập dữ liệu thứ cấp",
+   "description": "3.1 Giới thiệu; 3.2 Các loại dữ liệu thứ cấp sử dụng trong nghiên cứu; 3.3 Ưu nhược điểm của dữ liệu thứ cấp; 3.4 Đánh giá nguồn dữ liệu thứ cấp",
+   "cloCodes": [
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH4",
+   "title": "Chương 4: Thu thập dữ liệu sơ cấp bằng bảng câu hỏi",
+   "description": "4.1. Giới thiệu; 4.2 Các loại bảng hỏi khác nhau; 4.3 Các bước thu thập dữ liệu bằng bảng hỏi",
+   "cloCodes": [
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH5",
+   "title": "Chương 5: Phân tích dữ liệu định lượng",
+   "description": "5.1 Giới thiệu; 5.2 Nhập liệu và kiểm tra dữ liệu; 5.3 Phân tích thống kê mô tả; 5.4 Kiểm định thang đo; 5.5 Phân tích nhân tố; 5.6 Phân tích hồi quy",
+   "cloCodes": [
+    "CLO2",
+    "CLO3",
+    "CLO4"
+   ]
+  },
+  {
+   "code": "CH6",
+   "title": "Chương 6: Viết báo cáo nghiên cứu khoa học",
+   "description": "6.1 Giới thiệu; 6.2 Cấu trúc của một báo cáo nghiên cứu khoa học; 6.3 Cách trích dẫn và ghi tài liệu tham khảo",
+   "cloCodes": [
+    "CLO2",
+    "CLO3",
+    "CLO4"
+   ]
+  }
+ ],
+ "DECO230407": [
+  {
+   "code": "CH1",
+   "title": "Chương 1: Giới thiệu về Kinh tế số",
+   "description": "1.1 Kinh tế số là gì?; Lịch sử phát triển nền kinh tế và chuyển đổi số, dẫn đến hình thành kinh tế số; Các khái niệm / định nghĩa về kinh tế số; Đặc điểm của nền kinh tế số; 1.2 Các thành phần cơ bản của nền kinh tế số; Thương mại điện tử và sàn thương mại điện tử; Tài chính số, ngân hàng số; Thanh toán điện tử / thanh toán số; Nông nghiệp số; Quảng bá và tiếp thị số; Du lịch số; Kinh doanh thông minh; Logistic và chuỗi cung ứng thông minh; Công nghệ và nền tảng số; 1.3 Kinh tế số và chuyển đổi số; Chuyển đổi số là gì?; Chuyển đổi số ở Việt Nam với 3 trụ cột là kinh tế số, xã hội số và chính phủ số. Xã hội số là gì? Chính phủ số là gì?; 1.4 Tư duy kinh doanh số; Chuyển đổi số trong doanh nghiệp; Tư duy kinh doanh đã thay đổi; Kênh phân phối đã thay đổi; Khách hàng đã thay đổi; Quản trị nội bộ đã thay đổi",
+   "cloCodes": [
+    "CLO1",
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH2",
+   "title": "Chương 2: Nền tảng phát triển kinh tế số",
+   "description": "2.1 Nền tảng công nghệ thông tin & truyền thông; Một số khái niệm; Ngành công nghiệp CNTT & truyền thông: công nghệ di động, kinh doanh thông minh, mạng internet, mạng xã hội.; Kết nối và đường truyền; Công nghệ số hiện đại: AI & Big Data, Cloud Computing, IoTs, Blockchain; 2.2 Văn hóa và môi trường xã hội thích nghi nền tảng số; Tỷ lệ người dùng internet và đường truyền mạnh; Nhanh chóng thích nghi với môi trường số; Kỹ năng sử dụng công nghệ được phổ biến rộng rãi (digital skills); Ứng dụng công nghệ vào vận hành và quản lý; 2.3 Chính sách và quản lý nền kinh tế số; Chính sách và quy định vận hành nền kinh tế số; Pháp luật về môi trường số, môi trường không biên giới",
+   "cloCodes": [
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH3",
+   "title": "Chương 3: Một số chỉ tiêu đo lường nền kinh tế số",
+   "description": "3.1Các chỉ số về nền tảng số; Chỉ số về đầu tư đường truyền băng thông rộng; Chỉ số về kết nối băng thông rộng bằng điện thoại di động; Chỉ số về kết nối Internet; Giá dịch vụ internet; Hạ tầng IoTs, CC,…; 3.2 Các chỉ số về người dùng trên môi trường internet; Số hộ gia đình có kết nối internet; Năng lực người dùng internet; Tỷ trọng sử dụng internet; Người tiêu dùng trên môi trường số; Tiền di động (mobile money); Người dân tương tác với chính quyền; Giáo dục về công nghệ số; 3.3 Các chỉ tiêu về công nghệ số hiện đại; Các nghiên cứu về học máy; Các công nghệ liên quan đến AI; Mức độ sử dụng robot và tự động hóa trong sản xuất; 3.4 Các chỉ tiêu về kinh doanh; Hỗ trợ nghiên cứu và phát triển trong kinh doanh; Sử dụng ICT trong doanh nghiệp và kinh doanh; Dịch vụ điện toán đám mây; Công việc trong ngành IT",
+   "cloCodes": [
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH4",
+   "title": "Chương 4: Nền kinh tế số ở một số quốc gia trên thế giới",
+   "description": "4.1 Khu vực châu Âu; 4.2 Mỹ; 4.3 Trung Quốc; 4.4 Nhật Bản + Hàn Quốc; 4.5 Đông Nam Á",
+   "cloCodes": [
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH5",
+   "title": "Chương 5: Nền kinh tế số ở Việt Nam",
+   "description": "5.1 Lịch sử phát triển nền kinh tế số ở VN; 5.2 Chuyển đổi số ở Việt Nam; 5.3 Thuận lợi và khó khăn phát triển kinh tế số ở Việt Nam; 5.4 Một vài đặc điểm nổi bật kinh tế số ở Việt Nam; Các sàn TMĐT ở VN; Thanh toán số và ngân hàng số ở VN; Giáo dục số; Mạng xã hội ở VN",
+   "cloCodes": [
+    "CLO2",
+    "CLO3"
+   ]
+  }
+ ],
+ "DIBA331210": [
+  {
+   "code": "CH01",
+   "title": "Chương 1: Tổng quan về Ngân hàng số",
+   "description": "1- Ngân hàng số: Khái niệm, đặc điểm và lợi ích; 2- Phân biệt ngân hàng số và ngân hàng truyền thống; 3- Tổng quan các nghiệp vụ số hóa trong ngân hàng",
+   "cloCodes": [
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH02",
+   "title": "Chương 2: Hệ thống thanh toán điện tử",
+   "description": "1- Cơ sở hạ tầng thanh toán số; Hệ thống chuyển tiền nhanh; Thanh toán không tiếp xúc; 2- Quy trình và công cụ thanh toán số; 3- Cổng thanh toán và tích hợp với ví điện tử; 4- Thanh toán không giới hạn với ngân hàng số",
+   "cloCodes": [
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH03",
+   "title": "Chương 3: Nghiệp vụ huy động vốn",
+   "description": "1- Sản phẩm tiền gửi trực tuyến: Tài khoản thanh toán và tài khoản tiết kiệm; 2- Quy trình mở tài khoản trực tuyến và xác thực điện tử (eKYC); 3- Lợi ích và thách thức của tiền gửi số",
+   "cloCodes": [
+    "CLO4"
+   ]
+  },
+  {
+   "code": "CH04",
+   "title": "Chương 4: Nghiệp vụ thanh toán",
+   "description": "1- Chuyển tiền nội địa; 2- Thanh toán hóa đơn; 3- Thanh toán quốc tế; 4- Thanh toán qua thẻ; 5- Thanh toán qua ví điện tử",
+   "cloCodes": [
+    "CLO3",
+    "CLO4"
+   ]
+  },
+  {
+   "code": "CH05",
+   "title": "Chương 5: Cơ sở lý luận tín dụng ngân hàng số",
+   "description": "1- Lý thuyết tín dụng; 2- Công nghệ trong tín dụng ngân hàng số:; Trí tuệ nhân tạo (AI); Dữ liệu lớn (Big data); Blockchain; eKYC; 3- Nguyên tắc hoạt động tín dụng ngân hàng số; 4- Quy trình tín dụng ngân hàng số; 5- Lợi ích và thách thức của tín dụng ngân hàng số",
+   "cloCodes": [
+    "CLO4",
+    "CLO5"
+   ]
+  },
+  {
+   "code": "CH06",
+   "title": "Chương 6: Nghiệp vụ tín dụng trong ngân hàng số",
+   "description": "1- Quy trình cấp tín dụng trực tuyến; 2- Ứng dụng công nghệ trong chấm điểm tín dụng; 3- Vay tín chấp cá nhân; 4- Vay mua trả góp; 5- Vay vốn lưu động trực tuyến; 6- Tín dụng ngang hàng (P2P Lending); 7- Thẻ tín dụng số; 8- Quản lý rủi ro tín dụng trong môi trường số",
+   "cloCodes": [
+    "CLO4"
+   ]
+  },
+  {
+   "code": "CH07",
+   "title": "Chương 7: Quản lý và đầu tư số",
+   "description": "1- Khái niệm chung; 2- Dịch vụ tư vấn đầu tư tự động; 3- Ứng dụng số trong quản lý danh mục đầu tư",
+   "cloCodes": [
+    "CLO4"
+   ]
+  },
+  {
+   "code": "CH08",
+   "title": "Chương 8: Nghiệp vụ bảo hiểm và dịch vụ tài chính tích hợp",
+   "description": "1- Một số vấn đề chung; 2- Bancassurance trong ngân hàng số; 3- Các sản phẩm tài chính tích hợp: Quản lý tài sản và bảo hiểm số hóa",
+   "cloCodes": [
+    "CLO4",
+    "CLO5"
+   ]
+  },
+  {
+   "code": "CH09",
+   "title": "Chương 9: Quản trị rủi ro và bảo mật thông tin trong ngân hàng số",
+   "description": "1- Rủi ro trong hoạt động ngân hàng số: Pháp lý, bảo mật, gian lận; 2- Công cụ và giải pháp bảo vệ khách hàng; 3- Phòng chống gian lận trong ngân hàng số; 4- Chính sách bảo mật và tuân thủ pháp luật",
+   "cloCodes": [
+    "CLO1"
+   ]
+  },
+  {
+   "code": "CH10",
+   "title": "Chương 10: Dịch vụ khách hàng và các xu hướng trong ngân hàng số",
+   "description": "1- Ứng dụng AI và chatbot trong chăm sóc khách hàng; 2- Quản lý trải nghiệm khách hàng đa kênh; 3- Ngân hàng số và fintech; 4- Ngân hàng không giấy tờ",
+   "cloCodes": [
+    "CLO2"
+   ]
+  }
+ ],
+ "DMSY233208": [
+  {
+   "code": "CH1",
+   "title": "Chương 1: TỔNG QUAN",
+   "description": "Giới thiệu các khái niệm cơ bản.; Các đặc điểm của hướng tiếp cận cơ sở dữ liệu.; Những đối tượng làm việc với cơ sở dữ liệu.; Ưu điểm của việc sử dụng DBMS.; Mô hình dữ liệu, lược đồ dữ liệu và thể hiện của dữ liệu.; Kiến trúc hệ quản trị cơ sở dữ liệu và vấn đề phụ thuộc dữ liệu.; Ngôn ngữ và giao diện cơ sở dữ liệu.; Môi trường hệ cơ sở dữ liệu.; Phân loại các hệ quản trị cơ sở dữ liệu.; Thuyết giảng, thảo luận nhóm, trình chiếu; Nghe giảng, ghi chú; Trả lời câu hỏi và làm bài tập",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH2",
+   "title": "Chương 2: MÔ HÌNH DỮ LIỆU QUAN HỆ VÀ CÁC RÀNG BUỘC",
+   "description": "Các khái niệm cơ bản về mô hình dữ liệu quan hệ; Khái niệm về RBTV; Phân loại các RBTV; Làm bài tập; Thuyết giảng, thảo luận nhóm, trình chiếu; Nghe giảng, ghi chú; Trả lời câu hỏi và Làm bài tập",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH3",
+   "title": "Chương 3: NGÔN NGỮ ĐẠI SỐ QUAN HỆ",
+   "description": "Giới thiệu đại số quan hệ; Phép chọn, phép chiếu, phép đặt lại tên.; Các phép toán trên tập hợp; Phép kết; Phép kết đệ quy; Hàm gộp và gom nhóm; Thuyết giảng, thảo luận nhóm, trình chiếu; Nghe giảng, ghi chú; Trả lời câu hỏi và Làm bài tập",
+   "cloCodes": [
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH4",
+   "title": "Chương 4: NGÔN NGỮ TRUY VẤN SQL",
+   "description": "Nhóm lệnh truy vấn dữ liệu; Các hàm tính toán (Aggregate Functions); Các phép toán tập hợp; Các lệnh cập nhật dữ liệu; Các lệnh khai báo cấu trúc CSDL; Làm bài tập; Thực hành trên máy; Thuyết giảng, thảo luận nhóm, trình chiếu; Nghe giảng, ghi chú; Trả lời câu hỏi và làm bài tập",
+   "cloCodes": [
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH5",
+   "title": "Chương 5: PHỤ THUỘC HÀM VÀ CÁC DẠNG CHUẨN",
+   "description": "Phụ thuộc hàm; Hệ quả của 1 tập phụ thuộc hàm; Hệ luật dẫn Armstrong; Bao đóng của F (Closure of F); Bao đóng của 1 tập thuộc tính X đối với F; Thuật toán xác định X+F; Khóa và thuật toán xác định tất cả các khóa của một lược đồ quan hệ; Phân rã bảo toàn thông tin, bảo toàn PTH; Các dạng chuẩn: 1, 2, 3 và Boye_Codd; Chuẩn hóa lược đồ quan hệ.; Thuyết giảng, thảo luận nhóm, trình chiếu; Nghe giảng, ghi chú; Trả lời câu hỏi và làm bài tập",
+   "cloCodes": [
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH6",
+   "title": "Chương 6: THIẾT KẾ CƠ SỞ DỮ LIỆU",
+   "description": "Quy trình thiết kế CSDL; Mô hình thực thể - kết hợp (ERD); Các khái niệm cơ bản trong ERD; Mô hình thực thể - kết hợp mở rộng (EER); Chuyển mô hình ERD sang mô hình quan hệ; Thuyết giảng, thảo luận nhóm, trình chiếu; Nghe giảng, ghi chú; Trả lời câu hỏi và làm bài tập",
+   "cloCodes": [
+    "CLO3"
+   ]
+  }
+ ],
+ "DTAI230710": [
+  {
+   "code": "CH1",
+   "title": "Chương 1: GIỚI THIỆU VỀ CHUYỂN ĐỔI SỐ",
+   "description": "1.1. Định nghĩa về chuyển đổi số Bus; 1.2. Vai trò của chuyển đổi số; 1.3. Các lĩnh vực trọng tâm của chuyển đổi số trong doanh nghiệp; 1.4. Bối cảnh chuyển đổi số trong và ngoài nước hiện này; 1.5. Các công nghệ mới trong công cuộc chuyển đổi số",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3",
+    "CLO4"
+   ]
+  },
+  {
+   "code": "CH2",
+   "title": "Chương 2: GIỚI THIỆU VỀ TRÍ TUỆ NHÂN TẠO TRONG BỐI CẢNH CHUYỂN ĐỔI SỐ",
+   "description": "2.1. Khái niệm Trí tuệ nhân tạo, quá trình tiến hóa và các thành phần; 2.2. Các xu hướng chính của Trí tuệ nhân tạo; 2.3. Một số bài toán thường gặp; 2.4. Trí tuệ nhân tạo và Dữ liệu lớn (Big Data); 2.5. Trí tuệ nhân tạo trong bối cảnh chuyển đổi số; 2.6. Sơ lược về một chiến lược Trí tuệ nhân tạo trong thời đại số",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3",
+    "CLO4"
+   ]
+  },
+  {
+   "code": "CH3",
+   "title": "Chương 3: CHIẾN LƯỢC TRIỂN KHAI CHUYỂN ĐỔI SỐ",
+   "description": "3.1 Thu hẹp khoảng trống; 3.2 Khám phá; 3.3 Lặp lại; 3.4 Sử dụng đòn bẩy; 3.5 Khuếch tán",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH4",
+   "title": "Chương 4: NĂNG LỰC CỦA TỔ CHỨC",
+   "description": "4.1 Ba nền tảng chính trong chuyển đổi số: cải thiện cốt lõi, xây dựng mô hình kinh doanh; mới và phát triển các khả năng số.; 4.2 Vai trò của công nghệ trong chuyển đổi số; 4.3 Trí tuệ nhân tạo và dữ liệu lớn: cơ hội và thách thức",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3",
+    "CLO4",
+    "CLO5"
+   ]
+  },
+  {
+   "code": "CH5",
+   "title": "Chương 5: TÁC ĐỘNG CỦA CHUYỂN ĐỔI SỐ VÀ AI ĐẾN MÔ HÌNH KINH DOANH",
+   "description": "5.1 Chuyển đổi số và mô hình kinh doanh; 5.2 Văn hóa doanh nghiệp chuyển đổi số; 5.3 Các khuyến nghị cho doanh nghiệp chuyển đổi số",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3",
+    "CLO4",
+    "CLO5"
+   ]
+  },
+  {
+   "code": "CH6",
+   "title": "Chương 6: THÁCH THỨC VÀ BÀI HỌC THỰC TIỄN",
+   "description": "6.1 Công cụ đánh giá mức độ sẵn sàng ở SMEs; 6.2 Tình huống tại các doanh nghiệp Thương mại điện tử; 6.3 Tình huống tại các tổ chức tài chính – ngân hàng; 6.4 Tình huống tại các doanh nghiệp sản xuất; 6.5 Ví dụ điển hình, tình huống thực tiễn",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3"
+   ]
+  }
+ ],
+ "ECON240206": [
+  {
+   "code": "CH1",
+   "title": "Chương 1: Khái quát kinh tế học",
+   "description": "Khái niệm kinh tế học, kinh tế vi mô, kinh tế vĩ mô và mối quan hệ, kinh tế học thực chứng, kinh tế học chuẩn tắc.; Các vấn đề cơ bản của kinh tế học:; Sự khan hiếm và sự lựa chọn; Nguyên tắc lựa chọn; Đường giới hạn khả năng sản xuất; Chi phí cơ hội; Các mô hình kinh tế",
+   "cloCodes": [
+    "CLO1"
+   ]
+  },
+  {
+   "code": "CH2",
+   "title": "Chương 2: Cung – cầu và cân bằng thị trường",
+   "description": "Cầu; Các khái niệm; Các yếu tố làm dịch chuyển đường cầu; Sự co giãn của cầu; Cầu cá nhân và cầu thị trường; Cung; Các yếu tố làm dịch chuyển đường cung; Sự co giãn của cung; Cân bằng cung cầu; Điểm cân bằng thị trường; Sự dịch chuyển điểm cân bằng thị trường; Can thiệp của chính phủ vào thị trường: giá trần, giá sàn, thuế; Các PPGD chính:; Thuyết trình; Trình chiếu powerpoint; Thảo luận",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO6"
+   ]
+  },
+  {
+   "code": "CH3",
+   "title": "Chương 3: Sự lựa chọn của người tiêu dùng",
+   "description": "Các khái niệm; Hữu dụng; Tổng hữu dụng; Hữu dụng biên; Mối quan hệ giữa tổng hữu dụng và hữu dụng biên; Phân tích đường đẳng ích và đường ngân sách; Đường đẳng ích/bàng quang; Đường ngân sách; Cân bằng tiêu dùng (lựa chọn tiêu dùng tối ưu)",
+   "cloCodes": [
+    "CLO1",
+    "CLO3",
+    "CLO6"
+   ]
+  },
+  {
+   "code": "CH4",
+   "title": "Chương 4: Lý thuyết và chi phí sản xuất",
+   "description": "Lý thuyết sản xuất; Cái khái niệm về yếu tố sản xuất cố định, yếu tố sản xuất biến đổi, ngắn hạn và dài hạn trong sản xuất; Hàm sản xuất; Năng suất trung bình; Năng suất biên; Phối hợp đầu vào để có chi phí thấp nhất hoặc sản lượng tối đa; Đường đẳng lượng; Đường đẳng phí; Phối hợp đầu vào tối ưu; Chi phí sản xuất; Các khái niệm: chi phí kế toán, chi phí cơ hội, chi phí kinh tế; Các loại chi phí tổng trong ngắn hạn; Các loại chi phí đơn vị trong ngắn hạn; Mối quan hệ giữa MC và AC; Mối quan hệ giữa MC và AVC; Sản lượng tối ưu",
+   "cloCodes": [
+    "CLO1",
+    "CLO3",
+    "CLO6"
+   ]
+  },
+  {
+   "code": "CH5",
+   "title": "Chương 5: Các loại thị trường",
+   "description": "Các khái niệm về doanh thu và lợi nhuận; Thị trường cạnh tranh hoàn hảo; Đặc điểm của thị trường cạnh tranh hoàn hảo; Đặc điểm của doanh nghiệp trong thị trường cạnh tranh hoàn hảo; Hành vi của doanh nghiệp trong thị trường cạnh tranh hoàn hảo; Thị trường độc quyền hoàn hảo; Đặc điểm của thị trường độc quyền hoàn hảo; Đặc điểm của doanh nghiệp trong thị trường độc quyền hoàn hảo; Các lý do dẫn đến độc quyền hoàn hảo; Hành vi của các doanh nghiệp trong thị trường độc quyền hoàn hảo",
+   "cloCodes": [
+    "CLO1",
+    "CLO3",
+    "CLO6"
+   ]
+  },
+  {
+   "code": "CH6",
+   "title": "Chương 6: Sản lượng quốc gia",
+   "description": "Mục tiêu và công cụ vĩ mô; Mục tiêu; Công cụ; Khái niệm về các thành tố trong tính toán sản lượng quốc gia; Khái niệm Tổng sản phẩm quốc nội (GDP) và Tổng sản phẩm quốc dân (GNP); Tổng sản phẩm quốc nội; Tổng sản phẩm quốc dân; Phân biệt GDP và GNP; Tính toán các chỉ tiêu kinh tế: GDP, GNP, NIA, NNP, NDP, NI, PI, DI; Sơ đồ chu chuyển kinh tế",
+   "cloCodes": [
+    "CLO1",
+    "CLO4",
+    "CLO6"
+   ]
+  },
+  {
+   "code": "CH7",
+   "title": "Chương 7: Tổng cung - tổng cầu và cân bằng sản lượng quốc gia",
+   "description": "Tổng cung, tổng cầu; Sản lượng tiềm năng; Tỉ lệ thất nghiệp theo định luật OKUN; Cân bằng của tổng cung – tổng cầu; Xác định sản lượng cân bằng trong mô hình kinh tế đơn giản; Tiêu dùng, tiết kiệm và đầu tư; Số nhân tổng cầu; Sự thay đổi của điểm cân bằng; Xác định sản lượng cần bằng trong mô hình kinh tế đóng có chính phủ; Chi tiêu chính phủ, thuế; Xác định sản lượng cân bằng trong mô hình kinh tế đóng có chính phủ; Tình trạng ngân sách khi sản lượng cân bằng; Xác định sản lượng cân bằng trong mô hình kinh tế mở; Nhập khẩu, Xuất khẩu; Tình trạng cán cân ngoại thương, tình trạng ngân sách khi sản lượng cân bằng; Chính sách tài khóa; Định lượng của chính sách tài khóa",
+   "cloCodes": [
+    "CLO1",
+    "CLO4",
+    "CLO6"
+   ]
+  },
+  {
+   "code": "CH8",
+   "title": "Chương 8: Tiền tệ và chính sách tiền tệ",
+   "description": "Tiền tệ; Khái niệm tiền; Chức năng của tiền; Các hình thái biểu hiện của tiền; Khối lượng tiền; Ngân hàng; Ngân hàng TW và chức năng của ngân hàng TW; Ngân hàng thương mại và chức năng của ngân hàng thương mại; Tiền ngân hàng và số nhân tiền tệ; Công cụ làm thay đổi khối lượng tiền của ngân hàng TW; Thị trường tiền tệ; Cung tiền; Cầu tiền; Cân bằng thị trường tiền tệ; Chính sách tiền tệ; Khái niệm chính sách tiền tệ; Các công cụ của chính sách tiền tệ; Tác động của chính sách tiền tệ; Định lượng cho chính sách tiền tệ",
+   "cloCodes": [
+    "CLO1",
+    "CLO5",
+    "CLO6"
+   ]
+  },
+  {
+   "code": "CH9",
+   "title": "Chương 9: Lạm phát và thất nghiệp",
+   "description": "Lạm phát; Khái niệm; Phân loại lạm phát; Tác động của lạm phát; Cách khắc phục; Thất nghiệp; Mối quan hệ giữa lạm phát và thất nghiệp; Ôn tập chung",
+   "cloCodes": [
+    "CLO1"
+   ]
+  }
+ ],
+ "EMAR431108": [
+  {
+   "code": "CH1",
+   "title": "Chương 1: Giới thiệu về digital marketing",
+   "description": "Digital marketing là gì?; Giới thiệu chiến lược digital marketing; Giới thiệu các giao thức digital marketing",
+   "cloCodes": [
+    "CLO1"
+   ]
+  },
+  {
+   "code": "CH2",
+   "title": "Chương 2: Phân tích thị trường online: môi trường vi mô",
+   "description": "Phân tích thị trường online; Các mức độ nhu cầu; Sự lựa chọn của khách hàng và ảnh hưởng về kỹ thuật số; Hành vi mua của khách hàng online; Đối thủ cạnh tranh; Nhà cung cấp; Các mô hình kinh doanh e-commerce",
+   "cloCodes": [
+    "CLO1"
+   ]
+  },
+  {
+   "code": "CH3",
+   "title": "Chương 3: Môi trường vĩ mô Internet",
+   "description": "Sự thay đổi môi trường; Những yếu tố kỹ thuật; Những yếu tố kinh tế; Những yếu tố chính trị; Những yếu tố pháp lý; Những yếu tố xã hội; Những yếu tố văn hóa",
+   "cloCodes": [
+    "CLO1"
+   ]
+  },
+  {
+   "code": "CH4",
+   "title": "Chương 4: Chiến lược Digital marketing",
+   "description": "Chiến lược digital marketing tích hợp; Phương pháp chiến lược chung; Phân tích tình huống; Thiết lập mục tiêu chiến lược; Thực hiện chiến lược",
+   "cloCodes": [
+    "CLO1"
+   ]
+  },
+  {
+   "code": "CH5",
+   "title": "Chương 5: Marketing mix với Internet",
+   "description": "Sản phẩm; Giá; Phân phối; Chiêu thị",
+   "cloCodes": [
+    "CLO1"
+   ]
+  },
+  {
+   "code": "CH6",
+   "title": "Chương 6: Sử dụng các kênh truyền thông kỹ thuật số",
+   "description": "Search engine marketing; Online PR; Online partnerships; Interactive display advertising; E-mail marketing and mobile text messaging; Social media and viral marketing; Hướng dẫn làm Báo cáo bài tập nhóm và Thuyết trình; Nộp báo cáo và thuyết trình về chiến lược digital marketing của một dự án cụ thể của nhóm.",
+   "cloCodes": [
+    "CLO1",
+    "CLO2"
+   ]
+  }
+ ],
+ "EMET230606": [
+  {
+   "code": "CH1",
+   "title": "Chương 1: Mở đầu",
+   "description": "Kinh tế lượng là gì?; Phương pháp luận của Kinh tế lượng; Những câu hỏi cho một nhà kinh tế lượng; Dữ liệu cho nghiên cứu kinh tế lượng; Vai trò của máy vi tính và phầm mềm chuyên dụng",
+   "cloCodes": [
+    "CLO1"
+   ]
+  },
+  {
+   "code": "CH2",
+   "title": "Chương 2: Ôn tập xác suất thống kê",
+   "description": "Xác suất; Thống kê mô tả; Thống kê suy diễn",
+   "cloCodes": [
+    "CLO1"
+   ]
+  },
+  {
+   "code": "CH3",
+   "title": "Chương 3: Hồi quy hai biến (hồi quy đơn)",
+   "description": "Giới thiệu; Hàm hồi quy tổng thể và hàm hồi quy mẫu; Ước lượng các hệ số mô hình (OLS); Khoảng tin cậy và kiểm định giả thuyết các hệ số hồi quy; Độ thích hợp của hàm hồi qui – R2; Trình bày kết quả phân tích hồi quy; Dự báo bằng mô hình hồi qui hai biến; Lựa chọn dạng hàm số cho mô hình; Sử dụng phần mềm Excel, Eview ước lượng được các hệ số hồi quy, kiểm định và dự báo",
+   "cloCodes": [
+    "CLO1",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH4",
+   "title": "Chương 4: Hồi quy bội",
+   "description": "Xây dựng mô hình; Ước lượng tham số của mô hình; R2 và R2 hiệu chỉnh; Kiểm định mô hình; Lựa chọn mô hình; Sử dụng phần mềm Excel, Eview ước lượng được các hệ số hồi quy, kiểm định và dự báo",
+   "cloCodes": [
+    "CLO1",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH5",
+   "title": "Chương 5: Đa cộng tuyến",
+   "description": "Giới thiệu; Đa cộng tuyến hoàn hảo; Gần đa cộng tuyến; Các ứng dụng",
+   "cloCodes": [
+    "CLO1",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH6",
+   "title": "Chương 6: Hồi quy với biến định tính",
+   "description": "Giới thiệu; Biến độc lập định tính; Biến phụ thuộc định tính; Hướng dẫn thực hiện trên Eviews",
+   "cloCodes": [
+    "CLO1",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH7",
+   "title": "Chương 7: Phương sai sai số thay đổi",
+   "description": "Giới thiệu; Tác động của phương sai thay đổi; Phát hiện phương sai thay đổi; Kiểm định phương sai thay đổi",
+   "cloCodes": [
+    "CLO1",
+    "CLO3"
+   ]
+  }
+ ],
+ "ENIN220210": [
+  {
+   "code": "CH1",
+   "title": "Thực tập tại doanh nghiệp",
+   "description": "Sinh viên thực tập doanh nghiệp trong 4 tuần tại các tổ chức hoặc doanh nghiệp sản xuất, thương mại hoặc dịch vụ, tìm hiểu các hoạt động thực tế của một vị trí Công nghệ tài chính tại đơn vị. Áp dụng kiến thức đã học đề xuất ý tưởng cải tiến cho hoạt động được tham gia tại doanh nghiệp.; Giảng viên hướng dẫn sinh viên lựa chọn, xác định vấn đề nghiên cứu, xây dựng đề cương và viết báo cáo thực tập doanh nghiệp theo đúng quy định.",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3",
+    "CLO4"
+   ]
+  }
+ ],
+ "EPAY431408": [
+  {
+   "code": "CH01",
+   "title": "Chương 1: Giới thiệu về Thanh toán Điện tử",
+   "description": "Định nghĩa và phạm vi của thanh toán điện tử.; Quá trình phát triển lịch sử của các hệ thống thanh toán.; So sánh giữa hệ thống thanh toán truyền thống và hiện đại.; Lợi ích của thanh toán điện tử: thuận tiện, nhanh chóng, tiết kiệm chi phí.; Thách thức: gian lận, chấp nhận công nghệ, và rào cản kỹ thuật.",
+   "cloCodes": [
+    "CLO1"
+   ]
+  },
+  {
+   "code": "CH02",
+   "title": "Chương 2: Kiến trúc Hệ thống Thanh toán Điện tử",
+   "description": "Các thành phần chính: Cổng thanh toán, bộ xử lý thanh toán, ngân hàng phát hành, ngân hàng thanh toán, và thương nhân.; Chu trình giao dịch: Ủy quyền, đối soát, thanh toán và xử lý hoàn tiền.; Tổng quan về các giao thức thanh toán: HTTPS, SSL/TLS, và ISO 8583.",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3",
+    "CLO4"
+   ]
+  },
+  {
+   "code": "CH03",
+   "title": "Chương 3: Các phương thức và công nghệ thanh toán",
+   "description": "Thanh toán bằng thẻ: Thẻ tín dụng, thẻ ghi nợ, và thẻ trả trước.; Ví điện tử; Chuyển khoản ngân hàng: Hệ thống thanh toán thời gian thực",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3",
+    "CLO4"
+   ]
+  },
+  {
+   "code": "CH04",
+   "title": "Chương 4: Hệ thống thanh toán trực tuyến",
+   "description": "Tích hợp hệ thống thanh toán trong thương mại điện tử.; Vai trò của các bộ tổng hợp thanh toán.; Lợi ích của các hệ thống thanh toán định kỳ và thuê bao.",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3",
+    "CLO4"
+   ]
+  },
+  {
+   "code": "CH05",
+   "title": "Chương 5: Bảo mật trong Thanh toán Điện tử",
+   "description": "Các mối đe dọa: Gian lận, lừa đảo phishing, và vi phạm dữ liệu.; Kỹ thuật bảo mật: Mã hóa, tokenization, và sinh trắc học.; Hệ thống xác thực: OTP, 3D Secure, và xác thực hai yếu tố (2FA).",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3",
+    "CLO4"
+   ]
+  },
+  {
+   "code": "CH06",
+   "title": "Chương 6: Quy định và Khung pháp lý",
+   "description": "Các quy định chính: PSD2, GDPR, PCI DSS.; Chính sách AML và KYC.; Tuân thủ thanh toán xuyên biên giới và các vấn đề thuế.",
+   "cloCodes": [
+    "CLO1",
+    "CLO3",
+    "CLO4"
+   ]
+  },
+  {
+   "code": "CH07",
+   "title": "Chương 7: Xu hướng mới nổi trong hệ thống thanh toán",
+   "description": "Đổi mới FinTech: BNPL, ngân hàng mở, tài chính tích hợp.; Blockchain và tiền điện tử trong thanh toán.; AI trong phát hiện gian lận và cá nhân hóa.",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3",
+    "CLO4"
+   ]
+  },
+  {
+   "code": "CH08",
+   "title": "Chương 8: API Thanh toán và Tích hợp",
+   "description": "Giới thiệu về API thanh toán: chức năng và tích hợp.; Các API phổ biến.; Thử nghiệm trong môi trường sandbox.",
+   "cloCodes": [
+    "CLO1",
+    "CLO3",
+    "CLO4"
+   ]
+  },
+  {
+   "code": "CH09",
+   "title": "Chương 9: Hệ thống thanh toán toàn cầu",
+   "description": "Thách thức trong thanh toán xuyên biên giới; Hệ thống thanh toán thời gian thực: UPI, SEPA, FedNow.; Các nền tảng thanh toán quốc tế phổ biến: Wise, Payoneer.",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3",
+    "CLO4"
+   ]
+  },
+  {
+   "code": "CH10",
+   "title": "Chương 10: Tương lai của Thanh toán Điện tử",
+   "description": "IoT và thiết bị kết nối trong thanh toán.; Hệ thống thanh toán sinh trắc học và điều khiển bằng giọng nói.; Tài chính phi tập trung (DeFi)",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3"
+   ]
+  }
+ ],
+ "FIAN331410": [
+  {
+   "code": "CH1",
+   "title": "Chương 1: Tổng quan về phân tích báo cáo tài chính",
+   "description": "Giới thiệu về báo cáo tài chính; Khái niệm và phân loại báo cáo tài chính; Đánh giá độ tin cậy của báo cáo tài chính; Đọc và kiểm tra hệ thống báo cáo tài chính; Tổng quan về phân tích báo cáo tài chính; Khái niệm, ý nghĩa và nhiệm vụ của phân tích báo cáo tài chính; Đối tượng nghiên cứu của phân tích báo cáo tài chính; Các phương pháp phân tích báo cáo tài chính; Tổ chức phân tích báo cáo tài chính",
+   "cloCodes": [
+    "CLO1"
+   ]
+  },
+  {
+   "code": "CH2",
+   "title": "Chương 2: Phân tích các báo cáo tài chính",
+   "description": "Phân tích bảng cân đối kế toán; Mục đích của việc phân tích; Phân tích biến động tài sản và nguồn vốn; Phân tích kết cấu tài sản và nguồn vốn; Phân tích mối quan hệ giữa tài sản và nguồn vốn; Phân tích báo cáo kết quả hoạt động kinh doanh; Phân tích biến động doanh thu, chi phí và lợi nhuận; Phân tích kết cấu doanh thu, chi phí và lợi nhuận; Phân tích báo cáo lưu chuyển tiền tệ; Phân tích biến động dòng tiền; Phân tích kết cấu lưu chuyển thuần của các hoạt động; Mối quan hệ giữa các dòng lưu chuyển; Phân tích khả năng thanh toán từ lưu chuyển tiền tệ ròng hoạt động kinh doanh",
+   "cloCodes": [
+    "CLO2",
+    "CLO3",
+    "CLO4"
+   ]
+  },
+  {
+   "code": "CH3",
+   "title": "Chương 3: Phân tích tổng quan tình hình tài chính",
+   "description": "Phân tích khái quát tình hình tài chính của doanh nghiệp; Mục đích của việc phân tích; Đánh giá tình hình huy động nguồn vốn; Đánh giá tính tự chủ trong hoạt động tài chính; Đánh giá khả năng thanh toán của doanh nghiệp; Đánh giá khả năng sinh lời; Phân tích tình hình đảm bảo nguồn vốn cho hoạt động kinh doanh; Nội dung phân tích tình hình đảm bảo vốn theo quan điểm nguồn tài trợ",
+   "cloCodes": [
+    "CLO2",
+    "CLO3",
+    "CLO4"
+   ]
+  },
+  {
+   "code": "CH4",
+   "title": "Chương 4: Phân tích tỷ số tài chính",
+   "description": "Kiểm tra giữa kỳ (ND: chương 1, 2, 3) tối thiểu 60 phút – 2 đề (1); chương 4: (5); Những vấn đề chung về phân tích tỷ số tài chính; Khái niệm; Mục đích; Nội dung phân tích; Phân tích các tỷ số tài chính; Phân tích tỷ số đánh giá khả năng thanh toán; Phân tích tỷ số đánh giá hiệu quả hoạt động; Phân tích tỷ số đánh giá cơ cấu tài chính; Phân tích đánh giá khả năng sinh lời; Phân tích tỷ số đánh giá giá thị trường; Phân tích tỷ số khả năng tăng trưởng",
+   "cloCodes": [
+    "CLO2",
+    "CLO3",
+    "CLO4"
+   ]
+  },
+  {
+   "code": "CH5",
+   "title": "Chương 5: Phân tích tình hình công nợ và khả năng thanh toán",
+   "description": "Phân tích tình hình công nợ phải thu, phải trả; Đặc điểm hoạt động kinh doanh và cơ chế tài chính ảnh hưởng đến các chỉ tiêu phân tích tình hình công nợ phải thu, phải trả; Ý nghĩa phân tích tình hình công nợ; Phân tích tình hình công nợ phải thu; Phân tích tình hình công nợ phải trả,; Phân tích khả năng thanh toán; Phân tích khả năng thanh toán nợ ngắn hạn; Phân tích khả năng thanh toán nợ dài hạn; Phân tích khả năng thanh toán thông qua báo cáo lưu chuyển tiền tệ",
+   "cloCodes": [
+    "CLO2",
+    "CLO3",
+    "CLO4"
+   ]
+  },
+  {
+   "code": "CH6",
+   "title": "Chương 6: Dự báo chỉ tiêu trên báo cáo tài chính",
+   "description": "Tổng quan về dự báo các chỉ tiêu trên báo cáo tài chính; Khái niệm và ý nghĩa của dự báo các chỉ tiêu trên báo cáo tài chính; Phương pháp dự báo các chỉ tiêu tài chính; Trình tự dự báo các chỉ tiêu tài chính; Dự báo chỉ tiêu trên bảng cân đối kế toán; Xác định mối quan hệ giữa các chỉ tiêu trên bảng cân đối kế toán với doanh thu thuần tiêu thụ; Xác định trị số của các chỉ tiêu dự báo; Dự báo chỉ tiêu trên báo cáo kết quả hoạt động kinh doanh; Xác định mối quan hệ giữa các chỉ tiêu trên báo cáo kết quả hoạt động kinh doanh với doanh thu thuần tiêu thụ; Dự báo các chỉ tiêu trên báo cáo kết quả hoạt động kinh doanh; Dự báo chỉ tiêu lưu chuyển tiền tệ thuần trong kỳ; Xác định mối quan hệ giữa tiền và tương đương tiền với các chỉ tiêu trên bảng cân đối kế toán; Dự báo dòng tiền lưu chuyển thuần",
+   "cloCodes": [
+    "CLO2",
+    "CLO3",
+    "CLO4"
+   ]
+  },
+  {
+   "code": "CH7",
+   "title": "Chương 7: Phân tích báo cáo tài chính trong các ngân hàng thương mại",
+   "description": "Kiểm tra giữa kỳ (ND: chương 4, 5, 6) tối thiểu 60 phút – 2 đề (1); chương 7: (5); Đặc điểm hoạt động kinh doanh và chức năng của ngân hàng thương mại trong nền kinh tế thị trường; Đặc điểm kinh doanh của ngân hàng thương mại trong nền kinh tế thị trường; Chức năng của ngân hàng thương mại trong nền kinh tế thị trường; Nội dung phân tích báo cáo tài chính của ngân hàng thương mại; Phân tích tình hình biến động tài sản, nguồn vốn; Phân tích tình hình vốn tự có; Phân tích tình hình huy động vốn; Phân tích tình hình dự trữ và khả năng thanh toán; Phân tích tình hình tín dụng; Phân tích tình hình thu nhập và chi phí; Phân tích lợi nhuận và khả năng sinh lời; Phân tích dấu hiệu rủi ro và an toàn vốn; Ví dụ minh họa",
+   "cloCodes": [
+    "CLO2",
+    "CLO3",
+    "CLO4"
+   ]
+  }
+ ],
+ "FIMA430807": [
+  {
+   "code": "CH01",
+   "title": "Chương 1: Tổng quan về Quản trị Tài chính công ty",
+   "description": "Khái quát về tài chính và quản trị tài chính; Chức năng Vai trò của nhà quản trị tài chính; Nội dung Quản trị tài chính công ty; Các yếu tố tác động đến quản trị tài chính",
+   "cloCodes": [
+    "CLO1"
+   ]
+  },
+  {
+   "code": "CH02",
+   "title": "Chương 2: Giá trị tiền tệ theo thời gian",
+   "description": "1.Khái quát về thời giá dòng tiền và lãi suất; 2.Giá trị tương lai của dòng tiền; 3.Giá trị hiện tại của dòng tiền",
+   "cloCodes": [
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH03",
+   "title": "Chương 3: Rủi ro và tỷ suất lợi nhuận",
+   "description": "1.Một số vấn đề chung về rủi ro, lợi nhuận; 2.Đo lường rủi ro của một khoản đầu tư; 3.Đo lường rủi ro của một danh mục đầu tư; 4.Mô hình định giá tài sản vốn",
+   "cloCodes": [
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH04",
+   "title": "Chương 4: Định giá tài sản tài chính",
+   "description": "1.Một số vấn đề chung về chi phí sử dụng vốn; 2. Xác định chi phí sử dụng vốn trái phiếu; 3.Xác định chi phí sử dụng vốn cổ phiếu",
+   "cloCodes": [
+    "CLO2",
+    "CLO4"
+   ]
+  },
+  {
+   "code": "CH05",
+   "title": "Chương 5: Xác định chi phí sử dụng vốn và nguồn tài trợ dài hạn",
+   "description": "1.Một số vấn đề chung về tài sản tài chính; 2.Định giá trái phiếu; 3.Định giá cổ",
+   "cloCodes": [
+    "CLO4"
+   ]
+  },
+  {
+   "code": "CH06",
+   "title": "Chương 6: Hoạch định ngân sách đầu tư",
+   "description": "1.Một số vấn đề chung về hoạch định ngân sách đầu tư; 2. Hoạch định dòng tiền đầu tư; 3.Thẩm định dự án đầu tư; 4. Vận dụng các tiêu chí thẩm định để đánh giá dự án đầu tư trong những điều kiện đặc biệt",
+   "cloCodes": [
+    "CLO5"
+   ]
+  },
+  {
+   "code": "CH07",
+   "title": "Chương 7: Hoạch định lợi nhuận và xác định cơ cấu vốn tối ưu",
+   "description": "1. Một số vấn đề chung về cơ cấu vốn; 2. Hệ thống đòn bẩy và hoạch định lợi nhuận; 3. Xác định chi phí sử dụng vốn biên tế",
+   "cloCodes": [
+    "CLO5"
+   ]
+  },
+  {
+   "code": "CH08",
+   "title": "Chương 8: Phân tích tài chính và Hoạch định nhu cầu ngân quỹ",
+   "description": "1. Một số vấn đề chung về Báo cáo tài chính; 2. Phân tích tài chính; 3. Hoạch định nhu cầu ngân quỹ ngắn hạn; 4. Hoạch định nhu cầu ngân quỹ dài hạn",
+   "cloCodes": [
+    "CLO5"
+   ]
+  },
+  {
+   "code": "CH09",
+   "title": "Chương 9: Quản trị nhu cầu vốn luân chuyển",
+   "description": "1. Một số vấn đề chung về Vốn luận chuyển; 2. Quản trị tiền mặt và chứng khoán thanh khỏan cao; 3. Quản trị các khoản phải thu; 4. Quản trị tồn kho",
+   "cloCodes": [
+    "CLO4"
+   ]
+  },
+  {
+   "code": "CH10",
+   "title": "Chương 10: Chính sách cổ tức, M/A và định giá doanh nghiệp",
+   "description": "1. Một số vấn đề chung về chính sách cổ tức; 2. Các yếu tố ảnh hưởng đến chính sách cổ tức; 3. Xây dựng chính sách cổ tức; 4. Xác định giá trị vốn chủ sở hữu; 5. Định giá trị doanh nghiệp",
+   "cloCodes": [
+    "CLO5"
+   ]
+  }
+ ],
+ "FIMA431907": [
+  {
+   "code": "CH1",
+   "title": "Chương 1: Tổng quan về Tài chính quốc tế",
+   "description": "1.1. Một số vấn đề chung về quản trị tài chính đa quốc gia; 1.2. Dòng vốn thương mại quốc tế; 1.3. Các thị trường tài chính quốc tế",
+   "cloCodes": [
+    "CLO1",
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH2",
+   "title": "Chương 2: Các công cụ tài chính quốc tế",
+   "description": "2.1. Tỷ giá hối đoái; 2.2. Thị trường ngoại hối; 2.3. Xác định tỷ giá hối đoái; 2.4. Kinh doanh tỷ giá trên thị trường tiền tệ; 2.5. Kinh doanh tỷ giá trên thị trường phái sinh tiền tệ",
+   "cloCodes": [
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH3",
+   "title": "Chương 3: Các học thuyết kinh doanh tài chính quốc tế",
+   "description": "3.1. Vai trò của Chính phủ trong điều hành tỷ giá hối đoái; 3.2. Lý thuyết ngang giá lãi suất và Arbitrage quốc tế; 3.3. Lý thuyết ngang giá sức mua (PPP),; 3.4. Hiệu ứng Fisher quốc tế (IFE)",
+   "cloCodes": [
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH4",
+   "title": "Chương 4: Quản trị rủi ro hối đoái",
+   "description": "4.1. Dự báo tỷ giá hối đoái; 4.2. Đo lường rủi ro giao động tỷ giá; 4.3. Quản trị rủi ro giao dịch; 4.4. Quản trị rủi ro kinh tế; 4.5. Quản trị rủi ro quy đổi",
+   "cloCodes": [
+    "CLO3",
+    "CLO4"
+   ]
+  },
+  {
+   "code": "CH5",
+   "title": "Chương 5: Hoạch định ngân sách vốn MNC",
+   "description": "5.1. Đầu tư trực tiếp nước ngoài MNC; 5.2. Chi phí vốn cho đầu tư MNC; 5.3. Hoạch định ngân sách vốn đa quốc gia; 5.4. Quản lý và kiểm soát công ty quốc tế; 5.5. Phân tích rủi ro quốc gia đến hoạch định ngân sách vốn",
+   "cloCodes": [
+    "CLO5"
+   ]
+  },
+  {
+   "code": "CH6",
+   "title": "Chương 6: Quản trị nợ và tài sản dài hạn",
+   "description": "6.1. Chi phí vốn của công ty; 6.2. Cấu trúc vốn đa quốc gia; 6.3. Tài trợ dài hạn; 6.4. Quản trị rủi ro lãi suất tài trợ từ vốn vay",
+   "cloCodes": [
+    "CLO5",
+    "CLO6"
+   ]
+  },
+  {
+   "code": "CH7",
+   "title": "Chương 7: Quản trị nợ và tài sản ngắn hạn",
+   "description": "7.1. Tài trợ thương mại quốc tế; 7.2. Tài trợ ngắn hạn; 7.3. Quản trị tiền mặt quốc tế",
+   "cloCodes": [
+    "CLO6"
+   ]
+  },
+  {
+   "code": "CH8",
+   "title": "Chương 8: Mua bán, sáp nhập doanh nghiệp và chính sách cổ tức",
+   "description": "8.1. Chính sách cổ tức của MNC; 8.2. Định giá công ty MNC; 8.3. Mua bán sáp nhập doanh nghiệp",
+   "cloCodes": [
+    "CLO6"
+   ]
+  }
+ ],
+ "FTMA430908": [
+  {
+   "code": "CH1",
+   "title": "Chương 1: Các điều kiện thương mại quốc tế - Incoterms",
+   "description": "Giới thiệu chung về incoterms; Định nghĩa tóm tắt các thuật ngữ của incoterms; Lựa chọn incoterms; Những biến dạng của incoterms",
+   "cloCodes": [
+    "CLO1",
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH2",
+   "title": "Chương 2: Các phương thức thanh toán quốc tế chủ yếu",
+   "description": "Trả tiền mặt (In cash); Phương thức ghi sổ (Open account); Thanh toán trong buôn bán đối lưu; Phương thức nhờ thu (Collection); Phương thức chuyển tiền (Remittance); Phương thức giao dịch chứng từ trả tiền (Cash against Document); Phương thức tín dụng chứng từ (Documentary credits); Phương thức thanh toán bằng Tradecard",
+   "cloCodes": [
+    "CLO1",
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH3",
+   "title": "Chương 3: Thuê phương tiện vận tải và giao nhận hàng hóa xuất nhập khẩu",
+   "description": "Nội dung Sinh viên thuyết trình và phản biện; Thuê tàu; Phương thức thuê tàu chợ; Phương thức thuê tàu chuyến; Phương thức thuê tàu định hạn; Giao nhận hàng hóa xuất nhập khẩu chuyên chở bằng đường biển; Hoạt động giao nhận; Giao nhận hàng hóa xuất nhập khẩu tại cảng biển",
+   "cloCodes": [
+    "CLO1",
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH4",
+   "title": "Chương 4: Đàm phán hợp đồng ngoại thương",
+   "description": "Quá trình đàm phán hợp đồng ngoại thương; Kỹ thuật đàm phán hợp đồng ngoại thương; Các loại hợp đồng ngoại thương; Hợp đồng mua bán hàng hóa quốc tế; Hợp đồng gia công quốc tế; Hợp đồng chuyển giao công nghệ; Kiểm tra giữa kỳ",
+   "cloCodes": [
+    "CLO3",
+    "CLO4"
+   ]
+  },
+  {
+   "code": "CH5",
+   "title": "Chương 5: Tổ chức thực hiện hợp đồng ngoại thương",
+   "description": "Tổ chức thực hiện hợp đồng xuất khẩu; Tổ chức thực hiện hợp đồng nhập khẩu; Các chứng từ sử dụng trong kinh doanh xuất nhập khẩu",
+   "cloCodes": [
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH6",
+   "title": "Chương 6: Các tranh chấp trong hoạt động ngoại thương",
+   "description": "Các tranh chấp trong hoạt động ngoại thương; Giải quyết tranh chấp trong hoạt động ngoại thương; Luật áp dụng",
+   "cloCodes": [
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH7",
+   "title": "Chương 7: Bảo hiểm vận tải hàng hóa xuất nhập khẩu",
+   "description": "Các rủi ro bảo hiểm và phương thức bảo hiểm; Bảo hiểm hàng hóa xuất nhập khẩu bằng đường biển; Bảo hiểm hàng hóa xuất nhập khẩu bằng đường không",
+   "cloCodes": [
+    "CLO1",
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH8",
+   "title": "Chương 8: Nghiệp vụ hải quan",
+   "description": "Chức năng, nhiệm vụ của Hải quan; Vai trò của Hải quan; Các Công ước, Hiệp định quốc tế có liên quan; Cơ sở pháp lý cho hoạt động của hải quan Việt Nam; Nghiệp vụ hải quan; Hải quan điện tử",
+   "cloCodes": [
+    "CLO1",
+    "CLO2"
+   ]
+  }
+ ],
+ "FUBY323808": [
+  {
+   "code": "CH1",
+   "title": "Chương 1: KHÁI QUÁT CHUNG VỀ NGÔN NGỮ PYTHON",
+   "description": "Khái quát ngôn ngữ lập trình bậc cao, bậc thấp.; Các giai đoạn phát triển của ngôn ngữ lập trình Python.; Nhu cầu sử dụng và cách tiếp cận Python",
+   "cloCodes": [
+    "CLO1",
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH2",
+   "title": "Chương 2: NGỮ NGHĨA CÚ PHÁP LẬP TRÌNH PYTHON",
+   "description": "Toán tử - Từ khóa - Biến số.; Các kiểu dữ liệu (kiểu số, chuỗi, danh sách, từ điển, tuple…); Lệnh điều khiển - Vòng lặp; Định nghĩa hàm, mô đun –; Input và output - Xử lý ngoại lệ",
+   "cloCodes": [
+    "CLO1",
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH3",
+   "title": "Chương 3: NGUYÊN LÝ ĐỐI TƯỢNG TRONG PYTHON",
+   "description": "Lớp; Thuộc tính; Phương thức; Đối tượng; Tính kế thừa; Các kỹ thuật trong hướng đối tượng; Xây dựng ứng dụng nhỏ theo hướng đối tượng",
+   "cloCodes": [
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH4",
+   "title": "Chương 4: CÁC THƯ VIỆN HỖ TRỢ PYTHON",
+   "description": "Numpy, pandas,; Joins & Unions, MatPlotLib and Seaborn; SciPy",
+   "cloCodes": [
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH5",
+   "title": "Chương 5: CÁC KỸ THUẬT SỬ LÝ CƠ BẢN TRONG PYTHON",
+   "description": "Xử lý đa luồng; Xử lý kết nối CSDL; Xử lý XML; Xử lý JSON; Xử lý phân tích dữ liệu",
+   "cloCodes": [
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH6",
+   "title": "Chương 6: PHÂN TÍCH – THIẾT KẾ - XÂY DỰNG CÁC ỨNG DỤNG – HỆ THỐNG NHỎ DÙNG PYTHON",
+   "description": "Ứng dụng liên quan đến máy học bằng Theano, tensorflow, scikit-learn…; Ứng dụng phân tích, phân loại, dự đoán và chuỗi thời gian, time series; Ứng dụng phân tích dữ liệu trong kinh doanh; Ứng dụng liên quan đến Internet of Things.; Ứng dụng web thương mại điện tử bằng Django framework.; Trong các buổi học này, sinh viên được cung cấp thêm kỹ năng làm việc nhóm chuyên nghiệp, viết báo cáo kỹ thuật đúng chuẩn, rèn luyện kỹ năng thuyết trình.; Hướng dẫn làm Project và ôn tập; BÁO CÁO BÀI TẬP LẬP TRÌNH; Ôn tập; Trả lời câu hỏi; Tổng kết điểm quá trình",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3",
+    "CLO5",
+    "CLO7"
+   ]
+  }
+ ],
+ "FUMA230806": [
+  {
+   "code": "CH1",
+   "title": "Chương 1: TỔNG QUAN VỀ QUẢN TRỊ",
+   "description": "Các khái niệm: quản trị, nhà quản trị, tổ chức và các chức năng quản trị.; Vai trò của nhà quản trị; Các cấp quản trị trong doanh nghiệp; Các kỹ năng của nhà quản trị; Giải quyết câu hỏi liên quan đến bài học theo nhóm",
+   "cloCodes": [
+    "CLO1"
+   ]
+  },
+  {
+   "code": "CH2",
+   "title": "Chương 2: LỊCH SỬ TIẾN TRIỂN CỦA CÁC TƯ TƯỞNG QUẢN TRỊ",
+   "description": "Nội dung học thuyết các trường phái quản trị cổ điển, tâm lý, định lượng, hội nhập, hiện đại; Nội dung học thuyết của các nhà quản trị điển hình; Ưu nhược điểm của các trường phái",
+   "cloCodes": [
+    "CLO1"
+   ]
+  },
+  {
+   "code": "CH3",
+   "title": "Chương 3: MÔI TRƯỜNG HOẠT ĐỘNG CỦA DOANH NGHIỆP",
+   "description": "Khái niệm môi trường và phân loại; Môi trường vĩ mô; Môi trường vi mô; Môi trường nội bộ",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH4",
+   "title": "Chương 4: QUYẾT ĐỊNH QUẢN TRỊ",
+   "description": "Các yêu cầu cơ bản của một quyết định quản trị; Các hình thức ra quyết định; Các công cụ hỗ trợ việc ra quyết định",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH5",
+   "title": "Chương 5: HOẠCH ĐỊNH",
+   "description": "Khái niệm và ý nghĩa của hoạch định; Các yêu cầu của một mục tiêu; Quá trình cơ bản của hoạch định; Những công cụ hoạch định chiến lược trong các doanh nghiệp; Ra quyết định; Giải quyết bài tập ra quyết định và tình huống doanh nghiệp",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH6",
+   "title": "Chương 6: TỔ CHỨC",
+   "description": "Khái niệm và vai trò của chức năng tổ chức; Các mô hình cơ cấu tổ chức; Sự phân chia quyền lực; Công tác tổ chức nhân sự trong doanh nghiệp; Giải quyết bài tập xây dựng cơ cấu tổ chức và tình huống về chức năng tổ chức.",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH7",
+   "title": "Chương 7: ĐIỀU KHIỂN",
+   "description": "Khái niệm và phong cách lãnh đạo; Các thuyết động viên nhân viên; Quản trị thông tin trong tổ chức",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH8",
+   "title": "Chương 8: KIỂM TRA",
+   "description": "Khái niệm và các nguyên tắc xây dựng cơ chế kiểm tra; Các loại hình kiểm tra; Tiến trình kiểm tra; Các công cụ kiểm tra; Tranh luận + ôn tập",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3"
+   ]
+  }
+ ],
+ "GRAT460210": [
+  {
+   "code": "CH1",
+   "title": "Thực hiện khóa luận tốt nghiệp",
+   "description": "Giảng viên hướng dẫn sinh viên chọn đề tài nghiên cứu có liên quan đến các mảng của ngành Công nghệ tài chính: tài chính, ngân hàng, chứng khoán, bảo hiểm.... Tiến hành xây dựng đề cương chi tiết và hoàn thành khóa luận tốt nghiệp theo quy định của ngành Công nghệ tài chính; Sinh viên bảo vệ KLTN trước hội đồng",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3",
+    "CLO4",
+    "CLO5",
+    "CLO6"
+   ]
+  }
+ ],
+ "INFI130110": [
+  {
+   "code": "CH1",
+   "title": "Chương 1: GIỚI THIỆU CHUNG",
+   "description": "Làm quen lớp, giới thiệu chương trình môn học, nội quy lớp học, quy định đối với sinh viên và giảng viên trong quá trình dạy và học.; 1.1 Lịch sử ra đời và phát triển của đại học Sư phạm Kỹ thuật TPHCM; 1.2 Lịch sử ra đời và phát triển của Khoa Kinh tế; 1.3 Kiến thức cơ bản về ngành Công nghệ tài chính; 1.4 Sơ lược về cử nhân kinh tế; 1.5 Chuẩn đầu ra ngành Công nghệ tài chính; Tham quan khuôn viên trường, khoa, thư viện,...",
+   "cloCodes": [
+    "CLO1"
+   ]
+  },
+  {
+   "code": "CH2",
+   "title": "Chương 2: CHƯƠNG TRÌNH ĐÀO TẠO NGÀNH FINTECH",
+   "description": "2.1 Giới thiệu về chương trình đào tạo ngành Công nghệ tài chính; 2.2 Tóm tắt mục tiêu, nội dung một số môn học chuyên ngành",
+   "cloCodes": [
+    "CLO1"
+   ]
+  },
+  {
+   "code": "CH3",
+   "title": "Chương 3: PHƯƠNG PHÁP HỌC TẬP HIỆU QUẢ TRONG TRƯỜNG ĐẠI HỌC",
+   "description": "3.1 Hoàn thiện bản thân; 3.2 Tăng thêm thông tin; 3.3 Nhớ các thông tin quan trọng; 3.4 Mở rộng thông tin; 3.5 Lập kế hoạch học tập hiệu quả; Thực hành lập kế hoạch học tập cá nhân",
+   "cloCodes": [
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH4",
+   "title": "Chương 4: KỸ NĂNG TÌM KIẾM THÔNG TIN",
+   "description": "Thông tin là gì?; 4.2. Sự cần thiết của thông tin đối với học tập và nghiên cứu; 4.3. Phân loại thông tin; 4.3.1. Căn cứ vào tính chất thông tin; 4.3.2. Căn cứ vào sở hữu thông tin; 4.4. Các nguồn thông tin có thể thu thập; 4.4.1. Sách; 4.4.2. Báo; 4.4.3. Tạp chí chuyên ngành; 4.4.4. Dữ liệu công bố của các cơ quan chuyên ngành; 4.4.5. Kết quả nghiên cứu của các tổ chức, các nhà khoa học; 4.4.6. Internet (nhiều thể loại khác nhau); 4.4.7. Tự thu thập từ thực tế; 4.4.8. Các nguồn khác; 4.5. Mức độ tin cậy của các nguồn thông tin; 4.6. Kỹ năng thu thập thông tin",
+   "cloCodes": [
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH5",
+   "title": "Chương 5: KỸ NĂNG GIAO TIẾP CỦA SINH VIÊN TRONG MÔI TRƯỜNG ĐẠI HỌC",
+   "description": "Tổng quát về giao tiếp; 6.1.1 Quá trình giao tiếp là gì?; 6.1.2 Các phương tiện giao tiếp; 6.1.3 Các loại giao tiếp – Đặc điểm; 5 bí quyết giao tiếp thành công; 6.2.1 Lời ngọc; 6.2.2 Chân thành; 6.2.3 Kỹ năng lắng nghe; 6.2.4 Đặt câu hỏi; 6.2.5 Kỹ năng kể chuyện",
+   "cloCodes": [
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH6",
+   "title": "Chương 6: KỸ NĂNG GIAO TIẾP TIẾNG ANH",
+   "description": "6.1. Vai trò của tiếng Anh trong xã hội hiện đại; 6.2. Vai trò của tiếng Anh trong nghề nghiệp liên quan đến ngành học; 6.3. Tiếng Anh trong môi trường đại học; 6.4. Làm thế nào để giao tiếp tiếng Anh hiệu quả?; 6.5. Nâng cao kỹ năng giao tiếp tiếng Anh; 6.6. Thực hành giao tiếp tiếng Anh",
+   "cloCodes": [
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH7",
+   "title": "Chương 7: KỸ NĂNG LÀM VIỆC NHÓM",
+   "description": "7.1 Mở đầu về nhóm; 7.2 Các gia đoạn hình thành và phát triển nhóm; 7.3 Quy chế tổ chức nhóm; 7.4 Các nguyên tắc làm việc nhóm; 7.5 Thông tin trong nhóm; 7.6 Quá trình làm việc theo nhóm; 7.7 Giải quyết các vấn đề trong nhóm; 7.8 Đánh giá kết quả nhóm; 7.9 Đào tạo và phát triển nhóm; Thực hành",
+   "cloCodes": [
+    "CLO2",
+    "CLO3",
+    "CLO4"
+   ]
+  },
+  {
+   "code": "CH8",
+   "title": "Chương 8: KỸ NĂNG QUẢN LÝ THỜI GIAN",
+   "description": "Tổng quát; Thời gian là gì?; Quản trị thời gian là gì?; Quản trị thời gian tốt đem đến hiệu quả gì?; Quy trình tổ chức thời gian; Kiểm kê thời gian; Điều chỉnh; Xác định ưu tiên và lên kế hoạch; Đối mặt với những kẻ cắp thời gian; Các bí quyết để quản trị thời gian hiệu quả",
+   "cloCodes": [
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH9",
+   "title": "Chương 9: ĐẠO ĐỨC NGHỀ NGHIỆP",
+   "description": "9.1 Khái niệm về đạo đức; 9.2. Vai trò đạo đức trong thương mại; 9.3. Xây dựng đạo đức trong thương mại; 9.4. Doanh nghiệp thực hiện hành vi đạo đức đối với một số đối tượng; 9.4.1. Đối với khách hàng; 9.4.2. Đối với cộng đồng; 9.4.3. Đối với đối tác; 9.4.4. Đối với nhân sự trong nội bộ doanh nghiệp (CBCNV)",
+   "cloCodes": [
+    "CLO2"
+   ]
+  }
+ ],
+ "INSE330308": [
+  {
+   "code": "CH1",
+   "title": "Chương 1: Tổng quan về an toàn và bảo mật hệ thống thông tin",
+   "description": "Khái quát về an toàn thông tin; An toàn thông tin là gì?; Sự cần thiết của an toàn thông tin; Các thành phần của ATTT; Khái quát về an toàn hệ thống thông tin; Các thành phần của hệ thống thông tin; An toàn hệ thống thông tin là gì?; Các yêu cầu an toàn hệ thống thông tin; Bí mật; Toàn vẹn; Sẵn dùng; Bảy vùng trong cơ sở hạ tầng CNTT và các mối đe dọa; Bảy vùng trong cơ sở hạ tầng CNTT; Các mối đe dọa và nguy cơ; Mô hình tổng quát đảm bảo an toàn hệ thống thông tin; Giới thiệu; Một số mô hình đảm bảo an toàn hệ thống thông tin",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH2",
+   "title": "Chương 2: Các dạng tấn công và phần mềm độc hại",
+   "description": "Khái quát về mối đe dọa, điểm yếu, lỗ hổng và tấn công; Khái niệm mối đe dọa, điểm yếu, lỗ hổng và tấn công; Các dạng mối đe dọa thường gặp; Các lỗ hổng thường gặp trong hệ điều hành và phần mềm ứng dụng; Các loại tấn công; Các công cụ hỗ trợ tấn công; Công cụ rà quét lỗ hổng, điểm yếu hệ thống; Công cụ rà quét cổng dịch vụ; Công cụ nghe lén; Công cụ ghi phím gõ; Các dạng tấn công thường gặp; Tấn công vào mật khẩu; Tấn công bằng mã độc; Tấn công từ chối dịch vụ; Tấn công từ chối dịch vụ phân tán; Tấn công giả mạo địa chỉ; Tấn công nghe lén; Tấn công kiểu người đứng giữa; Tấn công bằng bom thư và thư rác; Tấn công sử dụng các kỹ thuật xã hội; Tấn công pharming; Tấn công APT; Các dạng phần mềm độc hại; Phân loại; Mô tả các dạng phần mềm độc hại; Phòng chống phần mềm độc hại",
+   "cloCodes": [
+    "CLO1",
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH3",
+   "title": "Chương 3: Đảm bảo an toàn thông tin dựa trên mã hóa",
+   "description": "3.1 Khái quát về mã hóa thông tin và ứng dụng; 3.1.1 Các khái niệm; 3.1.2 Các thành phần của một hệ mã hóa; 3.1.3 Lịch sử mã hóa; 3.1.4 Mã hóa dòng và mã hóa khối; 3.1.5 Ứng dụng của mã hóa; 3.2 Các phương pháp mã hóa; 3.3 Các giải thuật mã hóa; 3.3.1 Các giải thuật mã hóa khóa đối xứng; 3.3.2 Các giải thuật mã hóa khóa bất đối xứng; 3.3.3 Các hàm băm; 3.4 Chữ ký số, chứng chỉ số và PKI; 3.4.1 Chữ ký số; 3.4.2 Chứng chỉ số; 3.4.3 PKI; 3.5 Quản lý khóa và phân phối khóa; 3.5.1 Giới thiệu; 3.5.2 Phân phối khóa bí mật; 3.5.2 Phân phối khóa công khai; 3.6 Một số giao thức đảm bảo an toàn thông tin dựa trên mã hóa; 3.6.1 SSL/TLS; 3.6.2 SET; 3.6.3 PGP",
+   "cloCodes": [
+    "CLO1",
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH4",
+   "title": "Chương 4: Các kỹ thuật và công nghệ đảm bảo an toàn thông tin",
+   "description": "4.1 Khái quát về các kỹ thuật và công nghệ đảm bảo ATTT; 4.1 Kiểm soát truy cập; 4.1.1 Khái niệm kiểm soát truy cập; 4.1.2 Các biện pháp kiểm soát truy cập; 4.1.3 Một số công nghệ kiểm soát truy cập; 4.2 Tường lửa; 4.2.1. Khái quát; 4.2.2. Các loại tường lửa; 4.2.3. Các kỹ thuật kiểm soát truy cập; 4.2.4. Các hạn chế của tường lửa; 4.3 Các hệ thống phát hiện và ngăn chặn xâm nhập; 4.3.1 Giới thiệu; 4.3.2 Phân loại; 4.3.3 Các kỹ thuật phát hiện xâm nhập",
+   "cloCodes": [
+    "CLO1",
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH5",
+   "title": "Chương 5: Quản lý, chính sách và pháp luật an toàn thông tin",
+   "description": "5.1 Quản lý an toàn thông tin; 5.1.1 Khái quát về quản lý ATTT; 5.1.2 Đánh giá rủi ro ATTT; 5.1.3 Phân tích chi tiết rủi ro ATTT; 5.1.4 Thực thi quản lý an toàn thông tin; 5.2 Các bộ chuẩn quản lý ATTT; 5.2.1. Giới thiệu; 5.2.2. Chu trình Plan-Do-Check-Act; 5.3 Pháp luật và chính sách ATTT; 5.3.1 Giới thiệu về pháp luật và chính sách an toàn thông tin; 5.3.2 Luật quốc tế về an toàn thông tin; 5.3.3 Luật Việt Nam về an toàn thông tin; 5.4 Vấn đề đạo đức an toàn thông tin",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3"
+   ]
+  }
+ ],
+ "INSU331010": [
+  {
+   "code": "CH1",
+   "title": "Chương 1: Tổng quan về rủi ro và bảo hiểm",
+   "description": "Làm quen lớp, giới thiệu chương trình môn học, nội quy lớp học, quy định đối với sinh viên và giảng viên trong quá trình dạy và học.(1); Bài học (5); 1.1. Tổng quan về rủi ro; 1.1.1. Khái niệm rủi ro; 1.1.2. Phân loại rủi ro; 1.1.3. Quản lý rủi ro; 1.1.4. Phân biệt rủi ro, nguy cơ, hiểm họa, tổn thất; 1.2. Tổng quan về bảo hiểm; 1.2.1. Khái niệm bảo hiểm; 1.2.2. Lịch sử phát triển; 1.2.3. Vai trò của bảo hiểm đối với kinh tế xã hội; 1.2.4. Cơ sở kỹ thuật của bảo hiểm; 1.3. Mối liên hệ giữa rủi ro và bảo hiểm; B. Các nội dung cần tự học ở nhà: (12); Xem trước giáo trình Insurance Theory and Practice, Rob Thoyts (Chương 1); Xem trước Insurance: Principles and Practice, Dr David Bland (Chương 1); Nghiên cứu trước các khái niệm về rủi ro và bảo hiểm; Tìm hiểu các ví dụ thực tế về rủi ro trong doanh nghiệp; Đọc tài liệu về lịch sử phát triển của bảo hiểm; Phân tích vai trò của bảo hiểm trong các trường hợp cụ thể; Làm bài tập về phân loại rủi ro",
+   "cloCodes": [
+    "CLO1"
+   ]
+  },
+  {
+   "code": "CH2",
+   "title": "Chương 2: Hợp đồng bảo hiểm",
+   "description": "2.1. Khái niệm hợp đồng bảo hiểm; 2.2. Những yêu cầu của một hợp đồng bảo hiểm hợp pháp; 2.3. Những nguyên tắc cơ bản của một hợp đồng bảo hiểm; 2.3.1. Nguyên tắc trung thực tuyệt đối; 2.3.2. Nguyên tắc quyền lợi được bảo hiểm; 2.3.3. Nguyên tắc bồi thường; 2.3.4. Nguyên tắc thế quyền; 2.3.5. Nguyên tắc nguyên nhân trực tiếp; B. Các nội dung cần tự học ở nhà: (12); Xem trước Insurance Theory and Practice, Rob Thoyts (Chương 2); Xem trước Insurance: Principles and Practice, Dr David Bland (Chương 2); Nghiên cứu các điều khoản mẫu trong hợp đồng bảo hiểm; Thu thập và phân tích các mẫu hợp đồng bảo hiểm thực tế; Tìm hiểu các nguyên tắc cơ bản của hợp đồng bảo hiểm qua ví dụ cụ thể; Làm bài tập tình huống về hợp đồng bảo hiểm; Tìm hiểu các trường hợp vi phạm nguyên tắc hợp đồng bảo hiểm",
+   "cloCodes": [
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH3",
+   "title": "Chương 3: Thị trường bảo hiểm",
+   "description": "Nội dung học tập chương 3: (6); 3.1. Giới thiệu về thị trường bảo hiểm và vai trò của các thành viên; 3.1.1. Thị trường bảo hiểm; 3.1.2. Vai trò của các thành viên; 3.2. Văn bản pháp luật và hoạt động giám sát của nhà nước trong lĩnh vực bảo hiểm; 3.3. Giới thiệu sơ lược về các sản phẩm bảo hiểm hiện đang được triển khai tại Việt Nam; B. Các nội dung cần tự học ở nhà: (12); Xem trước Insurance Theory and Practice, Rob Thoyts (Chương 3); Xem trước Insurance: Principles and Practice, Dr David Bland (Chương 3); Thu thập thông tin về thị trường bảo hiểm Việt Nam; Nghiên cứu các văn bản pháp luật về bảo hiểm; Tìm hiểu về các công ty bảo hiểm đang hoạt động tại Việt Nam; Phân tích các sản phẩm bảo hiểm phổ biến trên thị trường; So sánh thị trường bảo hiểm Việt Nam với các nước trong khu vực",
+   "cloCodes": [
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH4",
+   "title": "Chương 4: Bảo hiểm tài sản",
+   "description": "Nội dung học tập chương 4: (6); 4.1. Khái quát về bảo hiểm tài sản; 4.2. Đặc điểm của bảo hiểm tài sản; 4.3. Nội dung cơ bản của một số nghiệp vụ bảo hiểm tài sản tại Việt Nam; B. Các nội dung cần tự học ở nhà: (12); Xem trước Insurance Theory and Practice, Rob Thoyts (Chương 4); Xem trước Insurance: Principles and Practice, Dr David Bland (Chương 4); Tìm hiểu các loại hình bảo hiểm tài sản phổ biến; Nghiên cứu quy trình giám định và bồi thường bảo hiểm tài sản; Phân tích các trường hợp bảo hiểm tài sản điển hình; Làm bài tập tình huống về bảo hiểm tài sản; Thu thập thông tin về giá phí bảo hiểm tài sản",
+   "cloCodes": [
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH5",
+   "title": "Chương 5: Bảo hiểm trách nhiệm dân sự",
+   "description": "5.1. Khái quát về bảo hiểm trách nhiệm dân sự; 5.2. Đặc điểm của bảo hiểm trách nhiệm dân sự; 5.3. Nội dung cơ bản của một số loại bảo hiểm trách nhiệm dân sự tại Việt Nam; B. Các nội dung cần tự học ở nhà: (12); Xem trước Insurance Theory and Practice, Rob Thoyts (Chương 5); Xem trước Insurance: Principles and Practice, Dr David Bland (Chương 5); Nghiên cứu các loại hình bảo hiểm TNDS bắt buộc và tự nguyện; Tìm hiểu quy trình giải quyết bồi thường bảo hiểm TNDS; Phân tích các trường hợp thực tế về bảo hiểm TNDS; Thu thập mẫu hợp đồng bảo hiểm TNDS; Làm bài tập tình huống",
+   "cloCodes": [
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH6",
+   "title": "Chương 6: Bảo hiểm con người",
+   "description": "6.1. Khái quát về bảo hiểm con người; 6.2. Đặc điểm của bảo hiểm con người; 6.3. Nội dung cơ bản của một số loại bảo hiểm con người tại Việt Nam; B. Các nội dung cần tự học ở nhà: (12); Xem trước Insurance Theory and Practice, Rob Thoyts (Chương 6); Xem trước Insurance: Principles and Practice, Dr David Bland (Chương 6); Tìm hiểu các sản phẩm bảo hiểm nhân thọ và phi nhân thọ; Nghiên cứu quy trình tham gia bảo hiểm con người; Thu thập thông tin về quyền lợi bảo hiểm con người; Phân tích ưu nhược điểm của các gói bảo hiểm con người; Làm bài tập về tính phí bảo hiểm",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH7",
+   "title": "Chương 7: Tái bảo hiểm",
+   "description": "7.1. Khái niệm, mục đích tái bảo hiểm; 7.2. Các phương pháp tái bảo hiểm; 7.3. Các chính sách tái bảo hiểm; B. Các nội dung cần tự học ở nhà: (12); Xem trước Insurance Theory and Practice, Rob Thoyts (Chương 7); Xem trước Insurance: Principles and Practice, Dr David Bland (Chương 7, 8); Nghiên cứu các phương pháp tái bảo hiểm; Tìm hiểu thị trường tái bảo hiểm quốc tế; Phân tích vai trò của tái bảo hiểm trong quản trị rủi ro; Thu thập thông tin về các công ty tái bảo hiểm lớn; Làm bài tập tình huống về tái bảo hiểm",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3"
+   ]
+  }
+ ],
+ "INTE420110": [
+  {
+   "code": "CH1",
+   "title": "Thực tập tại doanh nghiệp",
+   "description": "Sinh viên thực tập trong 15 tuần tại các doanh nghiệp hoặc tổ chức sản xuất, thương mại hoặc dịch vụ, tìm hiểu các hoạt động thực tế liên quan đến lĩnh vực: Công nghệ tài chính, tài chính, ngân hàng, chứng khoán.... Áp dụng kiến thức đã học đề xuất ý tưởng cải tiến cho hoạt động được tham gia tại doanh nghiệp.; Giảng viên hướng dẫn sinh viên lựa chọn, xác định vấn đề nghiên cứu, xây dựng đề cương và viết báo cáo thực tập tốt nghiệp theo đúng quy định.",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3",
+    "CLO4"
+   ]
+  }
+ ],
+ "INTE421010": [
+  {
+   "code": "CH1",
+   "title": "Thực tập tại doanh nghiệp",
+   "description": "Sinh viên thực tập trong 15 tuần tại các doanh nghiệp hoặc tổ chức sản xuất, thương mại hoặc dịch vụ, tìm hiểu các hoạt động thực tế liên quan đến lĩnh vực: Công nghệ tài chính, tài chính, ngân hàng, chứng khoán.... Áp dụng kiến thức đã học đề xuất ý tưởng cải tiến cho hoạt động được tham gia tại doanh nghiệp.; Giảng viên hướng dẫn sinh viên lựa chọn, xác định vấn đề nghiên cứu, xây dựng đề cương và viết báo cáo thực tập tốt nghiệp theo đúng quy định.",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3",
+    "CLO4"
+   ]
+  }
+ ],
+ "MAAC430507": [
+  {
+   "code": "CH1",
+   "title": "Chương 1: TỔNG QUAN VỀ KẾ TOÁN QUẢN TRỊ",
+   "description": "Khái niệm, nhiệm vụ và mục tiêu của KTQT; Các giai đoạn phát triển của KTQT; Thông tin của KTQT; Vai trò của KTQT với chức năng của nhà QT; Nội dung và phương pháp nghiên cứu của KTQT",
+   "cloCodes": [
+    "CLO1"
+   ]
+  },
+  {
+   "code": "CH2",
+   "title": "Chương 2: CHI PHÍ VÀ PHÂN LOẠI CHI PHÍ",
+   "description": "Khái niêm, đặc điểm của chi phí; Ý nghĩa của chi phí đối với nhà quản trị.; Phân loại chi phí (theo yếu tố chi phí, theo chức năng hoạt động, theo cách ứng xử của chi phí); Các hình thức thể hiện chi phí trên báo cáo kết quả kinh doanh (theo chức năng chi phí, theo mô hình ứng xử chi phí)",
+   "cloCodes": [
+    "CLO1",
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH3",
+   "title": "Chương 3: PHÂN TÍCH MỐI QUAN HỆ CHI PHÍ – KHỐI LƯỢNG – LỢI NHUẬN",
+   "description": "Những khái niệm cơ bản thể hiện mối quan hệ giữa Chi phí – Khối lượng – Lợi nhuận; Số dư đảm phí (contribution margin); Tỷ lệ số dư đảm phí (contribution margin ratio); Kết cấu chi phí (cost struction); Đòn bẩy kinh doanh (operating leverage); Ứng dụng phân tích mối quan hệ Chi phí - Khối lượng - Lợi nhuận (CVP); Phân tích điểm hòa vốn (Break even point); Lợi nhuận mục tiêu; Số dư an toàn (Safety Margin); Phân tích kết cấu hàng bán; Ứng dụng phân tích CVP trong các tình huống ra quyết định quản lý; Một số hạn chế phân tích mối quan hệ chi phí – khối lượng – lợi nhuận",
+   "cloCodes": [
+    "CLO1",
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH4",
+   "title": "Chương 4: DỰ TOÁN NGÂN SÁCH HOẠT ĐỘNG CỦA DOANH NGHIỆP",
+   "description": "Khái quát về dự toán ngân sách; Khái niệm và ý nghĩa dự toán ngân sách; Căn cứ lập dự toán ngân sách; Phân loại dự toán ngân sách; Trình tự lập dự toán ngân sách; Lập dự toán ngân sách hoạt động hằng năm của doanh nghiệp; Mối quan hệ giữa các dự toán trong hệ thống dự toán của doanh nghiệp; Cách lập các dự toán ngân sách hoạt động trong doanh nghiệp; Thực hành lập dự toán ngân sách hoạt động hằng năm của doanh nghiệp",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH5",
+   "title": "Chương 5: PHÂN TÍCH BIẾN ĐỘNG CHI PHÍ",
+   "description": "Định mức chi phí; Khái niệm và ý nghĩa định mức chi phí; Các hình thức định mức chi phí; Nguyên tắc và phương pháp xây dựng định mức chi phí; Xây dựng các định mức chi phí sản xuất trong doanh nghiệp; Mô hình phân tích biến phí; Dự toán linh hoạt; Phương pháp Phân tích bốn biến động; Phương pháp phân tích ba biến động",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH6",
+   "title": "Chương 6: ĐỊNH GIÁ VÀ RA QUYẾT ĐỊNH KINH DOANH",
+   "description": "Đánh giá hiệu quả đầu tư; Định giá bán sản phẩm; Thông tin hữu ích để ra quyết định lựa chọn phương án đầu tư.",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3"
+   ]
+  }
+ ],
+ "MALE433908": [
+  {
+   "code": "CH1",
+   "title": "Chương 1: GIỚI THIỆU VỀ MACHINE LEARNING",
+   "description": "Nắm được các khái niệm cơ bản trong machine learning. Hiểu được một số bài toán và datasets của bài toán; 1.1 Định nghĩa và giới thiệu các ứng dụng trong lĩnh lực máy học; 1.2 Quy trình xây dựng hệ thống machine learning; 1.3 Phân loại thuật toán machine learning; 1.3.1 Phân loại dựa trên phương pháp học; 1.3.2 Phân loại dựa trên chức năng; 1.4 Một số bài toán học có giám sát và một số bài toán học không có giám sát; 1.5 Datasets; 1.6 Thư viện lập trình machine learning",
+   "cloCodes": [
+    "CLO1",
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH2",
+   "title": "Chương 2: TRÍCH CHỌN ĐẶC TRƯNG",
+   "description": "Hiểu được các kỹ thuật trích chọn đặc trưng của dữ liệu. Vận dụng được các kỹ thuật trích chọn đặc trưng; 2.1 Mô tả dữ liệu; 2.2 Biên tập dữ liệu; 2.3 Tóm tắt dữ liệu; 2.4 Trực quan dữ liệu; 2.5 Khái niệm về đặc trưng (features); 2.6 Trích đặc trưng trên dữ liệu số; 2.7 Trích đặc trưng trên dữ liệu phân loại; 2.8 Trích đặc trưng trên dữ liệu văn bản; 2.9 Trích đặc trưng trên dữ liệu ảnh; 2.10 Trích đặc trưng trên dữ liệu tuần tự; 2.11 Chuẩn hóa đặc trưng; 2.12 Chọn đặc trưng",
+   "cloCodes": [
+    "CLO1",
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH3",
+   "title": "Chương 3: HỒI QUY (REGRESSION)",
+   "description": "Nắm được thuật toán hồi quy. Vận dụng thuật toán hồi quy để giải quyết bài toán hồi quy; 3.1 Bài toán hồi quy; 3.2 Hồi quy tuyến tính; 3.3 Hồi quy dựa trên cây",
+   "cloCodes": [
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH4",
+   "title": "Chương 4: PHÂN LOẠI (CLASSIFICATION)",
+   "description": "Nắm bắt được các thuật toán về phân loại dữ liệu. Có khả năng vận dụng thuật toán phân loại; 4.1 Bài toán phân loại dữ liệu; 4.2 k-Nearest Neighbors; 4.3 Cây quyết định; 4.4 Naïve Bayes; 4.5 Hồi quy logistic; 4.6 Support Vector Machines",
+   "cloCodes": [
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH5",
+   "title": "Chương 5: PHÂN CỤM (CLUSTERING)",
+   "description": "Nắm bắt được các thuật toán gom cụm cơ bản. Có khả năng vận dụng thuật toán gom cụm; 5.1 Bài toán phân nhóm dữ liệu; 5.2 K-Means; 5.3 DBSCAN",
+   "cloCodes": [
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH6",
+   "title": "Chương 6: LỰA CHỌN MÔ HÌNH",
+   "description": "6.1 Lựa chọn kích thước mô hình; 6.2 Lựa chọn tham số mô hình; 6.3 Đánh giá tập dữ liệu",
+   "cloCodes": [
+    "CLO5",
+    "CLO7"
+   ]
+  },
+  {
+   "code": "CH7",
+   "title": "Chương 7: GIẢM CHIỀU DỮ LIỆU",
+   "description": "7.1 Định nghĩa về phương pháp giảm chiều dữ liệu; 7.2 Phương pháp phân tích thành phần cơ bản (PCA); Thực thi phương pháp PCA, LDA bằng python và sklearn",
+   "cloCodes": [
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH8",
+   "title": "Chương 8: MẠNG NEURON NHÂN TẠO (ARTIFICIAL NEURAL NETWORK – ANNs)",
+   "description": "Hiểu được các cơ chế hoạt động của một neuron; 8.1 Định nghĩa mạng neuron; 8.2 Hàm mục tiêu cho mạng neuron; 8.3 Lan truyền thuận; 8.4 Lan truyền ngược; 8.5 Singular Vector Machine; 8.6 Sử dụng singular vector machine",
+   "cloCodes": [
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH9",
+   "title": "Chương 9: HỆ THỐNG KHUYẾN NGHỊ",
+   "description": "9.1 Giới thiệu về hệ thống khuyến nghị; 9.2 Mô hình ẩn; 9.3 Lập trình hệ thống khuyến nghị; Hướng dẫn làm Project và ôn tập; BÁO CÁO BÀI TẬP LẬP TRÌNH; Giới thiệu về hệ thống khuyến nghị; Mô hình ẩn; Lập trình hệ thống khuyến nghị; Nộp báo cáo đồ án của môn học; Ôn tập; Trả lời câu hỏi; Tổng kết điểm quá trình",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3",
+    "CLO5",
+    "CLO7"
+   ]
+  }
+ ],
+ "MAOP230706": [
+  {
+   "code": "CH1",
+   "title": "Chương 1: Giới thiệu về bài toán tối ưu hóa",
+   "description": "Khái niệm bài toán QHTT; Một số ví dụ về bài toán QHTT; (3; Phương pháp hình học để giải BT QHTT; Thuyết trình; Trình chiếu PowerPoint; Làm bài tập; Các dạng bài toán QHTT : dạng tổng quát, chính tắc, dạng chuẩn; Chuyển đổi BT QHTT về dạng chuẩn; Phương pháp đơn hình để giải BT QHTT dạng chuẩn; Phương pháp đơn hình để giải BT QHTT dạng tổng quát",
+   "cloCodes": [
+    "CLO1",
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH2",
+   "title": "Chương 2: Bài toán đối ngẫu",
+   "description": "Khái niệm bài toán QHTT đối ngẫu; Các định lý đối ngẫu; Chuyển bài toán QHTT gốc sang bài toán đối ngẫu và ngược lại; Tìm phương án tối ưu của bài toán QHTT đối ngẫu; Xác định được phương án tối ưu của bài toán QHTT từ phương án tối ưu của bài toán đối ngẫu và ngược lại.",
+   "cloCodes": [
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH3",
+   "title": "Chương 3: Bài toán vận tải",
+   "description": "Khái niệm bài toán vận tải; Các tính chất của bài toán vận tải; Thuật toán thế vị giải bài toán vận tải; Bài toán vận tải không cân bằng thu phát; Bài toán vận tải có ô cấm; Bài toán vận tải hàm mục tiêu cực đại; Bài tập tình huống thực tế về bài toán vận tải; Sử dụng một số phần mềm để giải BTVT",
+   "cloCodes": [
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH4",
+   "title": "Chương 4: Bài toán sản xuất đồng bộ",
+   "description": "Giới thiệu về bài toán SXĐB; Cách lập bài toán SXĐB; Các tính chất của bài toán SXĐB; Phương pháp điều chỉnh nhân tử; Trường hợp tổng quát của bài toán SXĐB; Thuyết trình; Trình chiếu PowerPoint; Làm bài tập",
+   "cloCodes": [
+    "CLO2"
+   ]
+  }
+ ],
+ "MOBA230110": [
+  {
+   "code": "CH1",
+   "title": "Chương 1: Tổng quan về Tiền tệ - Ngân hàng",
+   "description": "Làm quen lớp, giới thiệu chương trình môn học, nội quy lớp học, quy định đối với sinh viên và giảng viên trong quá trình dạy và học.(1); Bài học (5); 1.1. Nguồn gốc ra đời tiền tệ.; 1.2. Các hình thái tiền tệ.; 1.3. Chức năng và vai trò tiền tệ.; 1.4. Các chế độ tiền tệ.",
+   "cloCodes": [
+    "CLO1"
+   ]
+  },
+  {
+   "code": "CH2",
+   "title": "Chương 2: Tín dụng và Lãi suất",
+   "description": "2.1. Tín dụng.; 2.2. Lãi suất tín dụng.",
+   "cloCodes": [
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH3",
+   "title": "Chương 3: Hệ thống ngân hàng",
+   "description": "Kiểm tra (1); Bài học (5); 3.1. Sự ra đời và phát triển của hệ thống ngân hàng.; 3.2. Hệ thống ngân hàng hiện nay.",
+   "cloCodes": [
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH4",
+   "title": "Chương 4: Ngân hàng Trung Ương",
+   "description": "4.1. Những vấn đề chung về ngân hàng TƯ.; 4.2. Hoạt động của ngân hàng TƯ.; 4.3. Chính sách tiền tệ.",
+   "cloCodes": [
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH5",
+   "title": "Chương 5: Ngân hàng thương mại",
+   "description": "5.1. Những vấn đề chung về ngân hàng thương mại.; 5.2. Vai trò tạo tiền của ngân hàng thương mại.; 5.3. Hoạt động của ngân hàng thương mại.",
+   "cloCodes": [
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH6",
+   "title": "Chương 6: Cung Cầu tiền tệ",
+   "description": "Kiểm tra lần 2 (1); Bài học: (5); 6.1. Các loại tiền tệ trong nền kinh tế hiện đại.; 6.2. Cung tiền tệ.; 6.3. Cầu tiền tệ.; 6.4. Cân bằng cung và cầu tiền tệ.",
+   "cloCodes": [
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH7",
+   "title": "Chương 7: Lạm Phát",
+   "description": "Kiểm tra (1); Bài học (5); 7.1. Khái niệm và biểu hiện của lạm phát.; 7.2. Phép đo lường lạm phát.; 7.3. Phân loại lạm phát.; 7.4. Nguyên nhân gây ra lạm phát.; 7.5. Hậu quả lạm phát.; 7.6. Các biện pháp ổn định tiền tệ.",
+   "cloCodes": [
+    "CLO3"
+   ]
+  }
+ ],
+ "PEFI330710": [
+  {
+   "code": "CH1",
+   "title": "Chương 1: Tổng quan về lập kế hoạch tài chính và quản lý dòng tiền cá nhân",
+   "description": "Lập kế hoạch tài chính cá nhân; Khái niệm và mục tiêu của tài chính cá nhân; Khái niệm, vai trò và các cấu phần của kế hoạch tài chính cá nhân; Quy trình lập kế hoạch tài chính cá nhân; Các yếu tố ảnh hưởng tới lập kế hoạch tài chính cá nhân; Quản lý dòng tiền cá nhân; Dòng tiền cá nhân; Các nhân tố ảnh hưởng tới dòng tiền cá nhân; Lập kế hoạch và quản lý ngân sách cá nhân; Nhắc lại giá trị tiền tệ theo thời gian; Giá trị hiện tại và tương lai; Ứng dụng giá trị tiền tệ theo thời gian trong tiết kiệm; Ứng dụng giá trị tiền tệ theo thời gian trong trả nợ; Ứng dụng giá trị tiền tệ theo thời gian trong đầu tư",
+   "cloCodes": [
+    "CLO1"
+   ]
+  },
+  {
+   "code": "CH2",
+   "title": "Chương 2: Tín dụng cá nhân",
+   "description": "Kiểm tra giữa kỳ (ND: chương 1) tối thiểu 60 phút – 2 đề (1); Nội dung học tập chương 2: (5); Khái niệm, đặc điểm, vai trò của tín dụng cá nhân; Các loại hình tín dụng cá nhân; Các nguồn cung cấp dịch vụ tín dụng cá nhân; Quy trình tín dụng cá nhân; Chi phí tín dụng cá nhân; Bẫy trả mức thanh toán tối thiểu trong tín dụng cá nhân",
+   "cloCodes": [
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH3",
+   "title": "Chương 3: Bảo hiểm cho cá nhân",
+   "description": "Các vấn đề liên quan đến bảo hiểm; Khái niệm và bản chất của bảo hiểm; Các loại hình bảo hiểm; Chiến lược đầu tư bảo hiểm; Lên kế hoạch cho chương trình bảo hiểm; Bảo hiểm nhân thọ; Bảo hiểm phi nhân thọ; Bảo hiểm liên quan đến sức khỏe; Bảo hiểm thất nghiệp",
+   "cloCodes": [
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH4",
+   "title": "Chương 4: Đầu tư cá nhân",
+   "description": "Kiểm tra giữa kỳ (ND: chương 2, 3) tối thiểu 60 phút – 2 đề (1); Nội dung học tập chương 4: (9); Gửi tiết kiệm; Khái niệm; Đặc trưng của gửi tiết kiệm; Các loại hình gửi tiết kiệm; Thu nhập từ gửi tiết kiệm; Rủi ro từ gửi tiết kiệm; Chiến lược gửi tiết kiệm; Đầu tư cổ phiếu; Mua và bán cổ phiếu; Phân tích cổ phiếu; Đầu tư trái phiếu; Các nội dung về trái phiếu; Phân loại trái phiếu; Thu nhập từ đầu tư trái phiếu; Rủi ro từ đầu tư trái phiếu; Chiến lược đầu tư trái phiếu; Quỹ đầu tư; Các chủ thể liên quan và phân loại quỹ đầu tư; Lợi ích và rủi ro của quỹ đầu tư; Lựa chọn quỹ đầu tư; Đầu tư hưu trí; Thu nhập hưu trí từ nhà nước; Thu nhập hưu trí từ nhà tuyển dụng; Thu nhập hưu trí từ kế hoạch tài chính cá nhân; Thu nhập hưu trí từ các nguồn khác",
+   "cloCodes": [
+    "CLO2",
+    "CLO3"
+   ]
+  }
+ ],
+ "POMA331107": [
+  {
+   "code": "CH1",
+   "title": "Chương 1: Tổng quan về quản trị danh mục đầu tư",
+   "description": "Khái niệm và vai trò của quản trị danh mục đầu tư; Quy trình quản trị danh mục đầu tư:; Xác định chính sách đầu tư; Nghiên cứu điều kiện tài chính, kinh tế, chính trị và xã hội; Xây dựng danh mục đầu tư; Giám sát, đánh giá và điều chỉnh danh mục đầu tư; Khái quát về lợi suất và rủi ro trong đầu tư; Lợi suất; Rủi ro; Các nhân tố ảnh hưởng đến lợi suất yêu cầu; Mối quan hệ giữa rủi ro và lợi suất",
+   "cloCodes": [
+    "CLO1"
+   ]
+  },
+  {
+   "code": "CH2",
+   "title": "Chương 2: Lý thuyết quản trị danh mục đầu tư",
+   "description": "Một số giả định cơ bản; Sự thận trọng với rủi ro; Định nghĩa rủi ro; Một số cách đo lưởng rủi ro của từng tài sản; Lý thuyết danh mục đầu tư Markowitz; Những giả thuyết; Tính lợi suất kỳ vọng của DMĐT; Tính phương sai (độ lệch chuẩn) của danh mục đầu tư có hai tài sản; Tìm tỷ trọng DMĐT cho phương sai nhỏ nhất; Đường ranh giới đầu tư hiệu quả khi kết hợp danh mục có rủi ro với một tài sản phi rủi ro; Tính phương sai (độ lệch chuẩn) của danh mục đầu tư có N tài sản; Vẽ tay đường ranh giới đầu tư hiệu quả trong trường hợp có ba tài sản và có kết hợp với tài sản phi rủi ro; Vẽ đường ranh giới đầu tư hiệu quả trong trường hợp có N tài sản và có kết hợp với tài sản phi rủi ro",
+   "cloCodes": [
+    "CLO1"
+   ]
+  },
+  {
+   "code": "CH3",
+   "title": "Chương 3: Quản trị danh mục đầu tư cổ phiếu",
+   "description": "Kiểm tra giữa kỳ (ND: chương 1, 2) tối thiểu 60 phút – 2 đề (1); chương 3: (8); Phân tích và định giá cổ phiếu; Quản trị DMĐT cổ phiếu chủ động và bị động; Quản trị DMĐT cổ phiếu bị động; Quản trị DMĐT cổ phiếu chủ động; Đầu tư giá trị và đầu tư tăng trưởng; Phân tích kiểu đầu tư; Chiến lược phân bổ tài sản; Phân bổ tài sản kiểu hỗn hợp; Phân bổ tài sản kiểu chiến lược; Phân bổ tài sản kiểu chiến thuật; Phân bổ tài sản kiểu đảm bảo",
+   "cloCodes": [
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH4",
+   "title": "Chương 4: Quản trị danh mục đầu tư trái phiếu",
+   "description": "Phân tích và đầu tư trái phiếu; Các đặc điểm cơ bản của trái phiếu; Phân loại trái phiếu; Xếp hạng trái phiếu (Bond-ratings); Phân tích và định giá trái phiếu; Đo lường rủi ro lãi suất của trái phiếu; Hiệu quả, phong cách và chiến lược quản trị DMĐT trái phiếu; Chiến lược quản trị DMĐT trái phiếu thụ động; Chiến lược mua và nắm giữ; Chiến lược đầu tư theo chỉ số; Chiến lược quản trị DMĐT trái phiếu chủ động; Dự báo thay đổi lãi suất; Phân tích định giá; Phân tích điểm tín nhiệm; Phân tích khoảng chênh lợi suất; Giao dịch trái phiếu một cách chủ động; Chiến lược quản trị DMĐT trái phiếu kết hợp thụ động và chủ động; Chiến lược quản trị DMĐT trái phiếu theo kiểu kết nối dòng tiền; Danh mục đáp ứng dòng tiền mục tiêu; Chiến lược miễn nhiễm rủi ro lãi suất; Chiến lược quản trị DMĐT trái phiếu theo kiểu miễn nhiễm có điều kiện",
+   "cloCodes": [
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH5",
+   "title": "Chương 5: Giám sát, điều chỉnh và đánh giá hiệu quả danh mục đầu tư",
+   "description": "Kiểm tra giữa kỳ (ND: chương 3,4) tối thiểu 60 phút – 2 đề (1); chương 5: (8); Kỳ vọng của khách hàng ở nhà quản trị danh mục; Những thước đo hiệu quả quản trị danh mục đầu tư trước đây; Các biện pháp đánh giá hiệu quả danh mục tổng hợp; Thước đo đánh giá hiệu quả quản trị danh mục Treynor; Đánh giá hiệu quả quản trị danh mục bằng chỉ số Sharpe; Thước đo đánh giá hiệu quả quản trị danh mục Jensen; Thước đo đánh giá hiệu quả quản trị danh mục bằng chỉ số thông tin (Treynor and Black (1973)); Thực tế áp dụng các thước đo đánh giá hiệu quả danh mục đầu tư; Đánh giá hiệu quả quản trị danh mục đầu tư trái phiếu",
+   "cloCodes": [
+    "CLO2",
+    "CLO3"
+   ]
+  }
+ ],
+ "POMA331310": [
+  {
+   "code": "CH1",
+   "title": "Chương 1: Tổng quan về quản trị danh mục đầu tư",
+   "description": "Khái niệm và vai trò của quản trị danh mục đầu tư; Quy trình quản trị danh mục đầu tư:; Xác định chính sách đầu tư; Nghiên cứu điều kiện tài chính, kinh tế, chính trị và xã hội; Xây dựng danh mục đầu tư; Giám sát, đánh giá và điều chỉnh danh mục đầu tư; Khái quát về lợi suất và rủi ro trong đầu tư; Lợi suất; Rủi ro; Các nhân tố ảnh hưởng đến lợi suất yêu cầu; Mối quan hệ giữa rủi ro và lợi suất",
+   "cloCodes": [
+    "CLO1"
+   ]
+  },
+  {
+   "code": "CH2",
+   "title": "Chương 2: Lý thuyết quản trị danh mục đầu tư",
+   "description": "Một số giả định cơ bản; Sự thận trọng với rủi ro; Định nghĩa rủi ro; Một số cách đo lưởng rủi ro của từng tài sản; Lý thuyết danh mục đầu tư Markowitz; Những giả thuyết; Tính lợi suất kỳ vọng của DMĐT; Tính phương sai (độ lệch chuẩn) của danh mục đầu tư có hai tài sản; Tìm tỷ trọng DMĐT cho phương sai nhỏ nhất; Đường ranh giới đầu tư hiệu quả khi kết hợp danh mục có rủi ro với một tài sản phi rủi ro; Tính phương sai (độ lệch chuẩn) của danh mục đầu tư có N tài sản; Vẽ tay đường ranh giới đầu tư hiệu quả trong trường hợp có ba tài sản và có kết hợp với tài sản phi rủi ro; Vẽ đường ranh giới đầu tư hiệu quả trong trường hợp có N tài sản và có kết hợp với tài sản phi rủi ro",
+   "cloCodes": [
+    "CLO1"
+   ]
+  },
+  {
+   "code": "CH3",
+   "title": "Chương 3: Quản trị danh mục đầu tư cổ phiếu",
+   "description": "Kiểm tra giữa kỳ (ND: chương 1, 2) tối thiểu 60 phút – 2 đề (1); chương 3: (8); Phân tích và định giá cổ phiếu; Quản trị DMĐT cổ phiếu chủ động và bị động; Quản trị DMĐT cổ phiếu bị động; Quản trị DMĐT cổ phiếu chủ động; Đầu tư giá trị và đầu tư tăng trưởng; Phân tích kiểu đầu tư; Chiến lược phân bổ tài sản; Phân bổ tài sản kiểu hỗn hợp; Phân bổ tài sản kiểu chiến lược; Phân bổ tài sản kiểu chiến thuật; Phân bổ tài sản kiểu đảm bảo",
+   "cloCodes": [
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH4",
+   "title": "Chương 4: Quản trị danh mục đầu tư trái phiếu",
+   "description": "Phân tích và đầu tư trái phiếu; Các đặc điểm cơ bản của trái phiếu; Phân loại trái phiếu; Xếp hạng trái phiếu (Bond-ratings); Phân tích và định giá trái phiếu; Đo lường rủi ro lãi suất của trái phiếu; Hiệu quả, phong cách và chiến lược quản trị DMĐT trái phiếu; Chiến lược quản trị DMĐT trái phiếu thụ động; Chiến lược mua và nắm giữ; Chiến lược đầu tư theo chỉ số; Chiến lược quản trị DMĐT trái phiếu chủ động; Dự báo thay đổi lãi suất; Phân tích định giá; Phân tích điểm tín nhiệm; Phân tích khoảng chênh lợi suất; Giao dịch trái phiếu một cách chủ động; Chiến lược quản trị DMĐT trái phiếu kết hợp thụ động và chủ động; Chiến lược quản trị DMĐT trái phiếu theo kiểu kết nối dòng tiền; Danh mục đáp ứng dòng tiền mục tiêu; Chiến lược miễn nhiễm rủi ro lãi suất; Chiến lược quản trị DMĐT trái phiếu theo kiểu miễn nhiễm có điều kiện",
+   "cloCodes": [
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH5",
+   "title": "Chương 5: Giám sát, điều chỉnh và đánh giá hiệu quả danh mục đầu tư",
+   "description": "Kiểm tra giữa kỳ (ND: chương 3,4) tối thiểu 60 phút – 2 đề (1); chương 5: (8); Kỳ vọng của khách hàng ở nhà quản trị danh mục; Những thước đo hiệu quả quản trị danh mục đầu tư trước đây; Các biện pháp đánh giá hiệu quả danh mục tổng hợp; Thước đo đánh giá hiệu quả quản trị danh mục Treynor; Đánh giá hiệu quả quản trị danh mục bằng chỉ số Sharpe; Thước đo đánh giá hiệu quả quản trị danh mục Jensen; Thước đo đánh giá hiệu quả quản trị danh mục bằng chỉ số thông tin (Treynor and Black (1973)); Thực tế áp dụng các thước đo đánh giá hiệu quả danh mục đầu tư; Đánh giá hiệu quả quản trị danh mục đầu tư trái phiếu",
+   "cloCodes": [
+    "CLO2",
+    "CLO3"
+   ]
+  }
+ ],
+ "PRAC230407": [
+  {
+   "code": "CH1",
+   "title": "Chương 1: TỔNG QUAN VỀ KẾ TOÁN",
+   "description": "1.1 Lịch sử ra đời và phát triển kế toán; 1.2 Định nghĩa và phân loại kế toán; 1.3 Đối tượng của kế toán; 1.4 Các phương pháp kế toán; 1.5 Môi trường kế toán; 1.7 Nguyên tắc, giả định trong kế toán; 1.8 Đạo đức nghề nghiệp",
+   "cloCodes": [
+    "CLO1"
+   ]
+  },
+  {
+   "code": "CH2",
+   "title": "Chương 2: BÁO CÁO TÀI CHÍNH",
+   "description": "2.1 Nguyên tắc lập và trình bày báo cáo tài chính; 2.2 Hệ thống báo cáo tài chính (04 báo cáo); Giải các bài tập trên lớp",
+   "cloCodes": [
+    "CLO5"
+   ]
+  },
+  {
+   "code": "CH3",
+   "title": "Chương 3: TÀI KHOẢN VÀ GHI SÔ KÉP",
+   "description": "3.1 Tài khoản; 3.2 Ghi sổ kép",
+   "cloCodes": [
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH4",
+   "title": "Chương 4: TÍNH GIÁ CÁC ĐỐI TƯỢNG KẾ TOÁN",
+   "description": "4.1 Sự cần thiết phải tính giá các đối tượng kế toán; 4.2 Các nhân tố ảnh hưởng đến việc tính giá; 4.3 Tính giá một số đối tượng kế toán, cụ thể là tài sản cố định và hàng tồn kho",
+   "cloCodes": [
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH5",
+   "title": "Chương 5: KẾ TOÁN CÁC NGHIỆP VỤ KINH TẾ CHỦ YẾU TRONG DOANH NGHIỆP",
+   "description": "6.1 Kế toán các yếu tố cơ bản của quá trình sản xuất.; 6.2 Kế toán quá trình sản xuất; 6.3 Kế toán quá trình tiêu thụ và xác định kết quả kinh doanh.",
+   "cloCodes": [
+    "CLO4"
+   ]
+  },
+  {
+   "code": "CH6",
+   "title": "Chương 6: SỔ KẾ TOÁN - KỸ THUẬT GHI SỔ, SỬA SỔ VÀ CÁC HÌNH THỨC KẾ TOÁN",
+   "description": "6.1 Sổ kế toán; 6.2 Kỹ thuật ghi sổ, sửa sổ kế toán; 6.3 Các hình thức kế toán áp dụng ở các doanh nghiệp Việt Nam",
+   "cloCodes": [
+    "CLO5"
+   ]
+  }
+ ],
+ "PRAN331106": [
+  {
+   "code": "CH1",
+   "title": "Chương 1: Tổng quan về thiết lập và thẩm định dự án",
+   "description": "Đầu tư và phân loại đầu tư; Tiêu chuẩn thành công của một dự án đầu tư; Chu trình dự án đầu tư; Thẩm định dự án đầu tư; Thuyết giảng; Thảo luận nhóm; Trình chiếu",
+   "cloCodes": [
+    "CLO1",
+    "CLO4"
+   ]
+  },
+  {
+   "code": "CH2",
+   "title": "Chương 2: Phân tích thị trường sản phẩm và dịch vụ",
+   "description": "Tổng quan về phân tích thị trường sản phẩm và dịch vụ; Thuyết giảng; Trình chiếu; Thảo luận nhóm; Nội dung nghiên cứu thị trường sản phẩm và dịch vụ",
+   "cloCodes": [
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH3",
+   "title": "Chương 3: Phân tích kỹ thuật và công nghệ",
+   "description": "Lựa chọn hình thức đầu tư và công suất của dựa án; Xác định kế hoạch sản xuất; Xác định nhu cầu nguyên vật liệu; Thuyết giảng; Trình chiếu; Thảo luận nhóm; Xác định công nghệ, trang thiết bị; Xác định địa điểm đầu tư và nhu cầu cho xây dựng",
+   "cloCodes": [
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH4",
+   "title": "Chương 4: Tổ chức nhân sự và tiền lương",
+   "description": "Tổ chức nhân sự; Tiền lương; Phương pháp trả lương; Thuyết giảng; Trình chiếu; Thảo luận nhóm",
+   "cloCodes": [
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH5",
+   "title": "Chương 5: Phân tích tài chính dự án",
+   "description": "Các thông số cơ bản của dự án; Thuyết giảng; Trình chiếu; Thảo luận nhóm (Thiết kế mạch điện đánh lửa bán dẫn); Các công cụ tài chính dùng để phân tích ngân lưu dự án; Thảo luận nhóm; Xử lý một số biến cơ bản trong kế hoạch ngân lưu; Các quan điểm khác nhau trong xây dựng kế hoạch ngân lưu",
+   "cloCodes": [
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH6",
+   "title": "Chương 6: Chỉ tiêu đánh giá và lựa chọn dự án",
+   "description": "Suất chiết khấu; Chỉ tiêu hiện giá thu nhập thuần (NPV); Chỉ tiêu tỷ số Lợi ích-Chi phí (B/C); Thuyết giảng; Trình chiếu; Thảo luận nhóm; Chỉ tiêu suất thu lợi nội tại (IRR); Chỉ tiêu thời gian hoàn vốn",
+   "cloCodes": [
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH7",
+   "title": "Chương 7: Tác động lạm phát lên phân tích ngân lưu",
+   "description": "Phân tích ngân lưu và lạm phát; Các vấn đề cơ bản liên quan đến lạm phát; Thuyết giảng; Trình chiếu; Thảo luận nhóm; Tác động của lạm phát lên ngân lưu của dự án",
+   "cloCodes": [
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH8",
+   "title": "Chương 8: Phân tích rủi ro dự án",
+   "description": "Tại sao phải phân tích rủi ro; Các phương pháp sử dụng trong phân tích rủi ro dự án; Thuyết giảng; Trình chiếu; Thảo luận nhóm; Phân tích rủi ro trong trường hợp đầu tư vào nhiều dự án",
+   "cloCodes": [
+    "CLO3"
+   ]
+  }
+ ],
+ "PRFI220210": [
+  {
+   "code": "CH1",
+   "title": "Thực tập tại doanh nghiệp",
+   "description": "Sinh viên kiến tập trong 4 tuần tại các tổ chức hoặc doanh nghiệp sản xuất, thương mại hoặc dịch vụ, tìm hiểu các hoạt động thực tế của một vị trí Công nghệ tài chính tại đơn vị. Áp dụng kiến thức đã học đề xuất ý tưởng cải tiến cho hoạt động được tham gia tại doanh nghiệp.; Giảng viên hướng dẫn sinh viên lựa chọn, xác định vấn đề nghiên cứu, xây dựng đề cương và viết báo cáo kiến tập theo đúng quy định.",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3",
+    "CLO4"
+   ]
+  }
+ ],
+ "PRSK320705": [
+  {
+   "code": "CH1",
+   "title": "Chương 1: Tổng quan về kỹ năng thuyết trình",
+   "description": "1.1 Tổng quan về kỹ năng thuyết trình; 1.2 Nguyên nhân dẫn đến chứng hồi hộp, sợ thuyết trình; 1.3 Làm thế nào để có được sự bình tĩnh và tự tin?",
+   "cloCodes": [
+    "CLO1"
+   ]
+  },
+  {
+   "code": "CH2",
+   "title": "Chương 2: Chuẩn bị nội dung thuyết trình",
+   "description": "2.1 Tầm quan trọng của mở bài và kết bài; 2.2 Cách viết nội dung bài thuyết trình; 2.3 Cách để bài viết ấn tượng; 2.4 Truyền tải thông điệp đến người nghe",
+   "cloCodes": [
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH3",
+   "title": "Chương 3: Kỹ năng thuyết trình",
+   "description": "3.1 Kỹ năng thuyết trình: Giọng nói, ngôn ngữ cơ thể; 3.2 Thổi bay sự bối rối; 3.3 Chủ động phá vỡ bức tường ngăn cách giữa bạn và khán giả",
+   "cloCodes": [
+    "CLO1",
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH4",
+   "title": "Chương 4: Đồ dùng trực quan",
+   "description": "Cách xử lý các công cụ trực quan",
+   "cloCodes": [
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH5",
+   "title": "Chương 5: Giải đáp thắc mắc và xử lý tình huống",
+   "description": "Nghệ thuật trả lời câu hỏi và xử lý tình huống",
+   "cloCodes": [
+    "CLO4"
+   ]
+  },
+  {
+   "code": "CH6",
+   "title": "Chương 6: Báo cáo thuyết trình của sinh viên",
+   "description": "Báo cáo thuyết trình của sinh viên nhóm",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3",
+    "CLO4"
+   ]
+  }
+ ],
+ "PSBU220408": [
+  {
+   "code": "CH1",
+   "title": "Chương 1: Những Vấn Đề Chung Của Tâm Lý Học Kinh Doanh",
+   "description": "Khái niệm tâm lý học và tâm lý học quản trị kinh doanh; Đối tượng nghiên cứu của tâm lý học và tâm lý học quản trị kinh doanh; Bản chất của hiện tượng tâm lý người theo quan điểm của CNDVBC; Phân loại các hiện tượng tâm lý; Những vấn đề chung về quản trị kinh doanh.; Các phương pháp nghiên cứu con người trong quản trị kinh doanh",
+   "cloCodes": [
+    "CLO1"
+   ]
+  },
+  {
+   "code": "CH2",
+   "title": "Chương 2: Các Hiện Tượng Tâm Lý Người – Nhận Thức Cảm Tính",
+   "description": "A.Cảm giác; Khái niệm chung: Định nghĩa, vai trò; Các quy luật cảm giác; Phân loại cảm giác; B.Tri giác; Các quy luật của tri giác",
+   "cloCodes": [
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH3",
+   "title": "Chương 3: Các Hiện Tượng Tâm Lý Người – Trí Nhớ",
+   "description": "I. Khái niệm chung: Định nghĩa, vai trò; II. Các giai đoạn cơ bản của trí nhớ; III. Sự quên",
+   "cloCodes": [
+    "CLO2",
+    "CLO3",
+    "CLO4"
+   ]
+  },
+  {
+   "code": "CH4",
+   "title": "Chương 4: Các Hiện Tượng Tâm Lý Người – Nhận Thức Lý Tính",
+   "description": "I.Tư duy; Khái niệm chung: Định nghĩa, đặc điểm; Các thao tác của tư duy; Các hình thức của tư duy; II.Tưởng tượng; Khái niệm chung: Định nghĩa, nguyên nhân, vai trò; Các cách sáng tạo hình ảnh mới trong tưởng; tượng",
+   "cloCodes": [
+    "CLO2",
+    "CLO3",
+    "CLO4"
+   ]
+  },
+  {
+   "code": "CH5",
+   "title": "Chương 5: Các Hiện Tượng Tâm Lý Người – Đồi Sống Tình Cảm",
+   "description": "Khái niệm chung; Các quy luật của tình cảm; Phân loại tình cảm",
+   "cloCodes": [
+    "CLO2",
+    "CLO3",
+    "CLO4"
+   ]
+  },
+  {
+   "code": "CH6",
+   "title": "Chương 6: Các Hiện Tượng Tâm Lý Người – Các Thuộc Tính Tâm Lý Cá Nhân",
+   "description": "Xu hướng; Định nghĩa; Các biểu hiện của xu hướng; Tính cách; Cấu trúc của tính cách; Giáo dục tính cách cho học sinh; Khí chất; Đặc điểm tâm lý của các kiểu khí chất; Năng lực; Điều kiện của sự phát triển năng lực",
+   "cloCodes": [
+    "CLO2",
+    "CLO3",
+    "CLO4"
+   ]
+  },
+  {
+   "code": "CH7",
+   "title": "Chương 7: Ứng Dụng Tâm Lý Học Trong Quản Trị Trị Kinh Doanh",
+   "description": "Tập thể và các hiện tượng tâm lý trong tập thể; Khái niệm chung; Nhóm và tập thể; Đặc trưng và cấu trúc của tập thể; Các giai đoạn phát triển của tập thể; Các hiện tượng tâm lý trong tập thể; Phong tục tập quán; Truyền thống; Dư luận; Không khí tâm lý; Tâm lý trong hoạt động quản trị; Chức năng và đặc tính nghề nghiệp của nhà quản trị; Khái niệm nhà quản trị; Chức năng hoạt động của nhà quản trị; Đặc tính nghề nghiệp của nhà quản trị; Các cấp quản trị; Những phẩm chất và năng lực của nhà quản trị; Những phẩm chất cá nhân cần có của nhà quản trị.; Những năng lực cần có của nhà quản trị",
+   "cloCodes": [
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH8",
+   "title": "Chương 8: Ứng Dụng Tâm Lý Học Trong Quản Trị Trị Kinh Doanh",
+   "description": "Tâm lý học về sự giao tiếp trong kinh doanh; I. Khái niệm chung về giao tiếp; Định nghĩa; Đặc điểm giao tiếp; Các cấp độ giao tiếp; II. Các nhóm kỹ năng giao tiếp; Kỹ năng định hướng trong giao tiếp; Kỹ năng định vị trong giao tiếp; Kỹ năng điều khiển quá trình giao tiếp; Kỹ năng sử dụng phương tiện giao tiếp",
+   "cloCodes": [
+    "CLO2",
+    "CLO3",
+    "CLO4"
+   ]
+  }
+ ],
+ "PUFI330210": [
+  {
+   "code": "CH1",
+   "title": "Chương 1: GIỚI THIỆU MÔN HỌC “TÀI CHÍNH CÔNG”",
+   "description": "1.1-Bản chất và đặc điểm của tài chính công; 1.2-Tài chính công và các quan điểm về tài chính công; 1.3-Vấn đề nghiên cứu và tài liệu tham khảo",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH2",
+   "title": "Chương 2: CÁC CÔNG CỤ PHÂN TÍCH TÀI CHÍNH CÔNG",
+   "description": "2.1-Phân tích thực chứng và vai trò của lý thuyết; 2.2-Các phương pháp phân tích theo kinh nghiệm (phỏng vấn, thử nghiệm, kinh tế lượng); 2.2 Các công cụ phân tích qui chuẩn; 2.2.1-Giới thiệu một khuôn khổ lý thuyết được sử dụng trong phân tích tài chính công đó là kinh tế học phúc lợi;; 2.2.2- Định lý nền tảng thứ nhất của kinh tế học phúc lợi;; 2.2..3- Sự công bằng và Định lý nền tảng thứ hai của kinh tế học phúc lợi;; 2.2..4-Thất bại thị trường –Nguyên nhân của sự can thiệp của chính phủ;; 2.2.5-Tham gia đóng góp vào kinh tế học phúc lợi",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH3",
+   "title": "Chương 3: HÀNG HOÁ CÔNG, NGOẠI TÁC V CHÍNH SCH CỦA CHÍNH PHỦ",
+   "description": "3.1- Định nghĩa hàng hoá công; vấn đề cung cấp hiệu quả hàng hoá công;; 3.2- Các tranh luận về tư nhân hóa;; 3.3- Giáo dục; Hàng hoá công và lựa chọn của công chúng; 3.4.Định nghĩa hay khái niệm về ngọai tác;; Bản chất của ngọai tác;; 3.5. Phân tích đồ thị ngọai tác; Phản ứng tư nhân đối với ngọai tác, Định lý Coase và ý nghĩa của nó;; 3.6. Phản ứng công cộng đối với ngọai tác ( thuế và trợ cấp);; Các gợi ý cho phân phối thu nhập (ai được lợi, ai chịu chi phí);; 3.7 Ngọai tác tích cực",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH4",
+   "title": "Chương 4: PHÂN PHỐI LẠI THU NHẬP VÀ PHẠM VI TÁC ĐỘNG CỦA CHI TIÊU ĐẾN PHÂN PHỐI THU NHẬP",
+   "description": "4.1Những số liệu về phân phối thu nhập;; 4.2Cơ sở hợp lý cho phân phối thu nhập;; 4.3Phạm vi tác động của chi phí",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH5",
+   "title": "Chương 5: PHÂN TÍCH CHI PHÍ-LỢI ÍCH",
+   "description": "5.1-Sự cần thiết phải tiến hành phân tích chi phí-lợi ích đối với các dự án của chính phủ;; 5.2-Giá trị hiện tại;; 5.3- Đánh giá dự án của khu vực tư nhân;; 5.4- Tỷ lệ chiết khấu cho các dự án của CP; 5.5- Đánh giá chi phí và lợi ích công; 5.6-Các nhà phân tích chơi trò chơi CP-LI;; 5.7- Các cân nhắc phân phối;; 5.8- Sự không chắc chắn;; 5.9 Chính phủ sử dụng (và không sử dụng)",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH6",
+   "title": "Chương 6: CÁC CHƯƠNG TRÌNH CHI TIÊU CỦA CHÍNH PHỦ CHO NGƯỜI NGHÈO",
+   "description": "6.1- Một khảo sát nhanh về chi tiêu phúc lợi;; 6.2- Các chương trình trợ cấp cho người nghèo tại Hoa kỳ;; 6.3- Các chương trình hỗ trợ người nghèo tại việt nam",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH7",
+   "title": "Chương 7: BẢO HIỂM XÃ HỘI",
+   "description": "7.1 Tại sao có bảo hiểm xã hội?;; 7.2 Cấu trúc (thu-chi) của chương trình an sinh xã hội-kinh nghiệm Hoa kỳ;; 7.3. Áp lực dài hạn lên an sinh xã hội và đổi mới an sinh xã hội;; 7.4. Bảo hiểm thất nghiệp;; 7.5.Bảo hiểm xã hội tại việt nam;; 7.6 -Điều gì đặc biệt về chăm sóc sức khỏe, giới thiệu thị trường chăm sóc sức khỏe Hoa Kỳ và vai trò của chính phủ; 7.8- Những vấn đề kép: tiếp cận và chi phí; gia tăng vai trò của chính phủ trong chăm sóc sức khỏe;; 7.9-Bảo hiểm y tế tại việt nam",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH8",
+   "title": "Chương 8: CƠ SỞ HÌNH THÀNH CHÍNH SÁCH THUẾ",
+   "description": "8.1 Thuế và phân phối thu nhập; 8.1.1- Dẫn nhập-- Phạm vi tác động của thuế - các bình luận tổng thể; 8.1.2- Các mô hình cân bằng từng phần; 8.2. Thuế và hiệu quả; 8.2.1. Dẫn nhập- Xác định gánh nặng tăng thêm; 8.2.2. Đo lường gánh nặng tăng thêm với đường cầu; 8.2.3. Đánh thuế phân biệt đối với các yếu tố đầu vào; 8.3. Đánh thuế hiệu quả và công bằng; 8.3.1- Thuế hàng hoá tối ưu; 8.3.2- Phí sử dụng tối ưu; 8.3.3- Thuế thu nhập tối ưu; 8.3.4- Các tiêu chuẩn khác thiết kế thuế",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3"
+   ]
+  }
+ ],
+ "QUFI330310": [
+  {
+   "code": "CH1",
+   "title": "Chapter 1: Introduction about data and models",
+   "description": "Type of data, collection data; Time series models; Panel data models; Loại dữ liệu, dữ liệu thu thập; Mô hình chuỗi thời gian; Mô hình dữ liệu bảng",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3",
+    "CLO4",
+    "CLO5",
+    "CLO6"
+   ]
+  },
+  {
+   "code": "CH2",
+   "title": "Chapter 2: Quatitative finance",
+   "description": "Getting financial data from a database terminal; Excel calculations; Introduction to an econometric software; Univariate random variables and distributions; Lấy dữ liệu tài chính từ thiết bị đầu cuối cơ sở dữ liệu; Tính toán excel; Giới thiệu phần mềm kinh tế lượng; Các biến phân phối ngẫu nhiên đơn biến",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3",
+    "CLO4",
+    "CLO5",
+    "CLO6"
+   ]
+  },
+  {
+   "code": "CH3",
+   "title": "Chapter 3: Characteristics of distributions",
+   "description": "The normal distribution; Linear function of random variables; Quantiles of a distribution, Value-at-Risk; Bivariate distributions; Covariance, correlation, autocorrelation; Linear combinations of random variables; Time Series concepts; Matrix algebra; Phân phối bình thường; Hàm tuyến tính của biến ngẫu nhiên; Số lượng phân phối, Giá trị rủi ro; Phân phối hai biến; Hiệp phương sai, tương quan, tự tương quan; Sự kết hợp tuyến tính của các biến ngẫu nhiên; Khái niệm chuỗi thời gian; Ma trận",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3",
+    "CLO4",
+    "CLO5",
+    "CLO6"
+   ]
+  },
+  {
+   "code": "CH4",
+   "title": "Chapter 4: Descriptive statistics: histograms, sample means, variances, covariances and autocorrelations",
+   "description": "The constant expected return model.; Monte Carlo simulation; Standard errors of estimates; Confidence intervals; Bootstrapping standard errors and confidence intervals; Hypothesis testing; Mô hình lợi nhuận kỳ vọng không đổi.; Mô phỏng Monte Carlo; Sai số chuẩn của ước tính; Khoảng tin cậy; Khởi động lại các lỗi tiêu chuẩn và khoảng tin cậy; Kiểm tra giả thuyết",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3",
+    "CLO4",
+    "CLO5",
+    "CLO6"
+   ]
+  },
+  {
+   "code": "CH5",
+   "title": "Chapter 5: Introduction to portfolio theory",
+   "description": "Optimization; Markowitz algorithm; Markowitz Algorithm using the solver and matrix algebra; Risk budgeting; Tối ưu hóa; Thuật toán Markowitz; Thuật toán Markowitz sử dụng bộ giải và đại số ma trận; Lập ngân sách rủi ro",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3",
+    "CLO4",
+    "CLO5",
+    "CLO6"
+   ]
+  },
+  {
+   "code": "CH6",
+   "title": "Chapter 6: Statistical Analysis of Efficient Portfolios",
+   "description": "Beta as a measure of portfolio risk; The Single Index Model; Estimating the Single Index Model using simple linear regression; Capital Asset Pricing Model (CAPM); Fama – French Model; Beta là thước đo rủi ro danh mục đầu tư; Mô hình chỉ số đơn; Ước tính Mô hình chỉ số đơn bằng phương pháp hồi quy tuyến tính đơn giản; Mô hình định giá tài sản vốn (CAPM)",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3",
+    "CLO4",
+    "CLO5",
+    "CLO6"
+   ]
+  }
+ ],
+ "RMET220310": [
+  {
+   "code": "CH1",
+   "title": "Chương 1: Tổng quan về NCKH",
+   "description": "Làm quen lớp, giới thiệu chương trình môn học, nội quy lớp học, quy định đối với sinh viên và giảng viên trong quá trình dạy và học.(1); Bài học (5); Khái niệm về nghiên cứu khoa học; Phân loại nghiên cứu khoa học; Các tiêu chuẩn của một nghiên cứu tốt; Các nguyên tắc đạo đức trong nghiên cứu",
+   "cloCodes": [
+    "CLO1"
+   ]
+  },
+  {
+   "code": "CH2",
+   "title": "Chương 2: Tư duy trong NCKH",
+   "description": "Những nguyên tắc cốt lõi của nghiên cứu; Cách lập luận quan trọng trong nghiên cứu; Tư duy phản biện trong nghiên cứu; Các trường phái trong nghiên cứu khoa học",
+   "cloCodes": [
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH3",
+   "title": "Chương 3: Quy trình nghiên cứu",
+   "description": "Kiểm tra 1 (1); Bài học (5); Đề cương nghiên cứu; Đặc vấn đề nghiên cứu và câu hỏi nghiên cứu; Thiết kế nghiên cứu; Các bước thực hiện nghiên cứu",
+   "cloCodes": [
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH4",
+   "title": "Chương 4: Xây dựng đề cương NCKH",
+   "description": "Đề cương nghiên cứu; Đặt vấn đề nghiên cứu; Lược khảo tài liệu và trích dẫn nghiên cứu; Cơ sở lý thuyết và giả thuyết; Mô hình nghiên cứu; Phương pháp phân tích và số liệu; Kết quả nghiên cứu mong đợi",
+   "cloCodes": [
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH5",
+   "title": "Chương 5: Phương pháp thu thập, xử lý và phân tích trong tài chính – kế toán",
+   "description": "Kiểm tra lần 2.(1); Bài học (5); Các loại nguồn số liệu; Các thang đo trong nghiên cứu; Phương pháp thu thập dữ liệu; Phương pháp xử lý và phân tích số liệu",
+   "cloCodes": [
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH6",
+   "title": "Chương 6: Viết báo cáo và trình bày kết quả nghiên cứu",
+   "description": "Kiểm tra lần 3 (1); Bài học (5); Các yêu cầu đối với một báo cáo nghiên cứu; Cấu trúc một báo cáo nghiên cứu; Phương pháp trình bày một báo cáo; Báo cáo/Thuyết trình báo cáo nghiên cứu; Thực hành báo cáo đề cương nghiên cứu",
+   "cloCodes": [
+    "CLO3"
+   ]
+  }
+ ],
+ "SEMA430807": [
+  {
+   "code": "CH1",
+   "title": "Chương 1: Tổng quan về Thị trường chứng khoán",
+   "description": "Khái quát sự ra đời và phát triển TTCK; Khái niệm TTCK; Phân loại TTCK; Các chủ thể tham gia TTCK; Vai trò của TTCK trong nền kinh tế",
+   "cloCodes": [
+    "CLO1"
+   ]
+  },
+  {
+   "code": "CH2",
+   "title": "Chương 2: Chứng khoán và phát hành chứng khoán",
+   "description": "1. Giới thiệu về chứng khoán; 2. Các công cụ lưu thông trên TTCK; 3. Phát hành chứng khoán; 4. Định giá Cổ phiếu; 5. Định giá trái phiếu; 6. Định giá chứng chỉ quỹ",
+   "cloCodes": [
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH3",
+   "title": "Chương 3: Các hình thức tổ chức thị trường chứng khoán",
+   "description": "1. Sở Giao dịch chứng khoán; 2. Thị trường chứng khoán phi tập trung; 3. Thị trường chứng khoán tự do",
+   "cloCodes": [
+    "CLO1",
+    "CLO2"
+   ]
+  },
+  {
+   "code": "CH4",
+   "title": "Chương 4: Các giao dịch trên thị trường chứng khoán",
+   "description": "1. Niêm yết chứng khoán; 2. Hệ thống giao dịch chứng khoán; 3. Thực hiện giao dịch chứng khoán; 4. Lưu ký, đăng ký, bù trừ chứng khoán",
+   "cloCodes": [
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH5",
+   "title": "Chương 5: Công ty chứng khoán",
+   "description": "1. Khái niệm công ty chứng khoán; 2.Mô hình tổ chức và nguyên tắc hoạt động; 3.Các nghiệp vụ của công ty chứng khoán",
+   "cloCodes": [
+    "CLO3",
+    "CLO4"
+   ]
+  },
+  {
+   "code": "CH6",
+   "title": "Chương 6: Hệ thống thông tin trên thị trường chứng khoán",
+   "description": "1. Giới thiệu hệ thống thông tin trên TTCK; 2. Các nguồn thông tin trên TTCK; 3. Chỉ số giá",
+   "cloCodes": [
+    "CLO5"
+   ]
+  },
+  {
+   "code": "CH7",
+   "title": "Chương 7: Phân tích chứng khoán",
+   "description": "1. Giới thiệu chung về phân tích chứng khoán; 2. Phân tích cơ bản; 3. Phân tích kỹ thuật; 4. Thực hành phân tích chứng khoán",
+   "cloCodes": [
+    "CLO6"
+   ]
+  }
+ ],
+ "TAPO330407": [
+  {
+   "code": "CH1",
+   "title": "Chương 1: TỔNG QUAN VỀ THUẾ",
+   "description": "1.1 Khái niệm; 1.2 Nguồn gốc ra đời, chức năng của Thuế; 1.3 Đặc trưng cơ bản của Thuế; 1.4 Phân loại thuế; 1.5 Các yếu tố cơ bản cấu thành 1 sắc thuế",
+   "cloCodes": [
+    "CLO1"
+   ]
+  },
+  {
+   "code": "CH2",
+   "title": "Chương 2: THUẾ XUẤT NHẬP KHẨU",
+   "description": "2.1 Đặc điểm; 2.2 Đối tượng chịu thuế; 2.3 Đối tượng nộp thuế; 2.4 Phương pháp tính thuế; 2.5 Khấu trừ thuế; 2.6 Hoàn thuế",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH3",
+   "title": "Chương 3: THUẾ TIÊU THỤ ĐẶC BIỆT",
+   "description": "3.1 Đặc điểm; 3.2 Đối tượng chịu thuế; 3.3 Đối tượng nộp thuế; 3.4 Phương pháp tính thuế; 3.5 Khấu trừ thuế; 3.6 Hoàn thuế",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3"
+   ]
+  },
+  {
+   "code": "CH4",
+   "title": "Chương 4: THUẾ GIÁ TRỊ GIA TĂNG",
+   "description": "4.1 Đặc điểm; 4.2 Đối tượng chịu thuế; 4.3 Đối tượng nộp thuế; 4.4 Phương pháp tính thuế; 4.4 PP tính thuế (tt); 4.6 Kê khai thuế",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3",
+    "CLO4"
+   ]
+  },
+  {
+   "code": "CH5",
+   "title": "Chương 5: THUẾ GIÁ TRỊ GIA TĂNG",
+   "description": "4.6 PP kê khai thuế (tt); 4.6 Hoàn thuế; 4.7 Hoá đơn, chứng từ",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3",
+    "CLO4"
+   ]
+  },
+  {
+   "code": "CH6",
+   "title": "Chương 6: THUẾ THU NHẬP DOANH NGHIỆP",
+   "description": "6.1 Đặc điểm; 6.2 Đối tượng chịu thuế; 6.3 Đối tượng nộp thuế; 6.4 PP tính thuế; 6.6 PP kê khai thuế; Ôn tập thuế GTGT, TNDN; Giải bài tập thuế GTGT, TNDN",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3",
+    "CLO4"
+   ]
+  },
+  {
+   "code": "CH7",
+   "title": "Chương 7: THUẾ THU NHẬP CÁ NHÂN",
+   "description": "7.1 Đặc điểm; 7.2 Đối tượng chịu thuế; 7.3 Đối tượng nộp thuế; 7.4 Thu nhập chịu thuế; 7.5 PP tính thuế; 7.6 Kê khai thuế; Làm bài tập",
+   "cloCodes": [
+    "CLO1",
+    "CLO2",
+    "CLO3",
+    "CLO4"
+   ]
+  }
+ ]
+}

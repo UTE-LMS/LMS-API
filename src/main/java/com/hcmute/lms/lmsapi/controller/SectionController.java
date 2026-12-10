@@ -80,6 +80,20 @@ public class SectionController {
     return ResponseEntity.ok(sectionService.getSection(id));
   }
 
+  @GetMapping("/{id}/assessments-workspace")
+  @PreAuthorize(
+      "@scopeAuthorizationService.canAccessSection(authentication.principal, #id, T(com.hcmute.lms.lmsapi.enums.AccessType).READ)")
+  public ResponseEntity<com.hcmute.lms.lmsapi.dto.SectionAssessmentsWorkspaceResponse>
+      getAssessmentsWorkspace(
+          @PathVariable("id")
+              @Pattern(
+                  regexp = "^[0-9a-fA-F]{24}$",
+                  message = "ID lớp học phần phải là ObjectId 24 ký tự hex")
+              String id,
+          @AuthenticationPrincipal UserPrincipal principal) {
+    return ResponseEntity.ok(sectionService.getAssessmentsWorkspace(id, principal));
+  }
+
   @PostMapping
   @PreAuthorize(
       "@scopeAuthorizationService.canManageCourseSections(authentication.principal, #request.courseId)")

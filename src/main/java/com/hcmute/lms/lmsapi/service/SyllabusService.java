@@ -1,8 +1,10 @@
 package com.hcmute.lms.lmsapi.service;
 
+import com.hcmute.lms.lmsapi.dto.SyllabusDetailResponse;
 import com.hcmute.lms.lmsapi.dto.SyllabusRequest;
 import com.hcmute.lms.lmsapi.dto.SyllabusResponse;
 import com.hcmute.lms.lmsapi.enums.SyllabusStatus;
+import java.util.Collection;
 import java.util.List;
 
 public interface SyllabusService {
@@ -24,6 +26,12 @@ public interface SyllabusService {
   }
 
   SyllabusResponse getSyllabus(String id);
+
+  /**
+   * Chi tiết đề cương đã ghép sẵn (syllabus + clos + chapters + khối theo từng phiên bản CTĐT). Khi
+   * {@code programVersionIds} rỗng/null, tự suy ra từ các liên kết CLO–PI của đề cương.
+   */
+  SyllabusDetailResponse getSyllabusDetail(String id, Collection<String> programVersionIds);
 
   SyllabusResponse createSyllabus(String courseId, SyllabusRequest request);
 

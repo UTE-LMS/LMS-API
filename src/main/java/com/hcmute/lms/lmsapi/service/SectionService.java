@@ -3,6 +3,7 @@ package com.hcmute.lms.lmsapi.service;
 import com.hcmute.lms.lmsapi.dto.AssessmentScoreTemplate;
 import com.hcmute.lms.lmsapi.dto.CsvImportResultResponse;
 import com.hcmute.lms.lmsapi.dto.PageResponse;
+import com.hcmute.lms.lmsapi.dto.SectionAssessmentsWorkspaceResponse;
 import com.hcmute.lms.lmsapi.dto.SectionRequest;
 import com.hcmute.lms.lmsapi.dto.SectionResponse;
 import com.hcmute.lms.lmsapi.dto.SectionStatusUpdateRequest;
@@ -48,6 +49,17 @@ public interface SectionService {
   List<UserResponse> getActiveLecturers(String facultyId);
 
   SectionResponse getSection(String id);
+
+  /**
+   * Không gian làm việc danh sách bài đánh giá của lớp đã ghép sẵn: thông tin lớp, bài của lớp,
+   * khung mẫu của đề cương, chương, CLO và metadata học phần trong một lần gọi.
+   *
+   * <p>Quyền: người gọi phải có READ trên lớp (kiểm tra ở controller) và, đối với danh sách khung
+   * mẫu, phải có READ trên đề cương — thiếu quyền READ trên đề cương thì {@code templates} trả rỗng
+   * thay vì từ chối toàn bộ workspace.
+   */
+  SectionAssessmentsWorkspaceResponse getAssessmentsWorkspace(
+      String sectionId, UserPrincipal principal);
 
   SectionResponse createSection(SectionRequest request);
 

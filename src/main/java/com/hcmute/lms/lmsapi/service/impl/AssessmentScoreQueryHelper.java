@@ -7,6 +7,7 @@ import com.hcmute.lms.lmsapi.document.OutcomeMapping;
 import com.hcmute.lms.lmsapi.document.Score;
 import com.hcmute.lms.lmsapi.document.Student;
 import com.hcmute.lms.lmsapi.dto.AssessmentScoreItemResponse;
+import com.hcmute.lms.lmsapi.dto.AssessmentScorePageResponse;
 import com.hcmute.lms.lmsapi.dto.AssessmentScoreTemplate;
 import com.hcmute.lms.lmsapi.dto.PageResponse;
 import com.hcmute.lms.lmsapi.enums.AssessmentScope;
@@ -16,6 +17,7 @@ import com.hcmute.lms.lmsapi.exception.BusinessRuleViolationException;
 import com.hcmute.lms.lmsapi.exception.ResourceNotFoundException;
 import com.hcmute.lms.lmsapi.repository.AssessmentRepository;
 import com.hcmute.lms.lmsapi.repository.CloRepository;
+import com.hcmute.lms.lmsapi.repository.CourseSectionRepository;
 import com.hcmute.lms.lmsapi.repository.EnrollmentRepository;
 import com.hcmute.lms.lmsapi.repository.ScoreRepository;
 import com.hcmute.lms.lmsapi.repository.StudentRepository;
@@ -47,6 +49,7 @@ class AssessmentScoreQueryHelper {
   private final EnrollmentRepository enrollmentRepository;
   private final StudentRepository studentRepository;
   private final AssessmentItemValidator itemValidator;
+  private final CourseSectionRepository sectionRepository;
 
   AssessmentScoreTemplate generateScoreTemplateCsv(String id) {
     Assessment assessment =
@@ -100,13 +103,12 @@ class AssessmentScoreQueryHelper {
     return new AssessmentScoreTemplate(fileName, content);
   }
 
-  PageResponse<AssessmentScoreItemResponse> getAssessmentScores(
-      String id, String search, int page, int size) {
+  AssessmentScorePageResponse getAssessmentScores(String id, String search, int page, int size) {
     Assessment assessment = AssessmentServiceImpl.requireAssessment(assessmentRepository, id);
     return paginateScoresByStudent(assessment, search, page, size);
   }
 
-  PageResponse<AssessmentScoreItemResponse> getSectionAssessmentScores(
+  AssessmentScorePageResponse getSectionAssessmentScores(
       String sectionId, String assessmentId, String search, int page, int size) {
     Assessment assessment = requireSectionAssessment(sectionId, assessmentId);
     return paginateScoresByStudent(assessment, search, page, size);
@@ -145,13 +147,16 @@ class AssessmentScoreQueryHelper {
     return assessment;
   }
 
-  private PageResponse<AssessmentScoreItemResponse> paginateScoresByStudent(
+  private AssessmentScorePageResponse paginateScoresByStudent(
       Assessment assessment, String search, int page, int size) {
     PageableValidationUtils.validate(page, size);
     List<AssessmentScoreItemResponse> filtered =
         filterScores(loadScoresForAssessment(assessment), search);
+    String sectionCode = resolveSectionCode(assessment);
+    List<AssessmentScorePageResponse.ItemColumn> itemColumns = buildItemColumns(assessment);
     if (filtered.isEmpty()) {
-      return PageResponse.of(List.of(), page, size, 0L);
+      return AssessmentScorePageResponse.of(
+          PageResponse.of(List.of(), page, size, 0L), sectionCode, itemColumns);
     }
 
     Map<String, List<AssessmentScoreItemResponse>> byStudent = groupScoresByStudent(filtered);
@@ -164,7 +169,43 @@ class AssessmentScoreQueryHelper {
     for (int i = (int) from; i < (int) to; i++) {
       content.addAll(studentGroups.get(i));
     }
-    return PageResponse.of(content, page, size, totalStudents);
+    return AssessmentScorePageResponse.of(
+        PageResponse.of(content, page, size, totalStudents), sectionCode, itemColumns);
+  }
+
+  private String resolveSectionCode(Assessment assessment) {
+    if (assessment.getSectionId() == null || assessment.getSectionId().isBlank()) {
+      return null;
+    }
+    return sectionRepository
+        .findById(assessment.getSectionId())
+        .map(com.hcmute.lms.lmsapi.document.CourseSection::getCode)
+        .orElse(null);
+  }
+
+  private List<AssessmentScorePageResponse.ItemColumn> buildItemColumns(Assessment assessment) {
+    List<AssessmentItem> items = assessment.getItems();
+    if (items == null || items.isEmpty()) {
+      return List.of();
+    }
+    Map<String, String> cloCodeMap = itemValidator.resolveCloCodeMap(items);
+    List<AssessmentScorePageResponse.ItemColumn> columns = new ArrayList<>();
+    for (AssessmentItem item : items) {
+      if (item.getOutcomeMappings() == null) {
+        continue;
+      }
+      for (OutcomeMapping mapping : item.getOutcomeMappings()) {
+        columns.add(
+            AssessmentScorePageResponse.ItemColumn.builder()
+                .itemId(item.getId())
+                .itemCode(item.getCode())
+                .cloId(mapping.getCloId())
+                .cloCode(cloCodeMap.get(mapping.getCloId()))
+                .maxScore(mapping.getMaxScore())
+                .build());
+      }
+    }
+    return columns;
   }
 
   private AssessmentScoreTemplate buildScoreExportTemplate(Assessment assessment, String search) {

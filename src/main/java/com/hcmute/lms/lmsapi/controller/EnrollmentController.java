@@ -6,6 +6,7 @@ import com.hcmute.lms.lmsapi.dto.EnrollmentImportResponse;
 import com.hcmute.lms.lmsapi.dto.EnrollmentListResponse;
 import com.hcmute.lms.lmsapi.dto.EnrollmentResponse;
 import com.hcmute.lms.lmsapi.dto.EnrollmentStatusUpdateRequest;
+import com.hcmute.lms.lmsapi.dto.StudentEnrollmentBriefResponse;
 import com.hcmute.lms.lmsapi.dto.UserPrincipal;
 import com.hcmute.lms.lmsapi.enums.EnrollmentStatus;
 import com.hcmute.lms.lmsapi.service.EnrollmentService;
@@ -16,6 +17,7 @@ import jakarta.validation.constraints.Pattern;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
@@ -59,6 +61,16 @@ public class EnrollmentController {
       @RequestParam(name = "size", defaultValue = "20") int size) {
     return ResponseEntity.ok(
         enrollmentService.getEnrollments(sectionId, status, search, page, size));
+  }
+
+  @GetMapping("/sections/enrollments")
+  @PreAuthorize("hasAnyRole('ADMIN', 'DEAN', 'VICE_DEAN', 'LECTURER')")
+  public ResponseEntity<List<StudentEnrollmentBriefResponse>> getEnrollmentsBySections(
+      @RequestParam(name = "sectionIds") List<String> sectionIds,
+      @RequestParam(name = "status", required = false) EnrollmentStatus status,
+      @AuthenticationPrincipal UserPrincipal principal) {
+    return ResponseEntity.ok(
+        enrollmentService.getEnrollmentsBySections(sectionIds, status, principal));
   }
 
   @PostMapping(

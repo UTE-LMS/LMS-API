@@ -17,6 +17,9 @@ import com.hcmute.lms.lmsapi.dto.EnrollmentListResponse;
 import com.hcmute.lms.lmsapi.dto.EnrollmentResponse;
 import com.hcmute.lms.lmsapi.dto.EnrollmentStatusUpdateRequest;
 import com.hcmute.lms.lmsapi.dto.FieldErrorDetail;
+import com.hcmute.lms.lmsapi.dto.StudentEnrollmentBriefResponse;
+import com.hcmute.lms.lmsapi.dto.UserPrincipal;
+import com.hcmute.lms.lmsapi.enums.AccessType;
 import com.hcmute.lms.lmsapi.enums.EnrollmentStatus;
 import com.hcmute.lms.lmsapi.enums.SectionStatus;
 import com.hcmute.lms.lmsapi.enums.StudentStatus;
@@ -29,6 +32,7 @@ import com.hcmute.lms.lmsapi.repository.CourseSectionRepository;
 import com.hcmute.lms.lmsapi.repository.EnrollmentRepository;
 import com.hcmute.lms.lmsapi.repository.StudentRepository;
 import com.hcmute.lms.lmsapi.repository.TermRepository;
+import com.hcmute.lms.lmsapi.service.ScopeAuthorizationService;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Optional;
@@ -53,6 +57,7 @@ class EnrollmentServiceImplTest {
   @Mock private StudentRepository studentRepository;
   @Mock private CourseSectionRepository sectionRepository;
   @Mock private TermRepository termRepository;
+  @Mock private ScopeAuthorizationService scopeAuthorizationService;
 
   private EnrollmentServiceImpl service;
 
@@ -66,7 +71,8 @@ class EnrollmentServiceImplTest {
             enrollmentRepository,
             studentRepository,
             new EnrollmentMapperImpl(),
-            enrollmentImportHelper);
+            enrollmentImportHelper,
+            scopeAuthorizationService);
   }
 
   private CourseSection section(SectionStatus status) {
@@ -511,5 +517,98 @@ class EnrollmentServiceImplTest {
     EnrollmentResponse withdrawRes =
         service.updateStatus(ENROLLMENT_ID, request(EnrollmentStatus.WITHDRAWN), "a");
     assertThat(withdrawRes.getStatus()).isEqualTo(EnrollmentStatus.WITHDRAWN);
+  }
+
+  private static final String SECTION2_ID = "671dcba5f123456789abc502";
+  private static final String STUDENT2_ID = "671dcba5f123456789abc702";
+
+  private UserPrincipal lecturerPrincipal() {
+    return UserPrincipal.builder().id("671dcba5f123456789abc901").build();
+  }
+
+  private Enrollment enrollmentIn(String sectionId, String studentId) {
+    return Enrollment.builder()
+        .sectionId(sectionId)
+        .studentId(studentId)
+        .status(EnrollmentStatus.ENROLLED)
+        .build();
+  }
+
+  @Test
+  @DisplayName(
+      "batch enrollments: khử trùng sinh viên học nhiều lớp, gom sectionIds, sắp xếp theo mã SV")
+  void batchEnrollments_dedupsStudentsAcrossSections() {
+    when(scopeAuthorizationService.canAccessSection(any(), any(), any())).thenReturn(true);
+    when(enrollmentRepository.findBySectionIdInAndStatus(
+            org.mockito.ArgumentMatchers.anyCollection(),
+            org.mockito.ArgumentMatchers.eq(EnrollmentStatus.ENROLLED)))
+        .thenReturn(
+            List.of(
+                enrollmentIn(SECTION_ID, STUDENT_ID),
+                enrollmentIn(SECTION2_ID, STUDENT_ID),
+                enrollmentIn(SECTION_ID, STUDENT2_ID)));
+    when(studentRepository.findAllById(org.mockito.ArgumentMatchers.anyCollection()))
+        .thenReturn(
+            List.of(
+                Student.builder()
+                    .id(STUDENT_ID)
+                    .studentCode("SV-B")
+                    .fullName("Sinh viên B (DỮ LIỆU THỬ NGHIỆM)")
+                    .build(),
+                Student.builder()
+                    .id(STUDENT2_ID)
+                    .studentCode("SV-A")
+                    .fullName("Sinh viên A (DỮ LIỆU THỬ NGHIỆM)")
+                    .build()));
+
+    List<StudentEnrollmentBriefResponse> result =
+        service.getEnrollmentsBySections(
+            List.of(SECTION_ID, SECTION2_ID), EnrollmentStatus.ENROLLED, lecturerPrincipal());
+
+    assertThat(result).hasSize(2);
+    assertThat(result.get(0).getStudentCode()).isEqualTo("SV-A");
+    assertThat(result.get(1).getStudentCode()).isEqualTo("SV-B");
+    assertThat(result.get(1).getSectionIds()).containsExactly(SECTION_ID, SECTION2_ID);
+  }
+
+  @Test
+  @DisplayName(
+      "batch enrollments: một lớp ngoài phạm vi READ -> AccessDeniedException (fail-closed)")
+  void batchEnrollments_deniesWhenAnySectionOutOfScope() {
+    UserPrincipal principal = lecturerPrincipal();
+    when(scopeAuthorizationService.canAccessSection(principal, SECTION_ID, AccessType.READ))
+        .thenReturn(true);
+    when(scopeAuthorizationService.canAccessSection(principal, SECTION2_ID, AccessType.READ))
+        .thenReturn(false);
+
+    assertThatThrownBy(
+            () ->
+                service.getEnrollmentsBySections(
+                    List.of(SECTION_ID, SECTION2_ID), EnrollmentStatus.ENROLLED, principal))
+        .isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
+    verify(enrollmentRepository, never()).findBySectionIdInAndStatus(any(), any());
+  }
+
+  @Test
+  @DisplayName("batch enrollments: danh sách sectionIds rỗng -> BusinessRuleViolationException")
+  void batchEnrollments_rejectsEmptySectionIds() {
+    assertThatThrownBy(() -> service.getEnrollmentsBySections(List.of(), null, lecturerPrincipal()))
+        .isInstanceOf(BusinessRuleViolationException.class);
+  }
+
+  @Test
+  @DisplayName("batch enrollments: không có ghi danh nào -> danh sách rỗng (không lỗi)")
+  void batchEnrollments_emptyWhenNoEnrollments() {
+    when(scopeAuthorizationService.canAccessSection(any(), any(), any())).thenReturn(true);
+    when(enrollmentRepository.findBySectionIdInAndStatus(
+            org.mockito.ArgumentMatchers.anyCollection(),
+            org.mockito.ArgumentMatchers.eq(EnrollmentStatus.ENROLLED)))
+        .thenReturn(List.of());
+
+    List<StudentEnrollmentBriefResponse> result =
+        service.getEnrollmentsBySections(
+            List.of(SECTION_ID), EnrollmentStatus.ENROLLED, lecturerPrincipal());
+
+    assertThat(result).isEmpty();
   }
 }

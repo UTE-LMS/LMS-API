@@ -58,6 +58,11 @@ public class AssessmentMapperImpl implements AssessmentMapper {
   }
 
   private AssessmentItemDto toItemDto(AssessmentItem item, boolean keepId) {
+    return toItemDto(item, keepId, null);
+  }
+
+  private AssessmentItemDto toItemDto(
+      AssessmentItem item, boolean keepId, Map<String, String> cloCodesById) {
     return AssessmentItemDto.builder()
         .id(keepId ? item.getId() : null)
         .code(item.getCode())
@@ -70,6 +75,8 @@ public class AssessmentMapperImpl implements AssessmentMapper {
                         m ->
                             OutcomeMappingDto.builder()
                                 .cloId(m.getCloId())
+                                .cloCode(
+                                    cloCodesById == null ? null : cloCodesById.get(m.getCloId()))
                                 .maxScore(m.getMaxScore())
                                 .build())
                     .toList())
@@ -88,17 +95,31 @@ public class AssessmentMapperImpl implements AssessmentMapper {
 
   @Override
   public List<AssessmentCloWeightDto> toCloWeightDtos(List<AssessmentCloWeight> weights) {
+    return toCloWeightDtos(weights, null);
+  }
+
+  public List<AssessmentCloWeightDto> toCloWeightDtos(
+      List<AssessmentCloWeight> weights, Map<String, String> cloCodesById) {
     if (weights == null) {
       return new ArrayList<>();
     }
     return weights.stream()
         .map(
-            w -> AssessmentCloWeightDto.builder().cloId(w.getCloId()).weight(w.getWeight()).build())
+            w ->
+                AssessmentCloWeightDto.builder()
+                    .cloId(w.getCloId())
+                    .cloCode(cloCodesById == null ? null : cloCodesById.get(w.getCloId()))
+                    .weight(w.getWeight())
+                    .build())
         .toList();
   }
 
   @Override
   public AssessmentResponse toResponse(Assessment a) {
+    return toResponse(a, null);
+  }
+
+  public AssessmentResponse toResponse(Assessment a, Map<String, String> cloCodesById) {
     if (a == null) {
       return null;
     }
@@ -117,12 +138,12 @@ public class AssessmentMapperImpl implements AssessmentMapper {
         .locked(a.getStatus() != null && a.getStatus().locksStructure())
         .chapterIds(
             a.getChapterIds() == null ? Collections.emptyList() : List.copyOf(a.getChapterIds()))
-        .cloWeights(toCloWeightDtos(a.getCloWeights()))
-        .coverageSummary(toCoverageResponse(a.getCoverageSummary(), null))
+        .cloWeights(toCloWeightDtos(a.getCloWeights(), cloCodesById))
+        .coverageSummary(toCoverageResponse(a.getCoverageSummary(), cloCodesById))
         .items(
             a.getItems() == null
                 ? Collections.emptyList()
-                : a.getItems().stream().map(item -> toItemDto(item, true)).toList())
+                : a.getItems().stream().map(item -> toItemDto(item, true, cloCodesById)).toList())
         .revision(a.getRevision())
         .build();
   }

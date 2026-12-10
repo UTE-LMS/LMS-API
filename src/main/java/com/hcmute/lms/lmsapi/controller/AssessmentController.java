@@ -5,11 +5,9 @@ import com.hcmute.lms.lmsapi.dto.AssessmentImportPreviewResponse;
 import com.hcmute.lms.lmsapi.dto.AssessmentItemsRequest;
 import com.hcmute.lms.lmsapi.dto.AssessmentRequest;
 import com.hcmute.lms.lmsapi.dto.AssessmentResponse;
-import com.hcmute.lms.lmsapi.dto.AssessmentScoreItemResponse;
 import com.hcmute.lms.lmsapi.dto.AssessmentScoreTemplate;
 import com.hcmute.lms.lmsapi.dto.AssessmentUpdateRequest;
 import com.hcmute.lms.lmsapi.dto.CoverageResponse;
-import com.hcmute.lms.lmsapi.dto.PageResponse;
 import com.hcmute.lms.lmsapi.dto.UserPrincipal;
 import com.hcmute.lms.lmsapi.service.AssessmentImportService;
 import com.hcmute.lms.lmsapi.service.AssessmentService;
@@ -355,7 +353,7 @@ public class AssessmentController {
   @GetMapping("/assessments/{id}/scores")
   @PreAuthorize(
       "@scopeAuthorizationService.canAccessAssessment(authentication.principal, #id, " + READ + ")")
-  public ResponseEntity<PageResponse<AssessmentScoreItemResponse>> getAssessmentScores(
+  public ResponseEntity<com.hcmute.lms.lmsapi.dto.AssessmentScorePageResponse> getAssessmentScores(
       @PathVariable("id")
           @Pattern(regexp = ID_PATTERN, message = "ID bài đánh giá phải là ObjectId 24 ký tự hex")
           String id,
@@ -371,16 +369,21 @@ public class AssessmentController {
       "@scopeAuthorizationService.canAccessSection(authentication.principal, #sectionId, "
           + READ
           + ")")
-  public ResponseEntity<PageResponse<AssessmentScoreItemResponse>> getSectionAssessmentScores(
-      @PathVariable("sectionId")
-          @Pattern(regexp = ID_PATTERN, message = "ID lớp học phần phải là ObjectId 24 ký tự hex")
-          String sectionId,
-      @PathVariable("assessmentId")
-          @Pattern(regexp = ID_PATTERN, message = "ID bài đánh giá phải là ObjectId 24 ký tự hex")
-          String assessmentId,
-      @RequestParam(name = "search", required = false) String search,
-      @RequestParam(name = "page", defaultValue = "0") int page,
-      @RequestParam(name = "size", defaultValue = "20") int size) {
+  public ResponseEntity<com.hcmute.lms.lmsapi.dto.AssessmentScorePageResponse>
+      getSectionAssessmentScores(
+          @PathVariable("sectionId")
+              @Pattern(
+                  regexp = ID_PATTERN,
+                  message = "ID lớp học phần phải là ObjectId 24 ký tự hex")
+              String sectionId,
+          @PathVariable("assessmentId")
+              @Pattern(
+                  regexp = ID_PATTERN,
+                  message = "ID bài đánh giá phải là ObjectId 24 ký tự hex")
+              String assessmentId,
+          @RequestParam(name = "search", required = false) String search,
+          @RequestParam(name = "page", defaultValue = "0") int page,
+          @RequestParam(name = "size", defaultValue = "20") int size) {
     log.info("API request: GET /api/v1/sections/{}/assessments/{}/scores", sectionId, assessmentId);
     return ResponseEntity.ok(
         assessmentService.getSectionAssessmentScores(sectionId, assessmentId, search, page, size));

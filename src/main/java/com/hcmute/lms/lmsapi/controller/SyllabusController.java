@@ -180,6 +180,18 @@ public class SyllabusController {
     return ResponseEntity.ok(syllabusService.getSyllabus(id));
   }
 
+  @GetMapping("/syllabi/{id}/detail")
+  public ResponseEntity<com.hcmute.lms.lmsapi.dto.SyllabusDetailResponse> getSyllabusDetail(
+      @PathVariable("id")
+          @Pattern(
+              regexp = "^[0-9a-fA-F]{24}$",
+              message = "ID đề cương phải là ObjectId 24 ký tự hex")
+          String id,
+      @RequestParam(name = "programVersionIds", required = false)
+          java.util.List<String> programVersionIds) {
+    return ResponseEntity.ok(syllabusService.getSyllabusDetail(id, programVersionIds));
+  }
+
   @PutMapping("/syllabi/{id}/lock")
   @PreAuthorize("@scopeAuthorizationService.canManageSyllabusStatus(authentication.principal, #id)")
   public ResponseEntity<SyllabusResponse> lockSyllabus(
