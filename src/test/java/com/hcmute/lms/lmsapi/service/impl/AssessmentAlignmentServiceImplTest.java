@@ -14,6 +14,7 @@ import com.hcmute.lms.lmsapi.document.CourseSection;
 import com.hcmute.lms.lmsapi.document.OutcomeMapping;
 import com.hcmute.lms.lmsapi.document.Pi;
 import com.hcmute.lms.lmsapi.document.Plo;
+import com.hcmute.lms.lmsapi.document.SyllabusChapter;
 import com.hcmute.lms.lmsapi.dto.AssessmentAlignmentResponse;
 import com.hcmute.lms.lmsapi.dto.AssessmentAlignmentResponse.CloAlignment;
 import com.hcmute.lms.lmsapi.exception.ResourceNotFoundException;
@@ -23,6 +24,7 @@ import com.hcmute.lms.lmsapi.repository.CloRepository;
 import com.hcmute.lms.lmsapi.repository.CourseSectionRepository;
 import com.hcmute.lms.lmsapi.repository.PiRepository;
 import com.hcmute.lms.lmsapi.repository.PloRepository;
+import com.hcmute.lms.lmsapi.repository.SyllabusChapterRepository;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
@@ -42,6 +44,7 @@ class AssessmentAlignmentServiceImplTest {
   @Mock private CloPiLinkRepository cloPiLinkRepository;
   @Mock private PiRepository piRepository;
   @Mock private PloRepository ploRepository;
+  @Mock private SyllabusChapterRepository chapterRepository;
 
   @InjectMocks private AssessmentAlignmentServiceImpl service;
 
@@ -190,5 +193,78 @@ class AssessmentAlignmentServiceImplTest {
     assertThat(c1.getLinkedPis().get(0).getPiCode()).isEqualTo("PI1.1");
     assertThat(c1.getLinkedPis().get(0).getPloCode()).isEqualTo("PLO1");
     assertThat(c1.getLinkedPis().get(0).getWeight()).isEqualTo(0.3);
+  }
+
+  private static Clo cloWithSyllabus(String id, String code, Integer bloom) {
+    Clo c = clo(id, code, bloom);
+    c.setSyllabusId("syl1");
+    return c;
+  }
+
+  private static SyllabusChapter chapter(String id, String code, List<String> cloIds) {
+    SyllabusChapter ch = new SyllabusChapter();
+    ch.setId(id);
+    ch.setSyllabusId("syl1");
+    ch.setCode(code);
+    ch.setTitle("Chương " + code);
+    ch.setCloIds(cloIds);
+    return ch;
+  }
+
+  @Test
+  @DisplayName(
+      "lớp chưa gắn đủ chương của đề cương -> uncoveredChapters + CHAPTER_NOT_COVERED trên CLO thuộc chương đó")
+  void uncoveredChapterWarning() {
+    stubSection();
+    Clo clo1 = cloWithSyllabus("c1", "CLO1", 2);
+    Clo clo2 = cloWithSyllabus("c2", "CLO2", 3);
+    when(cloRepository.findBySyllabusIdOrderByCodeAsc("syl1")).thenReturn(List.of(clo1, clo2));
+    when(chapterRepository.findBySyllabusIdOrderByCodeAsc("syl1"))
+        .thenReturn(
+            List.of(chapter("ch1", "CH1", List.of("c1")), chapter("ch2", "CH2", List.of("c2"))));
+
+    Assessment a1 = new Assessment();
+    a1.setId("a1");
+    a1.setCode("BT1");
+    a1.setChapterIds(List.of("ch1"));
+    a1.getItems().add(item("c1", 5.0, 2));
+    a1.getCloWeights().add(weight("c1", 1.0));
+    when(assessmentRepository.findBySectionIdOrderByCodeAsc("sec1")).thenReturn(List.of(a1));
+    when(cloPiLinkRepository.findBySyllabusId("syl1")).thenReturn(List.of());
+
+    AssessmentAlignmentResponse r = service.getSectionAlignment("sec1");
+
+    assertThat(r.getUncoveredChapters()).hasSize(1);
+    assertThat(r.getUncoveredChapters().get(0).getCode()).isEqualTo("CH2");
+    assertThat(r.getUncoveredChapters().get(0).getCloCodes()).containsExactly("CLO2");
+    assertThat(r.getUncoveredChapterCount()).isEqualTo(1);
+    // CLO2 thuộc CH2 chưa bao phủ -> có CHAPTER_NOT_COVERED; CLO1 không bị gắn tràn.
+    CloAlignment c2 = r.getClos().get(1);
+    assertThat(c2.getWarnings()).contains(AssessmentAlignmentResponse.CHAPTER_NOT_COVERED);
+    CloAlignment c1 = r.getClos().get(0);
+    assertThat(c1.getWarnings()).doesNotContain(AssessmentAlignmentResponse.CHAPTER_NOT_COVERED);
+  }
+
+  @Test
+  @DisplayName("đề cương chưa có chương nào -> không cảnh báo chương giả tạo")
+  void syllabusWithoutChaptersNoChapterWarning() {
+    stubSection();
+    when(cloRepository.findBySyllabusIdOrderByCodeAsc("syl1"))
+        .thenReturn(List.of(cloWithSyllabus("c1", "CLO1", 2)));
+    when(chapterRepository.findBySyllabusIdOrderByCodeAsc("syl1")).thenReturn(List.of());
+
+    Assessment a1 = new Assessment();
+    a1.setId("a1");
+    a1.setCode("BT1");
+    a1.getItems().add(item("c1", 5.0, 2));
+    a1.getCloWeights().add(weight("c1", 1.0));
+    when(assessmentRepository.findBySectionIdOrderByCodeAsc("sec1")).thenReturn(List.of(a1));
+    when(cloPiLinkRepository.findBySyllabusId("syl1")).thenReturn(List.of());
+
+    AssessmentAlignmentResponse r = service.getSectionAlignment("sec1");
+
+    assertThat(r.getUncoveredChapters()).isEmpty();
+    assertThat(r.getUncoveredChapterCount()).isZero();
+    assertThat(r.getClos().get(0).getWarnings()).isEmpty();
   }
 }
