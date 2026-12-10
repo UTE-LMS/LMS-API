@@ -12,6 +12,8 @@ public interface AssessmentRepository extends MongoRepository<Assessment, String
 
   List<Assessment> findBySyllabusIdAndScopeOrderByCodeAsc(String syllabusId, AssessmentScope scope);
 
+  List<Assessment> findBySyllabusId(String syllabusId);
+
   List<Assessment> findBySectionIdOrderByCodeAsc(String sectionId);
 
   List<Assessment> findBySectionIdInOrderByCodeAsc(Collection<String> sectionIds);

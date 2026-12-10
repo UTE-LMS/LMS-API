@@ -5,6 +5,8 @@ import com.hcmute.lms.lmsapi.dto.SyllabusCsvImportResponse;
 import com.hcmute.lms.lmsapi.dto.SyllabusResponse;
 import com.hcmute.lms.lmsapi.dto.SyllabusStatusUpdateRequest;
 import com.hcmute.lms.lmsapi.dto.UserPrincipal;
+import com.hcmute.lms.lmsapi.exception.AppException;
+import com.hcmute.lms.lmsapi.exception.ErrorCode;
 import com.hcmute.lms.lmsapi.service.SyllabusImportService;
 import com.hcmute.lms.lmsapi.service.SyllabusService;
 import com.hcmute.lms.lmsapi.util.ImportTemplateResponses;
@@ -12,8 +14,11 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import java.util.List;
+import java.util.Locale;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -81,10 +86,30 @@ public class SyllabusController {
               regexp = "^[0-9a-fA-F]{24}$",
               message = "ID học phần phải là ObjectId 24 ký tự hex")
           String courseId,
-      @RequestParam(name = "format", defaultValue = "csv") String format) {
-    log.info("API request: GET /api/v1/courses/{}/syllabi/import-template", courseId);
-    AssessmentScoreTemplate template = syllabusImportService.generateTemplateCsv();
-    return ImportTemplateResponses.of(template, format);
+      @RequestParam(name = "format", defaultValue = "csv") String format,
+      @RequestParam(name = "part", defaultValue = "clos") String part) {
+    log.info(
+        "API request: GET /api/v1/courses/{}/syllabi/import-template format=[{}] part=[{}]",
+        courseId,
+        format,
+        part);
+    String normalized = format == null ? "csv" : format.trim().toLowerCase(Locale.ROOT);
+    if ("xlsx".equals(normalized)) {
+      AssessmentScoreTemplate xlsx = syllabusImportService.generateTemplateXlsx();
+      return ResponseEntity.ok()
+          .header(
+              HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + xlsx.fileName() + "\"")
+          .contentType(MediaType.parseMediaType(ImportTemplateResponses.XLSX_MEDIA_TYPE))
+          .body(xlsx.content());
+    }
+    if ("csv".equals(normalized)) {
+      AssessmentScoreTemplate template = syllabusImportService.generateTemplateCsv(part);
+      return ImportTemplateResponses.of(template, "csv");
+    }
+    throw new AppException(
+        ErrorCode.VALIDATION_ERROR,
+        HttpStatus.BAD_REQUEST,
+        "Định dạng tệp mẫu không hợp lệ: " + format + " (chỉ nhận csv hoặc xlsx)");
   }
 
   @PostMapping(
@@ -102,8 +127,9 @@ public class SyllabusController {
           String version,
       @RequestParam(value = "effectiveFromTermId", required = false) String effectiveFromTermId,
       @RequestPart("file") MultipartFile file,
+      @RequestPart(value = "chaptersFile", required = false) MultipartFile chaptersFile,
       @AuthenticationPrincipal UserPrincipal principal) {
-    return importSyllabusCsv(courseId, version, effectiveFromTermId, file, principal);
+    return importSyllabusCsv(courseId, version, effectiveFromTermId, file, chaptersFile, principal);
   }
 
   @PostMapping(
@@ -121,12 +147,13 @@ public class SyllabusController {
           String version,
       @RequestParam(value = "effectiveFromTermId", required = false) String effectiveFromTermId,
       @RequestPart("file") MultipartFile file,
+      @RequestPart(value = "chaptersFile", required = false) MultipartFile chaptersFile,
       @AuthenticationPrincipal UserPrincipal principal) {
     log.info("API request: POST /api/v1/courses/{}/syllabi/import version [{}]", courseId, version);
     String actorId = principal != null ? principal.getId() : null;
     return ResponseEntity.ok(
         syllabusImportService.importSyllabusCsv(
-            courseId, version, effectiveFromTermId, file, actorId));
+            courseId, version, effectiveFromTermId, file, chaptersFile, actorId));
   }
 
   @PostMapping("/syllabi/{id}/confirm-import")
