@@ -134,7 +134,7 @@ users, audit_logs: dùng chung cho toàn hệ thống
 ### 3.13 `terms`, 3.14 `course_sections`, 3.15 `students`, 3.16 `enrollments`
 - `terms`: `code` (unique, dạng `YYYY-(YYYY+1)-HK1|HK2|HK3`), `academicYear`, `semester` (`1 | 2 | 3`), `sortOrder` (`startYear * 10 + semester`), `status` (`OPEN | SCORE_LOCKED | CLOSED`) — đã bỏ `startDate`/`endDate` theo ADR 0018.
 - `course_sections`: `code` (unique), `courseId`, `syllabusId`, `termId`, `lecturerIds[]`, `enrolledCount`, `status` (`OPEN | CLOSED | LOCKED`).
-- `students`: `studentCode` (unique), `facultyId` (liên kết Khoa quản lý sinh viên), `cohort`, `fullName`, `status`.
+- `students`: `studentCode` (unique), `facultyId` (liên kết Khoa quản lý sinh viên), `cohort`, `programVersionId` (nullable; phiên bản CTĐT của sinh viên — nguồn để đo cấp PI/PLO đúng cho khóa/khoa của sinh viên khi nhiều khóa khác nhau học chung một lớp; `null` với dữ liệu cũ thì chỉ tính tới cấp CLO. Khi import, ghi theo mã nghiệp vụ `programCode` + `programVersion` mà người dùng thấy trên giao diện, hệ thống tự tra sang ObjectId lưu ở đây; bỏ trống cả hai thì suy từ `applicableCohort` của khóa), `fullName`, `status`.
 - `enrollments`: `{ sectionId, studentId }` (unique), `status` (`ENROLLED | WITHDRAWN`), `enrolledAt`. Tập sinh viên có `status = ENROLLED` của lớp là mẫu số $N_{\text{section}}$.
 
 ## Nhóm F — Nhập điểm CLO

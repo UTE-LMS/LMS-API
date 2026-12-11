@@ -18,6 +18,7 @@ public class StudentResponse {
   private String studentCode;
   private String fullName;
   private String cohort;
+  private String programVersionId;
   private StudentStatus status;
   private Instant createdAt;
   private Instant updatedAt;

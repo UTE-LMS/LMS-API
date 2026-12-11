@@ -42,6 +42,7 @@ import com.hcmute.lms.lmsapi.enums.PloCategory;
 import com.hcmute.lms.lmsapi.enums.ProgramVersionStatus;
 import com.hcmute.lms.lmsapi.enums.ReimportPolicy;
 import com.hcmute.lms.lmsapi.enums.ReportType;
+import com.hcmute.lms.lmsapi.enums.ResultLevel;
 import com.hcmute.lms.lmsapi.enums.Role;
 import com.hcmute.lms.lmsapi.enums.SectionStatus;
 import com.hcmute.lms.lmsapi.enums.SyllabusStatus;
@@ -218,6 +219,7 @@ class CalculationAndReportIntegrationTest extends IntegrationTestBase {
                 .studentCode("SV_F06_1_" + System.nanoTime())
                 .fullName("Sinh viên F06 1")
                 .cohort("K2024")
+                .programVersionId(pv.getId())
                 .build());
     Student s2 =
         studentRepository.save(
@@ -225,6 +227,7 @@ class CalculationAndReportIntegrationTest extends IntegrationTestBase {
                 .studentCode("SV_F06_2_" + System.nanoTime())
                 .fullName("Sinh viên F06 2")
                 .cohort("K2024")
+                .programVersionId(pv.getId())
                 .build());
 
     enrollmentRepository.save(
@@ -748,6 +751,277 @@ class CalculationAndReportIntegrationTest extends IntegrationTestBase {
     // Cleanup extra runs
     calculationRunRepository.deleteById(lec1RunId);
     calculationRunRepository.deleteById(adminRunId);
+  }
+
+  @Test
+  @DisplayName(
+      "Cùng một lớp gồm sinh viên hai phiên bản CTĐT khác nhau: mỗi sinh viên được tính PI/PLO theo"
+          + " phiên bản của mình; sinh viên chưa gán phiên bản chỉ có kết quả tới cấp CLO")
+  void mixedProgramVersionsInOneSection_eachStudentMeasuredAgainstOwnVersion() throws Exception {
+    Program program = fixtures.program();
+    Course course = fixtures.course();
+    Term term = fixtures.term();
+
+    Verification verified =
+        Verification.builder()
+            .status(VerificationStatus.VERIFIED)
+            .verifiedAt(Instant.now())
+            .build();
+
+    ProgramVersion pvA =
+        programVersionRepository.save(
+            ProgramVersion.builder()
+                .programId(program.getId())
+                .version("2026-MIX-A-" + System.nanoTime())
+                .status(ProgramVersionStatus.ACTIVE)
+                .verification(verified)
+                .build());
+    ProgramVersion pvB =
+        programVersionRepository.save(
+            ProgramVersion.builder()
+                .programId(program.getId())
+                .version("2026-MIX-B-" + System.nanoTime())
+                .status(ProgramVersionStatus.ACTIVE)
+                .verification(verified)
+                .build());
+
+    Plo ploA =
+        ploRepository.save(
+            Plo.builder()
+                .programVersionId(pvA.getId())
+                .code("PLO1")
+                .contentOriginal("PLO cua version A")
+                .category(PloCategory.SPECIALIZED)
+                .passThreshold(0.6)
+                .verification(verified)
+                .build());
+    Plo ploB =
+        ploRepository.save(
+            Plo.builder()
+                .programVersionId(pvB.getId())
+                .code("PLO1")
+                .contentOriginal("PLO cua version B")
+                .category(PloCategory.SPECIALIZED)
+                .passThreshold(0.6)
+                .verification(verified)
+                .build());
+
+    Pi piA =
+        piRepository.save(
+            Pi.builder()
+                .programVersionId(pvA.getId())
+                .ploId(ploA.getId())
+                .code("PI1.1")
+                .contentOriginal("PI cua version A")
+                .weight(1.0)
+                .passThreshold(0.6)
+                .verification(verified)
+                .build());
+    Pi piB =
+        piRepository.save(
+            Pi.builder()
+                .programVersionId(pvB.getId())
+                .ploId(ploB.getId())
+                .code("PI1.1")
+                .contentOriginal("PI cua version B")
+                .weight(1.0)
+                .passThreshold(0.6)
+                .verification(verified)
+                .build());
+
+    Syllabus syllabus =
+        syllabusRepository.save(
+            Syllabus.builder()
+                .courseId(course.getId())
+                .version("1.0-MIX-" + System.nanoTime())
+                .status(SyllabusStatus.CONFIRMED)
+                .verification(verified)
+                .build());
+
+    Clo clo =
+        cloRepository.save(
+            Clo.builder()
+                .syllabusId(syllabus.getId())
+                .courseId(course.getId())
+                .code("CLO1")
+                .contentOriginal("CLO dung chung cho ca hai version")
+                .bloomLevel(3)
+                .measurement(CloMeasurement.builder().defaultPassThreshold(0.5).build())
+                .build());
+
+    cloPiLinkRepository.save(
+        CloPiLink.builder()
+            .programVersionId(pvA.getId())
+            .syllabusId(syllabus.getId())
+            .cloId(clo.getId())
+            .piId(piA.getId())
+            .weight(1.0)
+            .verification(verified)
+            .build());
+    cloPiLinkRepository.save(
+        CloPiLink.builder()
+            .programVersionId(pvB.getId())
+            .syllabusId(syllabus.getId())
+            .cloId(clo.getId())
+            .piId(piB.getId())
+            .weight(1.0)
+            .verification(verified)
+            .build());
+
+    CourseSection section =
+        courseSectionRepository.save(
+            CourseSection.builder()
+                .code("SEC-MIX-" + System.nanoTime())
+                .courseId(course.getId())
+                .syllabusId(syllabus.getId())
+                .termId(term.getId())
+                .enrolledCount(3)
+                .status(SectionStatus.OPEN)
+                .build());
+
+    Student studentA =
+        studentRepository.save(
+            Student.builder()
+                .studentCode("SV_MIX_A_" + System.nanoTime())
+                .fullName("Sinh vien version A")
+                .cohort("K2024")
+                .programVersionId(pvA.getId())
+                .build());
+    Student studentB =
+        studentRepository.save(
+            Student.builder()
+                .studentCode("SV_MIX_B_" + System.nanoTime())
+                .fullName("Sinh vien version B")
+                .cohort("K2025")
+                .programVersionId(pvB.getId())
+                .build());
+    Student studentUnassigned =
+        studentRepository.save(
+            Student.builder()
+                .studentCode("SV_MIX_NONE_" + System.nanoTime())
+                .fullName("Sinh vien chua gan version")
+                .cohort("K2026")
+                .build());
+
+    for (Student enrolled : List.of(studentA, studentB, studentUnassigned)) {
+      enrollmentRepository.save(
+          Enrollment.builder()
+              .sectionId(section.getId())
+              .studentId(enrolled.getId())
+              .status(EnrollmentStatus.ENROLLED)
+              .enrolledAt(Instant.now())
+              .build());
+    }
+
+    String itemId = new ObjectId().toHexString();
+    Assessment assessment =
+        assessmentRepository.save(
+            Assessment.builder()
+                .syllabusId(syllabus.getId())
+                .sectionId(section.getId())
+                .code("GK-MIX")
+                .name("Giua ky mix version")
+                .scope(AssessmentScope.SECTION)
+                .type(AssessmentType.MIDTERM)
+                .phase(AssessmentPhase.MIDTERM)
+                .status(AssessmentStatus.SCORE_ENTERED)
+                .cloWeights(
+                    List.of(AssessmentCloWeight.builder().cloId(clo.getId()).weight(1.0).build()))
+                .items(
+                    List.of(
+                        AssessmentItem.builder()
+                            .id(itemId)
+                            .code("Cau 1")
+                            .bloomLevel(3)
+                            .outcomeMappings(
+                                List.of(
+                                    OutcomeMapping.builder()
+                                        .cloId(clo.getId())
+                                        .maxScore(10.0)
+                                        .build()))
+                            .build()))
+                .build());
+
+    ImportBatch batch =
+        importBatchRepository.save(
+            ImportBatch.builder()
+                .sectionId(section.getId())
+                .assessmentId(assessment.getId())
+                .sourceSystem(ImportSourceSystem.CSV)
+                .fileName("diem-mix.csv")
+                .fileChecksum("hash-mix-" + System.nanoTime())
+                .reimportPolicy(ReimportPolicy.REJECT_ON_CONFLICT)
+                .status(ImportBatchStatus.CONFIRMED)
+                .uploadedBy(new ObjectId().toHexString())
+                .createdAt(Instant.now())
+                .build());
+
+    for (Student scored : List.of(studentA, studentB, studentUnassigned)) {
+      scoreRepository.save(
+          Score.builder()
+              .sectionId(section.getId())
+              .assessmentId(assessment.getId())
+              .itemId(itemId)
+              .cloId(clo.getId())
+              .studentId(scored.getId())
+              .rawScore(8.0)
+              .maxScore(10.0)
+              .importBatchId(batch.getId())
+              .sourceRow(2)
+              .updatedAt(Instant.now())
+              .build());
+    }
+
+    String qaToken = fixtures.bearerFor(Role.ADMIN);
+    CalculationRunRequest runReq =
+        CalculationRunRequest.builder()
+            .scope(CalculationScope.SECTION)
+            .sectionIds(List.of(section.getId()))
+            .official(true)
+            .build();
+
+    MvcResult runRes =
+        mockMvc
+            .perform(postAs(qaToken, "/api/v1/calculation-runs", runReq))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.status").value("SUCCESS"))
+            .andReturn();
+    createdRunId = JsonPath.read(runRes.getResponse().getContentAsString(), "$.id");
+
+    List<com.hcmute.lms.lmsapi.document.StudentResult> piResults =
+        studentResultRepository.findByRunIdAndLevel(createdRunId, ResultLevel.PI);
+    // SV version A chi co PI cua A, SV version B chi co PI cua B, SV chua gan version khong co dong
+    // PI nao.
+    Assertions.assertThat(piResults)
+        .filteredOn(r -> r.getStudentId().equals(studentA.getId()))
+        .hasSize(1)
+        .allSatisfy(r -> Assertions.assertThat(r.getSubjectId()).isEqualTo(piA.getId()));
+    Assertions.assertThat(piResults)
+        .filteredOn(r -> r.getStudentId().equals(studentB.getId()))
+        .hasSize(1)
+        .allSatisfy(r -> Assertions.assertThat(r.getSubjectId()).isEqualTo(piB.getId()));
+    Assertions.assertThat(piResults)
+        .filteredOn(r -> r.getStudentId().equals(studentUnassigned.getId()))
+        .isEmpty();
+
+    List<com.hcmute.lms.lmsapi.document.StudentResult> ploResults =
+        studentResultRepository.findByRunIdAndLevel(createdRunId, ResultLevel.PLO);
+    Assertions.assertThat(ploResults)
+        .filteredOn(r -> r.getStudentId().equals(studentA.getId()))
+        .hasSize(1)
+        .allSatisfy(r -> Assertions.assertThat(r.getSubjectId()).isEqualTo(ploA.getId()));
+    Assertions.assertThat(ploResults)
+        .filteredOn(r -> r.getStudentId().equals(studentB.getId()))
+        .hasSize(1)
+        .allSatisfy(r -> Assertions.assertThat(r.getSubjectId()).isEqualTo(ploB.getId()));
+    Assertions.assertThat(ploResults)
+        .filteredOn(r -> r.getStudentId().equals(studentUnassigned.getId()))
+        .isEmpty();
+
+    // Ca ba sinh vien van co ket qua cap CLO (cap 1-2 khong phu thuoc version).
+    Assertions.assertThat(
+            studentResultRepository.findByRunIdAndLevel(createdRunId, ResultLevel.CLO))
+        .hasSize(3);
   }
 
   private static Row findRowContaining(Sheet sheet, String col0, String col1) {
