@@ -1,14 +1,19 @@
 package com.hcmute.lms.lmsapi.service.impl;
 
 import com.hcmute.lms.lmsapi.document.Faculty;
+import com.hcmute.lms.lmsapi.document.Program;
+import com.hcmute.lms.lmsapi.document.ProgramVersion;
 import com.hcmute.lms.lmsapi.document.Student;
 import com.hcmute.lms.lmsapi.dto.AssessmentScoreTemplate;
 import com.hcmute.lms.lmsapi.dto.CsvImportResultResponse;
 import com.hcmute.lms.lmsapi.dto.UserPrincipal;
 import com.hcmute.lms.lmsapi.enums.AuditAction;
+import com.hcmute.lms.lmsapi.enums.ProgramVersionStatus;
 import com.hcmute.lms.lmsapi.enums.StudentStatus;
 import com.hcmute.lms.lmsapi.exception.BusinessRuleViolationException;
 import com.hcmute.lms.lmsapi.repository.FacultyRepository;
+import com.hcmute.lms.lmsapi.repository.ProgramRepository;
+import com.hcmute.lms.lmsapi.repository.ProgramVersionRepository;
 import com.hcmute.lms.lmsapi.repository.StudentRepository;
 import com.hcmute.lms.lmsapi.service.AuditService;
 import java.time.Instant;
@@ -22,7 +27,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
-import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.access.AccessDeniedException;
@@ -31,7 +35,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 /** Helper xử lý sinh tệp mẫu và import CSV/XLSX cho danh mục và trạng thái sinh viên. */
 @Component
-@RequiredArgsConstructor
 class StudentImportHelper {
 
   private static final Pattern STUDENT_CODE_PATTERN = Pattern.compile("^[A-Za-z0-9._-]{1,50}$");
@@ -40,15 +43,40 @@ class StudentImportHelper {
 
   private final StudentRepository studentRepository;
   private final FacultyRepository facultyRepository;
+  private final ProgramVersionRepository programVersionRepository;
+  private final ProgramRepository programRepository;
+
+  @Autowired
+  StudentImportHelper(
+      StudentRepository studentRepository,
+      FacultyRepository facultyRepository,
+      ProgramVersionRepository programVersionRepository,
+      ProgramRepository programRepository) {
+    this.studentRepository = studentRepository;
+    this.facultyRepository = facultyRepository;
+    this.programVersionRepository = programVersionRepository;
+    this.programRepository = programRepository;
+  }
+
+  StudentImportHelper(
+      StudentRepository studentRepository,
+      FacultyRepository facultyRepository,
+      ProgramVersionRepository programVersionRepository) {
+    this(studentRepository, facultyRepository, programVersionRepository, null);
+  }
+
+  StudentImportHelper(StudentRepository studentRepository, FacultyRepository facultyRepository) {
+    this(studentRepository, facultyRepository, null, null);
+  }
 
   @Autowired(required = false)
   private AuditService auditService;
 
   AssessmentScoreTemplate generateTemplateCsv() {
     String csv =
-        "studentCode,fullName,cohort,facultyCode\r\n"
-            + "23110001,Nguyễn Văn An,K23,FIT\r\n"
-            + "23110002,Trần Thị Bình,K23,FIT\r\n";
+        "studentCode,fullName,cohort,facultyCode,programCode,programVersion\r\n"
+            + "23110001,Nguyễn Văn An,K23,FIT,7480201,2024.v2\r\n"
+            + "23110002,Trần Thị Bình,K23,FIT,,\r\n";
     return CsvBestEffortImportSupport.template("students-template.csv", csv);
   }
 
@@ -72,6 +100,8 @@ class StudentImportHelper {
       String fullName = CsvTextParser.cell(parsed.headerIndex(), row, "fullName");
       String cohort = CsvTextParser.cell(parsed.headerIndex(), row, "cohort");
       String rawFacultyCode = CsvTextParser.cell(parsed.headerIndex(), row, "facultyCode");
+      String rawProgramCode = CsvTextParser.cell(parsed.headerIndex(), row, "programCode");
+      String rawProgramVersion = CsvTextParser.cell(parsed.headerIndex(), row, "programVersion");
 
       String codeError = validateStudentCodeSyntax(studentCode);
       if (codeError != null) {
@@ -135,6 +165,73 @@ class StudentImportHelper {
         rowFacultyId = faculty.getId();
       }
 
+      String rowProgramVersionId = null;
+      if (!rawProgramCode.isEmpty() || !rawProgramVersion.isEmpty()) {
+        // Ghi theo ma nghiep vu nguoi dung thay tren giao dien (programCode + version),
+        // he thong tu tra sang ObjectId luu trong CSDL.
+        if (rawProgramCode.isEmpty() || rawProgramVersion.isEmpty()) {
+          errors.add(
+              CsvBestEffortImportSupport.rowError(
+                  rowNum,
+                  studentCode,
+                  "programCode và programVersion phải khai báo cùng nhau (hoặc để trống cả hai)"));
+          continue;
+        }
+        if (programRepository == null || programVersionRepository == null) {
+          errors.add(
+              CsvBestEffortImportSupport.rowError(
+                  rowNum,
+                  studentCode,
+                  "Không thể tra cứu chương trình đào tạo ở môi trường hiện tại"));
+          continue;
+        }
+        Optional<Program> program = programRepository.findByCode(rawProgramCode.trim());
+        if (program.isEmpty()) {
+          errors.add(
+              CsvBestEffortImportSupport.rowError(
+                  rowNum,
+                  studentCode,
+                  "Không tìm thấy chương trình đào tạo với mã: " + rawProgramCode.trim()));
+          continue;
+        }
+        Optional<ProgramVersion> version =
+            programVersionRepository.findByProgramIdAndVersion(
+                program.get().getId(), rawProgramVersion.trim());
+        if (version.isEmpty()) {
+          errors.add(
+              CsvBestEffortImportSupport.rowError(
+                  rowNum,
+                  studentCode,
+                  "Không tìm thấy phiên bản ["
+                      + rawProgramVersion.trim()
+                      + "] của chương trình ["
+                      + rawProgramCode.trim()
+                      + "]"));
+          continue;
+        }
+        rowProgramVersionId = version.get().getId();
+      } else if (programVersionRepository != null) {
+        // Suy từ khóa: chỉ gán khi đúng một version đang ACTIVE khớp applicableCohort.
+        // Mơ hồ (0 hoặc >1) thì để null (chỉ tính tới cấp CLO) thay vì tự chọn version.
+        List<ProgramVersion> matches =
+            programVersionRepository.findByApplicableCohort(cohort).stream()
+                .filter(pv -> pv.getStatus() == ProgramVersionStatus.ACTIVE)
+                .toList();
+        if (matches.size() == 1) {
+          rowProgramVersionId = matches.get(0).getId();
+        } else if (matches.size() > 1) {
+          errors.add(
+              CsvBestEffortImportSupport.rowError(
+                  rowNum,
+                  studentCode,
+                  "Khóa ["
+                      + cohort
+                      + "] khớp nhiều phiên bản CTĐT đang hoạt động, "
+                      + "cần khai báo programCode/programVersion tường minh"));
+          continue;
+        }
+      }
+
       if (!seenCodes.add(studentCode) || studentRepository.existsByStudentCode(studentCode)) {
         errors.add(
             CsvBestEffortImportSupport.rowError(
@@ -149,6 +246,7 @@ class StudentImportHelper {
               .studentCode(studentCode)
               .fullName(fullName)
               .cohort(cohort)
+              .programVersionId(rowProgramVersionId)
               .status(StudentStatus.ACTIVE)
               .createdAt(now)
               .updatedAt(now)

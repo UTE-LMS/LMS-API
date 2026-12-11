@@ -11,6 +11,8 @@ import static org.mockito.Mockito.when;
 
 import com.hcmute.lms.lmsapi.document.CourseSection;
 import com.hcmute.lms.lmsapi.document.Enrollment;
+import com.hcmute.lms.lmsapi.document.Program;
+import com.hcmute.lms.lmsapi.document.ProgramVersion;
 import com.hcmute.lms.lmsapi.document.Student;
 import com.hcmute.lms.lmsapi.dto.AssessmentScoreTemplate;
 import com.hcmute.lms.lmsapi.dto.CsvImportResultResponse;
@@ -21,6 +23,7 @@ import com.hcmute.lms.lmsapi.dto.StudentResponse;
 import com.hcmute.lms.lmsapi.dto.StudentStatusUpdateRequest;
 import com.hcmute.lms.lmsapi.dto.UserPrincipal;
 import com.hcmute.lms.lmsapi.enums.EnrollmentStatus;
+import com.hcmute.lms.lmsapi.enums.ProgramVersionStatus;
 import com.hcmute.lms.lmsapi.enums.Role;
 import com.hcmute.lms.lmsapi.enums.StudentStatus;
 import com.hcmute.lms.lmsapi.exception.AppException;
@@ -29,6 +32,8 @@ import com.hcmute.lms.lmsapi.exception.ResourceNotFoundException;
 import com.hcmute.lms.lmsapi.repository.CourseSectionRepository;
 import com.hcmute.lms.lmsapi.repository.EnrollmentRepository;
 import com.hcmute.lms.lmsapi.repository.FacultyRepository;
+import com.hcmute.lms.lmsapi.repository.ProgramRepository;
+import com.hcmute.lms.lmsapi.repository.ProgramVersionRepository;
 import com.hcmute.lms.lmsapi.repository.StudentRepository;
 import com.hcmute.lms.lmsapi.util.XlsxCsvConverter;
 import java.nio.charset.StandardCharsets;
@@ -182,7 +187,91 @@ class StudentServiceImplTest {
 
     assertThat(template.fileName()).isEqualTo("students-template.csv");
     assertThat(text).contains("studentCode,fullName,cohort");
-    assertThat(text).doesNotContain("status");
+    assertThat(text).contains("programCode,programVersion");
+    assertThat(text).doesNotContain(",status");
+  }
+
+  @Test
+  @DisplayName(
+      "importStudents: gán programVersion theo mã nghiệp vụ programCode+programVersion (tra sang"
+          + " ObjectId); thiếu một trong hai cột hoặc không tồn tại thì báo lỗi dòng; bỏ trống cả hai"
+          + " thì suy từ cohort (đúng một version ACTIVE), mơ hồ thì lỗi dòng")
+  void importStudents_AssignsProgramVersionByBusinessCodeAndCohortFallback() {
+    ProgramVersionRepository pvRepo = org.mockito.Mockito.mock(ProgramVersionRepository.class);
+    ProgramRepository programRepo = org.mockito.Mockito.mock(ProgramRepository.class);
+    String programId = "671dcba5f123456789abc401";
+    String pvK23 = "671dcba5f123456789abc301";
+    String pvK24a = "671dcba5f123456789abc302";
+    String pvK24b = "671dcba5f123456789abc303";
+
+    when(programRepo.findByCode("7480201"))
+        .thenReturn(Optional.of(Program.builder().id(programId).code("7480201").build()));
+    when(programRepo.findByCode("KHONG-CO")).thenReturn(Optional.empty());
+    when(pvRepo.findByProgramIdAndVersion(programId, "2024.v2"))
+        .thenReturn(
+            Optional.of(
+                ProgramVersion.builder()
+                    .id(pvK23)
+                    .programId(programId)
+                    .version("2024.v2")
+                    .status(ProgramVersionStatus.ACTIVE)
+                    .build()));
+    when(pvRepo.findByProgramIdAndVersion(programId, "2099.v9")).thenReturn(Optional.empty());
+    when(pvRepo.findByApplicableCohort("K23"))
+        .thenReturn(
+            List.of(
+                ProgramVersion.builder()
+                    .id(pvK23)
+                    .version("2023.1")
+                    .status(ProgramVersionStatus.ACTIVE)
+                    .build()));
+    when(pvRepo.findByApplicableCohort("K24"))
+        .thenReturn(
+            List.of(
+                ProgramVersion.builder()
+                    .id(pvK24a)
+                    .version("2024.1")
+                    .status(ProgramVersionStatus.ACTIVE)
+                    .build(),
+                ProgramVersion.builder()
+                    .id(pvK24b)
+                    .version("2024.2")
+                    .status(ProgramVersionStatus.ACTIVE)
+                    .build()));
+    when(pvRepo.findByApplicableCohort("K25")).thenReturn(List.of());
+
+    StudentServiceImpl serviceWithPv =
+        new StudentServiceImpl(
+            studentRepository,
+            org.mockito.Mockito.mock(FacultyRepository.class),
+            org.mockito.Mockito.mock(CourseSectionRepository.class),
+            org.mockito.Mockito.mock(EnrollmentRepository.class),
+            new StudentImportHelper(studentRepository, null, pvRepo, programRepo));
+
+    String csv =
+        "studentCode,fullName,cohort,programCode,programVersion\n"
+            + "23110011,Sinh Vien Theo Ma Nghiep Vu,K99,7480201,2024.v2\n"
+            + "23110012,Sinh Vien Suy Tu Khoa,K23,,\n"
+            + "23110014,Sinh Vien Thieu Mot Cot,K23,7480201,\n"
+            + "23110015,Sinh Vien Chua Co Nganh,K23,KHONG-CO,2024.v2\n"
+            + "23110016,Sinh Vien Chua Co Version,K23,7480201,2099.v9\n"
+            + "23110017,Sinh Vien Mo Ho Khoa,K24,,\n"
+            + "23110018,Sinh Vien Khong Khop Khoa,K25,,\n";
+
+    CsvImportResultResponse result = serviceWithPv.importStudents(csvFile(csv));
+
+    assertThat(result.getTotalRows()).isEqualTo(7);
+    assertThat(result.getSuccessCount()).isEqualTo(3);
+    assertThat(result.getFailureCount()).isEqualTo(4);
+    assertThat(result.getErrors())
+        .extracting(CsvImportResultResponse.RowError::getRow)
+        .containsExactly(4, 5, 6, 7);
+
+    ArgumentCaptor<Student> captor = ArgumentCaptor.forClass(Student.class);
+    verify(studentRepository, times(3)).save(captor.capture());
+    assertThat(captor.getAllValues().get(0).getProgramVersionId()).isEqualTo(pvK23);
+    assertThat(captor.getAllValues().get(1).getProgramVersionId()).isEqualTo(pvK23);
+    assertThat(captor.getAllValues().get(2).getProgramVersionId()).isNull();
   }
 
   @Test

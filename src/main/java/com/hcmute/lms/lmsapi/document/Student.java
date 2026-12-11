@@ -41,6 +41,15 @@ public class Student {
   @Field("cohort")
   private String cohort;
 
+  /**
+   * Phiên bản CTĐT của sinh viên (collection program_versions). Nguồn để đo cấp PI/PLO đúng cho
+   * khóa/khoa của sinh viên khi nhiều khóa học chung một lớp. {@code null} cho dữ liệu cũ chưa gán:
+   * chỉ tính tới cấp CLO, không tự gán PI/PLO của version khác.
+   */
+  @Indexed
+  @Field(name = "programVersionId", targetType = FieldType.OBJECT_ID)
+  private String programVersionId;
+
   @Builder.Default
   @Field("status")
   private StudentStatus status = StudentStatus.ACTIVE;

@@ -36,4 +36,7 @@ public interface ProgramVersionRepository extends MongoRepository<ProgramVersion
 
   boolean existsByProgramIdInAndStatusIn(
       Collection<String> programIds, Collection<ProgramVersionStatus> statuses);
+
+  /** Phiên bản CTĐT áp dụng cho một khóa tuyển sinh (chuỗi {@code applicableCohort} duy nhất). */
+  List<ProgramVersion> findByApplicableCohort(String applicableCohort);
 }

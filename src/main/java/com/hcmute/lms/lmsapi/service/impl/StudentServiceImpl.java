@@ -76,7 +76,19 @@ public class StudentServiceImpl implements StudentService {
         studentRepository,
         courseSectionRepository,
         enrollmentRepository,
-        new StudentImportHelper(studentRepository, facultyRepository));
+        new StudentImportHelper(studentRepository, facultyRepository, null));
+  }
+
+  StudentServiceImpl(
+      StudentRepository studentRepository,
+      FacultyRepository facultyRepository,
+      CourseSectionRepository courseSectionRepository,
+      EnrollmentRepository enrollmentRepository,
+      StudentImportHelper studentImportHelper) {
+    this.studentRepository = studentRepository;
+    this.courseSectionRepository = courseSectionRepository;
+    this.enrollmentRepository = enrollmentRepository;
+    this.studentImportHelper = studentImportHelper;
   }
 
   public StudentServiceImpl(StudentRepository studentRepository) {
@@ -310,6 +322,7 @@ public class StudentServiceImpl implements StudentService {
         .studentCode(student.getStudentCode())
         .fullName(student.getFullName())
         .cohort(student.getCohort())
+        .programVersionId(student.getProgramVersionId())
         .status(student.getStatus())
         .createdAt(student.getCreatedAt())
         .updatedAt(student.getUpdatedAt())

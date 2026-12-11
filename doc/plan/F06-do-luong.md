@@ -37,7 +37,7 @@ $$Value(CLO_{s,j}) = \sum_{p \in P(CLO_j)} \big( W_{p,j} \times CLO_{s,p,j} \big
 
 ### 4.3 Cấp độ 3 (`level = PI`, `assessmentId = null`) — Tổng hợp PI từ CLO của một hoặc nhiều học phần
 - Chỉ sử dụng các liên kết `clo_pi_links` đã `VERIFIED` ($W_{CLO_{c,j} \to PI_m} \in (0, 1]$, không ép tổng thiết kế bằng $1.0$).
-- Nếu sinh viên $s$ học lại / học cải thiện học phần $c$ nhiều lần, chọn kết quả $Value(CLO_{s,c,j})$ từ **lần học hợp lệ gần nhất (`LATEST`)**.
+- Nếu sinh viên $s$ học lại / học cải thiện / học trễ học phần $c$ nhiều lần, chọn **đúng một lần học gần nhất theo môn `c`** trong phạm vi lần chạy (theo `terms.sortOrder`), rồi dùng kết quả $Value(CLO_{s,c,j})$ và link của **chính đề cương thuộc lần học đó**. Học lại bằng đề cương mới ⇒ chỉ tính thế hệ CLO mới; hai thế hệ của cùng môn không cộng dồn vào một PI cho cùng sinh viên. Nếu lần học gần nhất chỉ `INSUFFICIENT_DATA` thì môn đó không đóng góp vào PI lần này, không fallback điểm cũ. `requiredCount` đếm đúng link áp dụng cho từng sinh viên (mỗi môn đúng một thế hệ). Đặc tả chi tiết: `doc/dac-ta-tinh-pi-theo-lan-hoc-gan-nhat-va-the-he-clo.md`; quyết định: ADR 0021; kiểm chứng: `ProgramOutcomeCalculationEngineTest` (AC-PI-01…06).
 - Tính trung bình có trọng số chuẩn hóa trên tập các CLO mà sinh viên $s$ đã có kết quả $\text{Evaluated}(s, PI_m)$:
 $$Value(PI_{s,m}) = \frac{\sum_{(c, j) \in \text{Evaluated}(s, PI_m)} \Big( W_{CLO_{c,j} \to PI_m} \times Value(CLO_{s,c,j}) \Big)}{\sum_{(c, j) \in \text{Evaluated}(s, PI_m)} W_{CLO_{c,j} \to PI_m}} \in [0, 1]$$
 $$\text{Passed}(PI_{s,m}) = \big( Value(PI_{s,m}) \ge \text{PassThreshold}(PI_m) \big)$$

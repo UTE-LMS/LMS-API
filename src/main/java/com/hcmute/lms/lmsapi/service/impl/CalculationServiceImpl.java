@@ -46,6 +46,8 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -317,10 +319,15 @@ public class CalculationServiceImpl implements CalculationService {
       }
     }
 
-    // Cấp độ 3 & 4: PI -> PLO (khi có programVersionId)
-    if (programVersionId != null && !programVersionId.isBlank()) {
+    // Cấp độ 3 & 4: PI -> PLO, gom theo programVersionId của từng sinh viên để sinh viên
+    // khác khóa/khoa học chung một lớp vẫn được gán về đúng CTĐT của mình. Nếu người chạy
+    // chỉ định programVersionId thì chỉ tính nhóm sinh viên đó; sinh viên chưa được gán
+    // version chỉ có kết quả tới cấp CLO, không tự gán PI/PLO của version khác.
+    Map<String, Set<String>> studentIdsByProgramVersionId =
+        groupStudentIdsByProgramVersion(cohortStudentIds, programVersionId);
+    for (Map.Entry<String, Set<String>> entry : studentIdsByProgramVersionId.entrySet()) {
       programOutcomeCalculationEngine.computeProgramLevels(
-          run, request, programVersionId, cohortStudentIds, allSectionCloResults, termMap, acc);
+          run, request, entry.getKey(), entry.getValue(), allSectionCloResults, termMap, acc);
     }
 
     // Ghi hàng loạt theo từng lô lớn sau khi toàn bộ 4 cấp độ đã tính toán hợp lệ
@@ -447,6 +454,36 @@ public class CalculationServiceImpl implements CalculationService {
         }
       }
     }
+  }
+
+  private Map<String, Set<String>> groupStudentIdsByProgramVersion(
+      Set<String> cohortStudentIds, String requestedProgramVersionId) {
+    if (cohortStudentIds == null || cohortStudentIds.isEmpty()) {
+      return Map.of();
+    }
+    Map<String, Student> studentsById = new HashMap<>();
+    for (Student student : studentRepository.findAllById(cohortStudentIds)) {
+      if (student.getId() != null) {
+        studentsById.put(student.getId(), student);
+      }
+    }
+    Map<String, Set<String>> grouped = new LinkedHashMap<>();
+    for (String studentId : cohortStudentIds) {
+      String pvId =
+          studentsById.containsKey(studentId)
+              ? studentsById.get(studentId).getProgramVersionId()
+              : null;
+      if (pvId == null || pvId.isBlank()) {
+        continue;
+      }
+      if (requestedProgramVersionId != null
+          && !requestedProgramVersionId.isBlank()
+          && !pvId.equals(requestedProgramVersionId.trim())) {
+        continue;
+      }
+      grouped.computeIfAbsent(pvId, k -> new LinkedHashSet<>()).add(studentId);
+    }
+    return grouped;
   }
 
   private String resolveProgramVersionId(CalculationRunRequest request) {
