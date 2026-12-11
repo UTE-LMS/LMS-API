@@ -19,6 +19,10 @@ doc
 docker
 deploy
 logsAI
+!doc/database_import.js
+!docker/mongo/Dockerfile.dump
+!docker/mongo/entrypoint-dump.sh
+!data/lms-data-2026-12-11.archive.gz
 
 # Cấu hình cục bộ/bí mật tuyệt đối không vào image (image dùng application.properties.example)
 **/application.properties
