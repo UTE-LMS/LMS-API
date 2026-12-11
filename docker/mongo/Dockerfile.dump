@@ -1,0 +1,15 @@
+# MongoDB đóng gói sẵn dữ liệu: thừa hưởng image lms-mongo (replica set + schema) và nạp dump
+# mongodump --archive --gzip của DB learning_outcomes (đã gồm gán lại Khoa Kinh tế FE +
+# programVersionId FINTECH 2024.v2 cho toàn bộ sinh viên) khi container khởi động lần đầu.
+# Build từ gốc repo (cần image nền lms-mongo:latest đã có):
+#   docker build -f docker/mongo/Dockerfile.dump -t lms-mongo-data:2026-12-11 .
+# Chạy thử (cổng khác với container dev đang chạy để không đụng dữ liệu local):
+#   docker run -d --name lms-mongo-data-test -p 27019:27019 -e MONGO_PORT=27019 lms-mongo-data:2026-12-11
+FROM lms-mongo:latest
+
+COPY data/lms-data-2026-12-11.archive.gz /opt/loms/lms-data.archive.gz
+COPY docker/mongo/entrypoint-dump.sh /opt/loms/entrypoint-dump.sh
+
+RUN sed -i 's/\r$//' /opt/loms/entrypoint-dump.sh && chmod +x /opt/loms/entrypoint-dump.sh
+
+ENTRYPOINT ["/opt/loms/entrypoint-dump.sh"]
