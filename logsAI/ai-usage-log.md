@@ -1453,3 +1453,12 @@ epository/ProgramRepository.java, service/impl/StudentImportHelper.java, Student
 - **Kiem chung:** test moi 4/5 do truoc khi sua (dung lo cong ca hai the he), sua xong 5/5 pass; ProgramOutcomeCalculationEngineTest + CalculationAndReportIntegrationTest 8/8 pass; `./mvnw verify` BUILD SUCCESS (toan bo test + Spotless/SpotBugs/CPD/JaCoCo) tren cay da tam tach file ExistingSectionFiller.java co san trong working tree roi khoi phuc nguyen trang (3 canh bao SpotBugs thuoc file do, khong thuoc dot nay). Sinh vien can doi chieu: engine nay moi chi tinh khi link da VERIFIED — du lieu link UNVERIFIED se bi bo qua (khac hanh vi truoc day chua loc verification).
 - **Sinh vien da sua/ra soat:** _cho sinh vien ra soat (IBS/IT cho dien)_
 - **Commit / PR:** chua commit.
+
+### Phien 2026-12-11 (7) — Gan lai khoa Kinh te (FE) + bo sung programVersionId cho toan bo sinh vien trong DB
+
+- **Nguoi yeu cau:** minhat5 (sinh vien moi gan sai khoa, can gan lai dung ma Khoa Kinh te va gan them phien ban CTDT hien co).
+- **Sua:** chi thao tac du lieu (khong sua code): (a) 213 sinh vien moi ma 24110016..24110228 cohort K24 dang co facultyId la khong ton tai trong faculties -> $set facultyId = FE (Khoa Kinh te) + programVersionId; (b) ca 238 sinh vien (ke ca 25 cu da dung FE gom 15 K24 + 10 K22) -> $set programVersionId = FINTECH 2024.v2 (ACTIVE, applicableCohort K24) — theo lua chon cua nguoi dung "Ca 238 SV gan PV". Du lieu truoc: FE=25, faculty la=213, co PV=0. Sau: FE=238, faculty la=0, co PV=238, chua co PV=0. Enrollments giu nguyen 8022 (khong dung). Script mongosh tam (fix-all-students-fe-pv.js, chay dry-run truoc, APPLY sau, chay lai lan 2 matched=0 — idempotent); khong doi validator CSDL.
+- **File sua:** MongoDB learning_outcomes.students (238/$set facultyId+programVersionId), logsAI/ai-usage-log.md. Khong sua file code nao.
+- **Kiem chung:** mongosh truoc/sau (FE 25->238, la 213->0, PV 0->238); chay lai APPLY lan 2 matched=0 modified=0; enrollments van 8022; test lien quan sau gan ProgramOutcomeCalculationEngineTest+CalculationAndReportIntegrationTest+StudentServiceImplTest 19/19 pass. Luu y can doi chieu: 10 SV cohort K22 (22110001..10) nay cung gan PV 2024.v2 (applicableCohort=K24) theo lua chon cua nguoi dung — neu Khoa xac nhan K22 thuoc PV khac thi can gan lai rieng nhom nay.
+- **Sinh vien da sua/ra soat:** _cho sinh vien ra soat (IBS/IT cho dien)_
+- **Commit / PR:** chua commit (chi du lieu DB local, khong co thay doi code de commit).
