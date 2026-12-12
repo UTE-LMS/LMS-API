@@ -3,17 +3,12 @@ package com.hcmute.lms.lmsapi.mapper.impl;
 import com.hcmute.lms.lmsapi.document.Pi;
 import com.hcmute.lms.lmsapi.dto.PiResponse;
 import com.hcmute.lms.lmsapi.mapper.PiMapper;
-import com.hcmute.lms.lmsapi.mapper.VerificationMapper;
 import java.util.ArrayList;
 import java.util.List;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 @Component
-@RequiredArgsConstructor
 public class PiMapperImpl implements PiMapper {
-
-  private final VerificationMapper verificationMapper;
 
   @Override
   public PiResponse toResponse(Pi pi) {
@@ -32,7 +27,6 @@ public class PiMapperImpl implements PiMapper {
         .targetPassRate(pi.getTargetPassRate())
         .weight(pi.getWeight())
         .passThreshold(pi.getPassThreshold())
-        .verification(verificationMapper.toResponse(pi.getVerification()))
         .reviewNote(pi.getReviewNote())
         .build();
   }

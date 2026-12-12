@@ -6,12 +6,10 @@ import com.hcmute.lms.lmsapi.document.Plo;
 import com.hcmute.lms.lmsapi.document.Program;
 import com.hcmute.lms.lmsapi.document.ProgramVersion;
 import com.hcmute.lms.lmsapi.document.User;
-import com.hcmute.lms.lmsapi.document.Verification;
 import com.hcmute.lms.lmsapi.enums.PloCategory;
 import com.hcmute.lms.lmsapi.enums.ProgramVersionStatus;
 import com.hcmute.lms.lmsapi.enums.Role;
 import com.hcmute.lms.lmsapi.enums.UserStatus;
-import com.hcmute.lms.lmsapi.enums.VerificationStatus;
 import com.hcmute.lms.lmsapi.repository.CourseRepository;
 import com.hcmute.lms.lmsapi.repository.PiRepository;
 import com.hcmute.lms.lmsapi.repository.PloRepository;
@@ -187,7 +185,6 @@ public final class DemoDataSeeder implements ApplicationRunner {
                     .programId(program.getId())
                     .version(versionCode())
                     .status(ProgramVersionStatus.ACTIVE)
-                    .verification(unverified("phiên bản mẫu, chưa đối chiếu CTĐT gốc"))
                     .build()),
         () -> findVersion(program));
   }
@@ -225,7 +222,6 @@ public final class DemoDataSeeder implements ApplicationRunner {
                         .category(PloCategory.UNSPECIFIED)
                         .contentSummary(LABEL + " Nội dung giả của " + code + FAKE_NOTE)
                         .passThreshold(0.5)
-                        .verification(unverified("PLO mẫu, nội dung giả"))
                         .build()),
             () ->
                 ploRepository.findByProgramVersionIdOrderByCodeAsc(version.getId()).stream()
@@ -264,7 +260,6 @@ public final class DemoDataSeeder implements ApplicationRunner {
                         .contentShort(LABEL + " Nội dung giả của " + code + FAKE_NOTE)
                         .weight(0.5)
                         .passThreshold(0.5)
-                        .verification(unverified("PI mẫu, nội dung giả"))
                         .build()),
             () ->
                 piRepository.findByProgramVersionIdOrderByCodeAsc(version.getId()).stream()
@@ -343,13 +338,6 @@ public final class DemoDataSeeder implements ApplicationRunner {
   }
 
   // ---------------------------------------------------------------- tiện ích
-
-  private static Verification unverified(String what) {
-    return Verification.builder()
-        .status(VerificationStatus.NEEDS_CLARIFICATION)
-        .note(LABEL + " " + what + "; chưa được ai xác nhận.")
-        .build();
-  }
 
   /** Lưu; nếu một tiến trình khác vừa tạo cùng khóa duy nhất thì đọc lại bản đó. */
   private static <T> T saveOrReload(

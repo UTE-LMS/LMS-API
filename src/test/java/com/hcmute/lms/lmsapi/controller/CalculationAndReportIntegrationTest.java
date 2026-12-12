@@ -27,7 +27,6 @@ import com.hcmute.lms.lmsapi.document.Score;
 import com.hcmute.lms.lmsapi.document.Student;
 import com.hcmute.lms.lmsapi.document.Syllabus;
 import com.hcmute.lms.lmsapi.document.Term;
-import com.hcmute.lms.lmsapi.document.Verification;
 import com.hcmute.lms.lmsapi.dto.CalculationRunRequest;
 import com.hcmute.lms.lmsapi.dto.ReportCreateRequest;
 import com.hcmute.lms.lmsapi.enums.AssessmentPhase;
@@ -46,7 +45,6 @@ import com.hcmute.lms.lmsapi.enums.ResultLevel;
 import com.hcmute.lms.lmsapi.enums.Role;
 import com.hcmute.lms.lmsapi.enums.SectionStatus;
 import com.hcmute.lms.lmsapi.enums.SyllabusStatus;
-import com.hcmute.lms.lmsapi.enums.VerificationStatus;
 import com.hcmute.lms.lmsapi.repository.AggregateResultRepository;
 import com.hcmute.lms.lmsapi.repository.AssessmentRepository;
 import com.hcmute.lms.lmsapi.repository.CalculationRunRepository;
@@ -134,19 +132,12 @@ class CalculationAndReportIntegrationTest extends IntegrationTestBase {
     Course course = fixtures.course();
     Term term = fixtures.term();
 
-    Verification verified =
-        Verification.builder()
-            .status(VerificationStatus.VERIFIED)
-            .verifiedAt(Instant.now())
-            .build();
-
     ProgramVersion pv =
         programVersionRepository.save(
             ProgramVersion.builder()
                 .programId(program.getId())
                 .version("2026-F06-" + System.nanoTime())
                 .status(ProgramVersionStatus.ACTIVE)
-                .verification(verified)
                 .build());
 
     Plo plo =
@@ -157,7 +148,6 @@ class CalculationAndReportIntegrationTest extends IntegrationTestBase {
                 .contentOriginal("Kiến thức chuyên môn")
                 .category(PloCategory.SPECIALIZED)
                 .passThreshold(0.6)
-                .verification(verified)
                 .build());
 
     Pi pi =
@@ -169,7 +159,6 @@ class CalculationAndReportIntegrationTest extends IntegrationTestBase {
                 .contentOriginal("Phân tích yêu cầu")
                 .weight(1.0)
                 .passThreshold(0.6)
-                .verification(verified)
                 .build());
 
     Syllabus syllabus =
@@ -178,7 +167,6 @@ class CalculationAndReportIntegrationTest extends IntegrationTestBase {
                 .courseId(course.getId())
                 .version("1.0")
                 .status(SyllabusStatus.CONFIRMED)
-                .verification(verified)
                 .build());
 
     Clo clo =
@@ -199,7 +187,6 @@ class CalculationAndReportIntegrationTest extends IntegrationTestBase {
             .cloId(clo.getId())
             .piId(pi.getId())
             .weight(1.0)
-            .verification(verified)
             .build());
 
     CourseSection section =
@@ -556,19 +543,12 @@ class CalculationAndReportIntegrationTest extends IntegrationTestBase {
     prog2.setFacultyId(fac2.getId());
     mongo().save(prog2);
 
-    Verification verified =
-        Verification.builder()
-            .status(VerificationStatus.VERIFIED)
-            .verifiedAt(Instant.now())
-            .build();
-
     ProgramVersion pv1 =
         programVersionRepository.save(
             ProgramVersion.builder()
                 .programId(prog1.getId())
                 .version("2026-PV1-" + System.nanoTime())
                 .status(ProgramVersionStatus.ACTIVE)
-                .verification(verified)
                 .build());
 
     ProgramVersion pv2 =
@@ -577,7 +557,6 @@ class CalculationAndReportIntegrationTest extends IntegrationTestBase {
                 .programId(prog2.getId())
                 .version("2026-PV2-" + System.nanoTime())
                 .status(ProgramVersionStatus.ACTIVE)
-                .verification(verified)
                 .build());
 
     Course course1 = fixtures.course();
@@ -589,7 +568,6 @@ class CalculationAndReportIntegrationTest extends IntegrationTestBase {
                 .courseId(course1.getId())
                 .version("1.0-" + System.nanoTime())
                 .status(SyllabusStatus.CONFIRMED)
-                .verification(verified)
                 .build());
 
     CourseSection sec1 =
@@ -762,19 +740,12 @@ class CalculationAndReportIntegrationTest extends IntegrationTestBase {
     Course course = fixtures.course();
     Term term = fixtures.term();
 
-    Verification verified =
-        Verification.builder()
-            .status(VerificationStatus.VERIFIED)
-            .verifiedAt(Instant.now())
-            .build();
-
     ProgramVersion pvA =
         programVersionRepository.save(
             ProgramVersion.builder()
                 .programId(program.getId())
                 .version("2026-MIX-A-" + System.nanoTime())
                 .status(ProgramVersionStatus.ACTIVE)
-                .verification(verified)
                 .build());
     ProgramVersion pvB =
         programVersionRepository.save(
@@ -782,7 +753,6 @@ class CalculationAndReportIntegrationTest extends IntegrationTestBase {
                 .programId(program.getId())
                 .version("2026-MIX-B-" + System.nanoTime())
                 .status(ProgramVersionStatus.ACTIVE)
-                .verification(verified)
                 .build());
 
     Plo ploA =
@@ -793,7 +763,6 @@ class CalculationAndReportIntegrationTest extends IntegrationTestBase {
                 .contentOriginal("PLO cua version A")
                 .category(PloCategory.SPECIALIZED)
                 .passThreshold(0.6)
-                .verification(verified)
                 .build());
     Plo ploB =
         ploRepository.save(
@@ -803,7 +772,6 @@ class CalculationAndReportIntegrationTest extends IntegrationTestBase {
                 .contentOriginal("PLO cua version B")
                 .category(PloCategory.SPECIALIZED)
                 .passThreshold(0.6)
-                .verification(verified)
                 .build());
 
     Pi piA =
@@ -815,7 +783,6 @@ class CalculationAndReportIntegrationTest extends IntegrationTestBase {
                 .contentOriginal("PI cua version A")
                 .weight(1.0)
                 .passThreshold(0.6)
-                .verification(verified)
                 .build());
     Pi piB =
         piRepository.save(
@@ -826,7 +793,6 @@ class CalculationAndReportIntegrationTest extends IntegrationTestBase {
                 .contentOriginal("PI cua version B")
                 .weight(1.0)
                 .passThreshold(0.6)
-                .verification(verified)
                 .build());
 
     Syllabus syllabus =
@@ -835,7 +801,6 @@ class CalculationAndReportIntegrationTest extends IntegrationTestBase {
                 .courseId(course.getId())
                 .version("1.0-MIX-" + System.nanoTime())
                 .status(SyllabusStatus.CONFIRMED)
-                .verification(verified)
                 .build());
 
     Clo clo =
@@ -856,7 +821,6 @@ class CalculationAndReportIntegrationTest extends IntegrationTestBase {
             .cloId(clo.getId())
             .piId(piA.getId())
             .weight(1.0)
-            .verification(verified)
             .build());
     cloPiLinkRepository.save(
         CloPiLink.builder()
@@ -865,7 +829,6 @@ class CalculationAndReportIntegrationTest extends IntegrationTestBase {
             .cloId(clo.getId())
             .piId(piB.getId())
             .weight(1.0)
-            .verification(verified)
             .build());
 
     CourseSection section =

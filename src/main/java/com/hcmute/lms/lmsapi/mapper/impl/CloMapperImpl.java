@@ -2,11 +2,9 @@ package com.hcmute.lms.lmsapi.mapper.impl;
 
 import com.hcmute.lms.lmsapi.document.Clo;
 import com.hcmute.lms.lmsapi.document.CloMeasurement;
-import com.hcmute.lms.lmsapi.document.Verification;
 import com.hcmute.lms.lmsapi.dto.CloMeasurementDto;
 import com.hcmute.lms.lmsapi.dto.CloRequest;
 import com.hcmute.lms.lmsapi.dto.CloResponse;
-import com.hcmute.lms.lmsapi.enums.VerificationStatus;
 import com.hcmute.lms.lmsapi.mapper.CloMapper;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -41,7 +39,6 @@ public class CloMapperImpl implements CloMapper {
         .bloomLevel(request.getBloomLevel())
         .bloomNote(request.getBloomNote() != null ? request.getBloomNote().trim() : null)
         .measurement(measurement)
-        .verification(Verification.builder().status(VerificationStatus.UNVERIFIED).build())
         .extra(request.getExtra())
         .build();
   }
@@ -68,7 +65,6 @@ public class CloMapperImpl implements CloMapper {
         .bloomLevel(clo.getBloomLevel())
         .bloomNote(clo.getBloomNote())
         .measurement(measurementDto)
-        .verification(clo.getVerification())
         .extra(clo.getExtra())
         .build();
   }

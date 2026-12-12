@@ -51,9 +51,6 @@ public class Plo {
   @Field("passThreshold")
   private Double passThreshold;
 
-  @Field("verification")
-  private Verification verification;
-
   @Field("reviewNote")
   private String reviewNote;
 

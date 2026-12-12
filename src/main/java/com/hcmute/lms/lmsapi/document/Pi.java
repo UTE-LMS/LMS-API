@@ -60,9 +60,6 @@ public class Pi {
   @Field("passThreshold")
   private Double passThreshold;
 
-  @Field("verification")
-  private Verification verification;
-
   @Field("reviewNote")
   private String reviewNote;
 

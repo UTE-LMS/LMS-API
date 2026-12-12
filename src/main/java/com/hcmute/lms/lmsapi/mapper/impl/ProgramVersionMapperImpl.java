@@ -4,17 +4,12 @@ import com.hcmute.lms.lmsapi.document.Program;
 import com.hcmute.lms.lmsapi.document.ProgramVersion;
 import com.hcmute.lms.lmsapi.dto.ProgramVersionResponse;
 import com.hcmute.lms.lmsapi.mapper.ProgramVersionMapper;
-import com.hcmute.lms.lmsapi.mapper.VerificationMapper;
 import java.util.ArrayList;
 import java.util.List;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 @Component
-@RequiredArgsConstructor
 public class ProgramVersionMapperImpl implements ProgramVersionMapper {
-
-  private final VerificationMapper verificationMapper;
 
   @Override
   public ProgramVersionResponse toResponse(ProgramVersion programVersion) {
@@ -37,7 +32,6 @@ public class ProgramVersionMapperImpl implements ProgramVersionMapper {
         .durationYears(programVersion.getDurationYears())
         .applicableCohort(programVersion.getApplicableCohort())
         .status(programVersion.getStatus())
-        .verification(verificationMapper.toResponse(programVersion.getVerification()))
         .ploCount(ploCount)
         .piCount(piCount)
         .build();

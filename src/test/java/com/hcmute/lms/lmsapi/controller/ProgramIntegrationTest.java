@@ -14,14 +14,12 @@ import com.hcmute.lms.lmsapi.document.Plo;
 import com.hcmute.lms.lmsapi.document.Program;
 import com.hcmute.lms.lmsapi.document.ProgramVersion;
 import com.hcmute.lms.lmsapi.document.User;
-import com.hcmute.lms.lmsapi.document.Verification;
 import com.hcmute.lms.lmsapi.dto.LoginRequest;
 import com.hcmute.lms.lmsapi.dto.ProgramRequest;
 import com.hcmute.lms.lmsapi.dto.ProgramVersionStatusUpdateRequest;
 import com.hcmute.lms.lmsapi.enums.ProgramVersionStatus;
 import com.hcmute.lms.lmsapi.enums.Role;
 import com.hcmute.lms.lmsapi.enums.UserStatus;
-import com.hcmute.lms.lmsapi.enums.VerificationStatus;
 import com.hcmute.lms.lmsapi.repository.CourseRepository;
 import com.hcmute.lms.lmsapi.repository.FacultyRepository;
 import com.hcmute.lms.lmsapi.repository.PiRepository;
@@ -286,7 +284,6 @@ class ProgramIntegrationTest {
                 .contentSummary("Nội dung PLO")
                 .passThreshold(0.5)
                 .capabilityLevelRaw(3)
-                .verification(Verification.builder().status(VerificationStatus.VERIFIED).build())
                 .build());
     piRepository.save(
         Pi.builder()
@@ -297,7 +294,6 @@ class ProgramIntegrationTest {
             .passThreshold(0.5)
             .capabilityLevelRaw(3)
             .targetPassRate(0.8)
-            .verification(Verification.builder().status(VerificationStatus.VERIFIED).build())
             .build());
 
     mockMvc

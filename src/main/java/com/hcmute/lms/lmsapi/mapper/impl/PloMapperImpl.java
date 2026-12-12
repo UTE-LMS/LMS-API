@@ -3,17 +3,12 @@ package com.hcmute.lms.lmsapi.mapper.impl;
 import com.hcmute.lms.lmsapi.document.Plo;
 import com.hcmute.lms.lmsapi.dto.PloResponse;
 import com.hcmute.lms.lmsapi.mapper.PloMapper;
-import com.hcmute.lms.lmsapi.mapper.VerificationMapper;
 import java.util.ArrayList;
 import java.util.List;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 @Component
-@RequiredArgsConstructor
 public class PloMapperImpl implements PloMapper {
-
-  private final VerificationMapper verificationMapper;
 
   @Override
   public PloResponse toResponse(Plo plo) {
@@ -29,7 +24,6 @@ public class PloMapperImpl implements PloMapper {
         .contentSummary(plo.getContentSummary())
         .capabilityLevelRaw(plo.getCapabilityLevelRaw())
         .passThreshold(plo.getPassThreshold())
-        .verification(verificationMapper.toResponse(plo.getVerification()))
         .reviewNote(plo.getReviewNote())
         .build();
   }

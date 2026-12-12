@@ -1,5 +1,6 @@
 package com.hcmute.lms.lmsapi.controller;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -9,6 +10,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.hcmute.lms.lmsapi.document.Course;
 import com.hcmute.lms.lmsapi.document.Faculty;
 import com.hcmute.lms.lmsapi.document.Program;
+import com.hcmute.lms.lmsapi.document.ProgramVersion;
+import com.hcmute.lms.lmsapi.document.Syllabus;
 import com.hcmute.lms.lmsapi.document.User;
 import com.hcmute.lms.lmsapi.dto.SyllabusStatusUpdateRequest;
 import com.hcmute.lms.lmsapi.enums.Role;
@@ -16,14 +19,17 @@ import com.hcmute.lms.lmsapi.enums.SyllabusStatus;
 import com.hcmute.lms.lmsapi.testsupport.IntegrationTestBase;
 import com.jayway.jsonpath.JsonPath;
 import java.nio.charset.StandardCharsets;
+import org.bson.types.ObjectId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.http.HttpHeaders;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MvcResult;
 
-@DisplayName("F02 & F03: Program & Syllabus CSV Import Workflow (UNVERIFIED -> VERIFIED)")
+@DisplayName("F02 & F03: Program & Syllabus CSV Import Workflow (/import/preview -> /import)")
 class ProgramAndSyllabusImportIntegrationTest extends IntegrationTestBase {
 
   private Program program;
@@ -74,7 +80,7 @@ class ProgramAndSyllabusImportIntegrationTest extends IntegrationTestBase {
                     HttpHeaders.CONTENT_DISPOSITION,
                     org.hamcrest.Matchers.containsString("program-version-template.xlsx")));
 
-    // 2. Import CTĐT CSV (LECTURER bị 403; ADMIN được phép)
+    // 2. Preview (stateless, không ghi DB) & Import CTĐT CSV (LECTURER bị 403; ADMIN/PM được phép)
     String programCsv =
         "ploCode,ploName,ploPassThreshold,piCode,piName,piWeight,piPassThreshold,courseCodes\n"
             + "PLO1,Kiến thức nền tảng,0.6,PI1.1,Phân tích yêu cầu,1.0,0.5,"
@@ -87,6 +93,25 @@ class ProgramAndSyllabusImportIntegrationTest extends IntegrationTestBase {
 
     assertProgramImportForbidden(lecturerToken, programFile);
 
+    mockMvc
+        .perform(
+            multipart("/api/v1/program-versions/import/preview")
+                .file(programFile)
+                .param("programId", program.getId())
+                .param("version", "2026.1")
+                .header(HttpHeaders.AUTHORIZATION, pmToken))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.programVersionId").isEmpty())
+        .andExpect(jsonPath("$.ploCount").value(1))
+        .andExpect(jsonPath("$.piCount").value(1))
+        .andExpect(jsonPath("$.courseCount").value(1));
+    assertThat(
+            mongo()
+                .find(
+                    Query.query(Criteria.where("programId").is(new ObjectId(program.getId()))),
+                    ProgramVersion.class))
+        .isEmpty();
+
     MvcResult pvImportRes =
         mockMvc
             .perform(
@@ -96,7 +121,7 @@ class ProgramAndSyllabusImportIntegrationTest extends IntegrationTestBase {
                     .param("version", "2026.1")
                     .header(HttpHeaders.AUTHORIZATION, pmToken))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.verificationStatus").value("VERIFIED"))
+            .andExpect(jsonPath("$.status").value("ACTIVE"))
             .andExpect(jsonPath("$.ploCount").value(1))
             .andExpect(jsonPath("$.piCount").value(1))
             .andExpect(jsonPath("$.courseCount").value(1))
@@ -105,7 +130,7 @@ class ProgramAndSyllabusImportIntegrationTest extends IntegrationTestBase {
     String programVersionId =
         JsonPath.read(pvImportRes.getResponse().getContentAsString(), "$.programVersionId");
 
-    // Import đè lại vào phiên bản DRAFT vẫn hợp lệ để chỉnh sửa bằng CSV
+    // Import đè lại vào phiên bản ACTIVE vẫn hợp lệ để chỉnh sửa bằng CSV
     mockMvc
         .perform(
             multipart("/api/v1/program-versions/import")
@@ -115,15 +140,7 @@ class ProgramAndSyllabusImportIntegrationTest extends IntegrationTestBase {
                 .header(HttpHeaders.AUTHORIZATION, pmToken))
         .andExpect(status().isOk());
 
-    // 3. Xác nhận Import CTĐT (ACTIVE & VERIFIED) — LECTURER bị 403
-    mockMvc
-        .perform(
-            postAs(
-                lecturerToken,
-                "/api/v1/program-versions/{id}/confirm-import",
-                null,
-                programVersionId))
-        .andExpect(status().isForbidden());
+    // 3. Phân quyền khóa/đổi trạng thái CTĐT — LECTURER bị 403
     mockMvc
         .perform(putAs(lecturerToken, "/api/v1/program-versions/{id}/lock", null, programVersionId))
         .andExpect(status().isForbidden());
@@ -135,12 +152,6 @@ class ProgramAndSyllabusImportIntegrationTest extends IntegrationTestBase {
                 java.util.Map.of("status", "ARCHIVED"),
                 programVersionId))
         .andExpect(status().isForbidden());
-
-    mockMvc
-        .perform(
-            postAs(pmToken, "/api/v1/program-versions/{id}/confirm-import", null, programVersionId))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.verificationStatus").value("VERIFIED"));
 
     // Phiên bản đang ACTIVE vẫn cho phép import đè (chỉ ARCHIVED mới bị khóa 422)
     mockMvc
@@ -228,6 +239,24 @@ class ProgramAndSyllabusImportIntegrationTest extends IntegrationTestBase {
                 .header(HttpHeaders.AUTHORIZATION, lecturerToken))
         .andExpect(status().isForbidden());
 
+    mockMvc
+        .perform(
+            multipart("/api/v1/courses/{courseId}/syllabi/import/preview", course.getId())
+                .file(syllabusFile)
+                .file(chaptersFile)
+                .param("version", "2026.1")
+                .header(HttpHeaders.AUTHORIZATION, pmToken))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.syllabusId").isEmpty())
+        .andExpect(jsonPath("$.cloCount").value(1))
+        .andExpect(jsonPath("$.chapterCount").value(1));
+    assertThat(
+            mongo()
+                .find(
+                    Query.query(Criteria.where("courseId").is(new ObjectId(course.getId()))),
+                    Syllabus.class))
+        .isEmpty();
+
     MvcResult sylImportRes =
         mockMvc
             .perform(
@@ -237,7 +266,7 @@ class ProgramAndSyllabusImportIntegrationTest extends IntegrationTestBase {
                     .param("version", "2026.1")
                     .header(HttpHeaders.AUTHORIZATION, pmToken))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.verificationStatus").value("VERIFIED"))
+            .andExpect(jsonPath("$.status").value("CONFIRMED"))
             .andExpect(jsonPath("$.cloCount").value(1))
             .andExpect(jsonPath("$.chapterCount").value(1))
             .andExpect(jsonPath("$.chapters[0].code").value("CH1"))
@@ -275,12 +304,6 @@ class ProgramAndSyllabusImportIntegrationTest extends IntegrationTestBase {
                 .header(HttpHeaders.AUTHORIZATION, pmToken))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.linkCount").value(1));
-
-    // Xác nhận Import Đề cương (VERIFIED)
-    mockMvc
-        .perform(postAs(pmToken, "/api/v1/syllabi/{id}/confirm-import", null, syllabusId))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.verificationStatus").value("VERIFIED"));
 
     // 8. Đọc CLO, liên kết CLO-PI, ma trận và duyệt CONFIRMED
     mockMvc

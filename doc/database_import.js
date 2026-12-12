@@ -62,11 +62,6 @@ const weight01 = { bsonType: ['double', 'int', 'long', 'decimal'], minimum: 0, e
 const rate01   = { bsonType: ['double', 'int', 'long', 'decimal', 'null'], minimum: 0, maximum: 1 };
 const level16  = { bsonType: ['int', 'long', 'double', 'null'], minimum: 1, maximum: 6 };
 
-const VERIFICATION = {
-  bsonType: 'object',
-  properties: { status: en('UNVERIFIED', 'VERIFIED', 'NEEDS_CLARIFICATION') }
-};
-
 const schema = (required, properties) => ({
   $jsonSchema: { bsonType: 'object', required: required, properties: properties }
 });
@@ -129,14 +124,14 @@ const COLLECTIONS = {
       totalCredits: INT_N,
       durationYears: NUM_N,
       status: en('ACTIVE', 'ARCHIVED'),
-      verification: VERIFICATION, extra: OBJ_N,
+      extra: OBJ_N,
       createdAt: DATE_N, updatedAt: DATE_N
     }),
     indexes: [[{ programId: 1, version: 1 }, { unique: true }]]
   },
 
   plos: {
-    validator: schema(['programVersionId', 'code', 'passThreshold', 'verification'], {
+    validator: schema(['programVersionId', 'code', 'passThreshold'], {
       programVersionId: OID,
       code: { bsonType: 'string', pattern: '^PLO[1-9][0-9]*$' },
       category: { enum: ['GENERAL', 'SPECIALIZED', 'UNSPECIFIED', null] },
@@ -144,14 +139,14 @@ const COLLECTIONS = {
       contentSummary: STR_N,
       capabilityLevelRaw: level16,
       passThreshold: weight01,           // Ngưỡng đạt bắt buộc của PLO thuộc (0, 1]
-      verification: VERIFICATION, reviewNote: STR_N,
+      reviewNote: STR_N,
       createdAt: DATE_N, updatedAt: DATE_N
     }),
     indexes: [[{ programVersionId: 1, code: 1 }, { unique: true }]]
   },
 
   pis: {
-    validator: schema(['programVersionId', 'ploId', 'code', 'weight', 'passThreshold', 'verification'], {
+    validator: schema(['programVersionId', 'ploId', 'code', 'weight', 'passThreshold'], {
       programVersionId: OID, ploId: OID,
       code: { bsonType: 'string', pattern: '^PI[1-9][0-9]*\\.[1-9][0-9]*$' },
       nameOriginalTerm: STR_N,
@@ -159,7 +154,7 @@ const COLLECTIONS = {
       capabilityLevelRaw: level16,
       weight: weight01,                  // Trọng số đóng góp W_{PI -> PLO} thuộc (0, 1] (tổng các PI trong cùng PLO = 1.0)
       passThreshold: weight01,           // Ngưỡng đạt bắt buộc của PI thuộc (0, 1]
-      verification: VERIFICATION, reviewNote: STR_N,
+      reviewNote: STR_N,
       createdAt: DATE_N, updatedAt: DATE_N
     }),
     indexes: [[{ programVersionId: 1, code: 1 }, { unique: true }], [{ ploId: 1 }]]
@@ -193,7 +188,7 @@ const COLLECTIONS = {
       courseId: OID, version: STR,
       effectiveFromTermId: OID_N, effectiveToTermId: OID_N,
       status: en('CONFIRMED', 'ARCHIVED'),
-      verification: VERIFICATION, extra: OBJ_N,
+      extra: OBJ_N,
       createdAt: DATE_N, updatedAt: DATE_N
     }),
     indexes: [[{ courseId: 1, version: 1 }, { unique: true }]]
@@ -217,7 +212,7 @@ const COLLECTIONS = {
         bsonType: 'object', required: ['defaultPassThreshold'],
         properties: { defaultPassThreshold: weight01 } // Ngưỡng đạt bắt buộc của CLO thuộc (0, 1] (đã bỏ defaultWeight)
       },
-      verification: VERIFICATION, extra: OBJ_N,
+      extra: OBJ_N,
       createdAt: DATE_N, updatedAt: DATE_N
     }),
     indexes: [[{ syllabusId: 1, code: 1 }, { unique: true }]]
@@ -228,7 +223,6 @@ const COLLECTIONS = {
       programVersionId: OID, syllabusId: OID, cloId: OID, piId: OID,
       // Trọng số đóng góp W_{CLO -> PI} thuộc (0, 1] (bắt buộc không để trống; không ép tổng qua các học phần = 1.0)
       weight: weight01,
-      verification: VERIFICATION,
       createdAt: DATE_N, updatedAt: DATE_N
     }),
     indexes: [[{ cloId: 1, piId: 1 }, { unique: true }], [{ piId: 1 }], [{ programVersionId: 1 }]]
@@ -266,7 +260,7 @@ const COLLECTIONS = {
               outcomeMappings: { bsonType: 'array', minItems: 1, items: OUTCOME_MAPPING }
             }
           }),
-          source: OBJ_N, verification: VERIFICATION, extra: OBJ_N,
+          source: OBJ_N, extra: OBJ_N,
           createdAt: DATE_N, updatedAt: DATE_N
         }),
         { $expr: { $or: [ { $ne: ['$scope', 'SECTION'] }, { $eq: [{ $type: '$sectionId' }, 'objectId'] } ] } },
@@ -541,9 +535,7 @@ print('>>> Collection: tạo mới ' + created + ', cập nhật validator ' + u
 //   extra: { note: 'Mã nội bộ của dự án; trình độ/văn bằng sẽ điền sau khi đọc thông tin chung của bản CTĐT.' }
 // });
 // const pvId = seed('program_versions', { programId: programId, version: 'BM7A-2.7-Updated-2026' }, {
-//   applicableCohort: 'K23', totalCredits: null, durationYears: null, status: 'DRAFT',
-//   verification: { status: 'NEEDS_CLARIFICATION', verifiedBy: null, verifiedAt: null,
-//                   note: 'Q01: áp dụng cho các khóa K23, K24, K25, K26, K27 (nhóm SV xác nhận 2026-11-06).' }
+//   applicableCohort: 'K23', totalCredits: null, durationYears: null, status: 'ACTIVE'
 // });
 //
 // // 4.2 Bảy PLO và 17 PI (kèm ngưỡng đạt 0.60 và trọng số PI -> PLO tổng = 1.0 cho mỗi PLO)
@@ -563,7 +555,6 @@ print('>>> Collection: tạo mới ' + created + ', cập nhật validator ' + u
 //   ploId[p[0]] = seed('plos', { programVersionId: pvId, code: p[0] }, {
 //     category: 'UNSPECIFIED', contentOriginal: null, contentSummary: p[3],
 //     capabilityLevelRaw: p[1], passThreshold: p[2],
-//     verification: { status: 'UNVERIFIED', verifiedBy: null, verifiedAt: null, note: PLO_NOTE },
 //     reviewNote: null
 //   });
 // });
@@ -594,8 +585,6 @@ print('>>> Collection: tạo mới ' + created + ', cập nhật validator ' + u
 //     ploId: ploId[p[0]], nameOriginalTerm: 'Performance index',
 //     contentOriginal: null, contentShort: p[5], capabilityLevelRaw: p[2],
 //     weight: p[3], passThreshold: p[4],
-//     verification: { status: 'UNVERIFIED', verifiedBy: null, verifiedAt: null,
-//                     note: p[6] ? (p[6] + ' ' + PLO_NOTE) : PLO_NOTE },
 //     reviewNote: p[6]
 //   });
 // });
@@ -606,9 +595,7 @@ print('>>> Collection: tạo mới ' + created + ', cập nhật validator ' + u
 // // 4.4 (Tùy chọn) Dữ liệu MINH HỌA: CLO ví dụ của học phần OOP
 // if (LOAD_ILLUSTRATIVE_SAMPLE) {
 //   const syl = seed('syllabi', { courseId: oopId, version: 'ILLUSTRATIVE-DRAFT' }, {
-//     effectiveFromTermId: null, effectiveToTermId: null, status: 'DRAFT',
-//     verification: { status: 'UNVERIFIED', verifiedBy: null, verifiedAt: null,
-//                     note: 'ĐỀ CƯƠNG MINH HỌA, không phải đề cương chính thức.' }
+//     effectiveFromTermId: null, effectiveToTermId: null, status: 'CONFIRMED'
 //   });
 //   [
 //     ['CLO1', 'Giải thích đóng gói, kế thừa và đa hình bằng ví dụ lập trình', 2],
@@ -618,9 +605,7 @@ print('>>> Collection: tạo mới ' + created + ', cập nhật validator ' + u
 //   ].forEach(function (c) {
 //     seed('clos', { syllabusId: syl, code: c[0] }, {
 //       courseId: oopId, contentOriginal: c[1], bloomLevel: c[2], bloomNote: 'Mức Bloom do người soạn đề xuất (minh họa).',
-//       measurement: { defaultPassThreshold: 0.60 },
-//       verification: { status: 'UNVERIFIED', verifiedBy: null, verifiedAt: null,
-//                       note: 'CLO MINH HỌA do người hướng dẫn đề xuất, không phải CLO chính thức.' }
+//       measurement: { defaultPassThreshold: 0.60 }
 //     });
 //   });
 //   print('>>> Đã nạp dữ liệu MINH HỌA (đề cương + 4 CLO của OOP)');

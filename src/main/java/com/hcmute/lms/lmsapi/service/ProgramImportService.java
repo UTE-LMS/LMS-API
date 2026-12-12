@@ -17,6 +17,14 @@ public interface ProgramImportService {
     return importProgramCsv(programId, version, null, null, null, file, actorId);
   }
 
+  ProgramCsvImportResponse previewProgramCsv(
+      String programId,
+      String version,
+      Integer totalCredits,
+      Double durationYears,
+      String applicableCohort,
+      MultipartFile file);
+
   ProgramCsvImportResponse importProgramCsv(
       String programId,
       String version,
@@ -25,6 +33,4 @@ public interface ProgramImportService {
       String applicableCohort,
       MultipartFile file,
       String actorId);
-
-  ProgramCsvImportResponse confirmImport(String programVersionId, String actorId);
 }

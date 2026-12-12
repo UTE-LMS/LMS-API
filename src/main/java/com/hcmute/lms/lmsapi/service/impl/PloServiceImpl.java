@@ -2,13 +2,11 @@ package com.hcmute.lms.lmsapi.service.impl;
 
 import com.hcmute.lms.lmsapi.document.Plo;
 import com.hcmute.lms.lmsapi.document.ProgramVersion;
-import com.hcmute.lms.lmsapi.document.Verification;
 import com.hcmute.lms.lmsapi.dto.PloRequest;
 import com.hcmute.lms.lmsapi.dto.PloResponse;
 import com.hcmute.lms.lmsapi.enums.AuditAction;
 import com.hcmute.lms.lmsapi.enums.PloCategory;
 import com.hcmute.lms.lmsapi.enums.ProgramVersionStatus;
-import com.hcmute.lms.lmsapi.enums.VerificationStatus;
 import com.hcmute.lms.lmsapi.exception.AppException;
 import com.hcmute.lms.lmsapi.exception.BusinessRuleViolationException;
 import com.hcmute.lms.lmsapi.exception.ErrorCode;
@@ -73,7 +71,6 @@ public class PloServiceImpl implements PloService {
             .contentSummary(request.getContentSummary())
             .capabilityLevelRaw(request.getCapabilityLevelRaw())
             .passThreshold(request.getPassThreshold())
-            .verification(Verification.builder().status(VerificationStatus.VERIFIED).build())
             .reviewNote(request.getReviewNote())
             .build();
 

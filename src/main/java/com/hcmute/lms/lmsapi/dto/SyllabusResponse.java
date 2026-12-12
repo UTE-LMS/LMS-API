@@ -1,6 +1,5 @@
 package com.hcmute.lms.lmsapi.dto;
 
-import com.hcmute.lms.lmsapi.document.Verification;
 import com.hcmute.lms.lmsapi.enums.SyllabusStatus;
 import java.util.Map;
 import lombok.AllArgsConstructor;
@@ -24,6 +23,5 @@ public class SyllabusResponse {
   private String effectiveToTermId;
   private String effectiveToTermCode;
   private SyllabusStatus status;
-  private Verification verification;
   private Map<String, Object> extra;
 }

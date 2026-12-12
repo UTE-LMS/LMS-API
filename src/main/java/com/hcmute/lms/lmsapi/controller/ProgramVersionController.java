@@ -13,6 +13,7 @@ import com.hcmute.lms.lmsapi.service.ProgramImportService;
 import com.hcmute.lms.lmsapi.service.ProgramVersionService;
 import com.hcmute.lms.lmsapi.util.ImportTemplateResponses;
 import com.hcmute.lms.lmsapi.util.PageableValidationUtils;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
@@ -135,7 +136,17 @@ public class ProgramVersionController {
           @Size(max = 50, message = "Khóa áp dụng tối đa 50 ký tự")
           String applicableCohort,
       @RequestPart("file") MultipartFile file,
-      @AuthenticationPrincipal UserPrincipal principal) {
+      @AuthenticationPrincipal UserPrincipal principal,
+      HttpServletRequest request) {
+    if (request != null && request.getRequestURI().endsWith("/preview")) {
+      log.info(
+          "API request: POST /api/v1/program-versions/import/preview for program [{}] version [{}]",
+          programId,
+          version);
+      return ResponseEntity.ok(
+          programImportService.previewProgramCsv(
+              programId, version, totalCredits, durationYears, applicableCohort, file));
+    }
     log.info(
         "API request: POST /api/v1/program-versions/import for program [{}] version [{}]",
         programId,
@@ -144,21 +155,6 @@ public class ProgramVersionController {
     return ResponseEntity.ok(
         programImportService.importProgramCsv(
             programId, version, totalCredits, durationYears, applicableCohort, file, actorId));
-  }
-
-  @PostMapping("/{id}/confirm-import")
-  @PreAuthorize(
-      "hasRole('ADMIN') or (hasAnyRole('DEAN', 'VICE_DEAN') and @scopeAuthorizationService.canAccessProgramVersion(authentication.principal, #id, T(com.hcmute.lms.lmsapi.enums.AccessType).WRITE))")
-  public ResponseEntity<ProgramCsvImportResponse> confirmImport(
-      @PathVariable("id")
-          @Pattern(
-              regexp = "^[0-9a-fA-F]{24}$",
-              message = "ID phiên bản phải là ObjectId 24 ký tự hex")
-          String id,
-      @AuthenticationPrincipal UserPrincipal principal) {
-    log.info("API request: POST /api/v1/program-versions/{}/confirm-import", id);
-    String actorId = principal != null ? principal.getId() : null;
-    return ResponseEntity.ok(programImportService.confirmImport(id, actorId));
   }
 
   @PutMapping("/{id}/lock")

@@ -44,9 +44,6 @@ public class CloPiLink {
   @Field("weight")
   private Double weight;
 
-  @Field("verification")
-  private Verification verification;
-
   @CreatedDate
   @Field("createdAt")
   private Instant createdAt;

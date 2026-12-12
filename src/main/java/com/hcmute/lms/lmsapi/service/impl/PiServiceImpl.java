@@ -2,12 +2,10 @@ package com.hcmute.lms.lmsapi.service.impl;
 
 import com.hcmute.lms.lmsapi.document.Pi;
 import com.hcmute.lms.lmsapi.document.ProgramVersion;
-import com.hcmute.lms.lmsapi.document.Verification;
 import com.hcmute.lms.lmsapi.dto.PiRequest;
 import com.hcmute.lms.lmsapi.dto.PiResponse;
 import com.hcmute.lms.lmsapi.enums.AuditAction;
 import com.hcmute.lms.lmsapi.enums.ProgramVersionStatus;
-import com.hcmute.lms.lmsapi.enums.VerificationStatus;
 import com.hcmute.lms.lmsapi.exception.AppException;
 import com.hcmute.lms.lmsapi.exception.BusinessRuleViolationException;
 import com.hcmute.lms.lmsapi.exception.ErrorCode;
@@ -77,7 +75,6 @@ public class PiServiceImpl implements PiService {
             .targetPassRate(request.getTargetPassRate())
             .weight(request.getWeight())
             .passThreshold(request.getPassThreshold())
-            .verification(Verification.builder().status(VerificationStatus.VERIFIED).build())
             .reviewNote(request.getReviewNote())
             .build();
 

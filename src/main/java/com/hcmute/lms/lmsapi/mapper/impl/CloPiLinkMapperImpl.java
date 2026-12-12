@@ -1,10 +1,8 @@
 package com.hcmute.lms.lmsapi.mapper.impl;
 
 import com.hcmute.lms.lmsapi.document.CloPiLink;
-import com.hcmute.lms.lmsapi.document.Verification;
 import com.hcmute.lms.lmsapi.dto.CloPiLinkRequest;
 import com.hcmute.lms.lmsapi.dto.CloPiLinkResponse;
-import com.hcmute.lms.lmsapi.enums.VerificationStatus;
 import com.hcmute.lms.lmsapi.mapper.CloPiLinkMapper;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -26,7 +24,6 @@ public class CloPiLinkMapperImpl implements CloPiLinkMapper {
         .cloId(request.getCloId())
         .piId(request.getPiId())
         .weight(request.getWeight())
-        .verification(Verification.builder().status(VerificationStatus.UNVERIFIED).build())
         .build();
   }
 
@@ -48,7 +45,6 @@ public class CloPiLinkMapperImpl implements CloPiLinkMapper {
         .piId(link.getPiId())
         .piCode(piCode)
         .weight(link.getWeight())
-        .verification(link.getVerification())
         .build();
   }
 

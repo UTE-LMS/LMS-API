@@ -127,9 +127,14 @@ public class SyllabusController {
           String version,
       @RequestParam(value = "effectiveFromTermId", required = false) String effectiveFromTermId,
       @RequestPart("file") MultipartFile file,
-      @RequestPart(value = "chaptersFile", required = false) MultipartFile chaptersFile,
-      @AuthenticationPrincipal UserPrincipal principal) {
-    return importSyllabusCsv(courseId, version, effectiveFromTermId, file, chaptersFile, principal);
+      @RequestPart(value = "chaptersFile", required = false) MultipartFile chaptersFile) {
+    log.info(
+        "API request: POST /api/v1/courses/{}/syllabi/import/preview version [{}]",
+        courseId,
+        version);
+    return ResponseEntity.ok(
+        syllabusImportService.previewSyllabusCsv(
+            courseId, version, effectiveFromTermId, file, chaptersFile));
   }
 
   @PostMapping(
@@ -154,20 +159,6 @@ public class SyllabusController {
     return ResponseEntity.ok(
         syllabusImportService.importSyllabusCsv(
             courseId, version, effectiveFromTermId, file, chaptersFile, actorId));
-  }
-
-  @PostMapping("/syllabi/{id}/confirm-import")
-  @PreAuthorize("@scopeAuthorizationService.canEditSyllabus(authentication.principal, #id)")
-  public ResponseEntity<SyllabusCsvImportResponse> confirmImport(
-      @PathVariable("id")
-          @Pattern(
-              regexp = "^[0-9a-fA-F]{24}$",
-              message = "ID đề cương phải là ObjectId 24 ký tự hex")
-          String id,
-      @AuthenticationPrincipal UserPrincipal principal) {
-    log.info("API request: POST /api/v1/syllabi/{}/confirm-import", id);
-    String actorId = principal != null ? principal.getId() : null;
-    return ResponseEntity.ok(syllabusImportService.confirmImport(id, actorId));
   }
 
   @GetMapping("/syllabi/{id}")

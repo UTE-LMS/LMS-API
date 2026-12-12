@@ -12,7 +12,7 @@ v0.7 tinh gọn cơ sở dữ liệu từ 29 xuống **25 collection** và loạ
 
 | **Nhóm thay đổi** | **Nội dung (v0.7 — ADR 0014)** |
 |---|---|
-| Khởi tạo CTĐT & Đề cương (`UNVERIFIED -> VERIFIED`) | Một vai trò Quản lý học thuật (`PROGRAM_MANAGER` / `ADMIN`) Import tệp CSV chuẩn hóa của CTĐT và Đề cương kèm sẵn ngưỡng đạt bắt buộc (`passThreshold` $\in (0, 1]$, không để trống) trên `plos`, `pis`, `clos` và trọng số đóng góp ($W_{PI \to PLO} \in (0, 1]$ với tổng mỗi PLO $= 1.0$; $W_{CLO \to PI} \in (0, 1]$ không ép tổng $= 1.0$). Dữ liệu vừa Import lưu `UNVERIFIED` để kiểm tra trên UI (sai thì sửa CSV import lại), bấm Lưu chuyển sang `VERIFIED` |
+| Khởi tạo CTĐT & Đề cương (`/import/preview` → `/import`) | Một vai trò Quản lý học thuật (`ADMIN` / `DEAN` / `VICE_DEAN`) xem trước tệp CSV/XLSX qua `/import/preview` (stateless, không ghi CSDL), sau đó bấm Import để lưu `plos`, `pis`, `clos` kèm ngưỡng đạt bắt buộc (`passThreshold` $\in (0, 1]$) và trọng số đóng góp ($W_{PI \to PLO} \in (0, 1]$ với tổng mỗi PLO $= 1.0$; $W_{CLO \to PI} \in (0, 1]$) trong một `@Transactional`, đồng thời tự động chuyển các phiên bản cũ sang `ARCHIVED` (đã bỏ `verification` và bước `confirm-import` theo ADR 0022) |
 | Xóa 4 collection dư thừa (29 $\to$ 25 collection) | **Xóa hoàn toàn** 3 collection ngân hàng câu hỏi (`question_banks`, `question_categories`, `questions`) để bảo mật đề thi và **xóa hoàn toàn** collection `measurement_rules` (cùng cột `ruleId` trên các bảng kết quả/báo cáo) vì toàn bộ ngưỡng đạt và trọng số đã gắn trực tiếp trên `plos`, `pis`, `clos`, `clo_pi_links`, `assessments.cloWeights` |
 | Bài đánh giá, `cloWeights` & Tự khóa ma trận | Giảng viên lớp học phần (`LECTURER`) thiết lập ma trận câu hỏi – CLO (`items[]`), khai báo tỷ lệ đóng góp của bài kiểm tra cho từng CLO xuất hiện trong bài (`cloWeights[]: { cloId, weight }` với $\sum_p W_{p,j} = 1.0$ khi tổng hợp học phần) và **tự khóa ma trận** (`DRAFT` $\to$ `LOCKED` $\to$ `SCORE_ENTERED`; bỏ `totalPoints`, `weightInCourse`, `dataGranularity`, `approval`, `exportedFiles`) |
 | Xuất CSV mẫu & Nhập điểm trực tiếp (Vắng / Trống = `0.0`) | Hệ thống sinh tệp CSV mẫu từ ma trận đề đã khóa; giảng viên nhập điểm trực tiếp theo từng cặp `(itemId, cloId)`. Sinh viên vắng thi hoặc bỏ trống câu hỏi lưu trực tiếp `rawScore = 0.0` (xóa `scores.status`, `rubricLevel`, `emptyCellAs`, `reimportPolicy`, `columnMapping`) |
@@ -88,27 +88,27 @@ users, audit_logs: dùng chung cho toàn hệ thống
 
 ### 3.2 `programs` & 3.3 `program_versions`
 - `programs`: `code` (unique), `name`, `level`, `degree`, `extra`.
-- `program_versions`: `programId`, `version` (unique cùng `programId`), `applicableCohorts[]`, `totalCredits`, `durationYears`, `status` (`DRAFT | ACTIVE | ARCHIVED`), `verification`.
+- `program_versions`: `programId`, `version` (unique cùng `programId`), `applicableCohorts[]`, `totalCredits`, `durationYears`, `status` (`ACTIVE | ARCHIVED`).
 
 ### 3.4 `plos` — chuẩn đầu ra chương trình
-- Các trường bắt buộc: `programVersionId`, `code` (`^PLO[1-9][0-9]*$`), **`passThreshold` $\in (0, 1]$ (ngưỡng đạt bắt buộc của PLO, không được để trống)**, `verification`.
+- Các trường bắt buộc: `programVersionId`, `code` (`^PLO[1-9][0-9]*$`), **`passThreshold` $\in (0, 1]$ (ngưỡng đạt bắt buộc của PLO, không được để trống)**.
 - Các trường tùy chọn: `category`, `contentOriginal`, `contentSummary`, `capabilityLevelRaw` (1–6), `reviewNote`.
 - Chỉ mục: `{ programVersionId: 1, code: 1 }` (unique).
 
 ### 3.5 `pis` — chỉ số thực hiện
-- Các trường bắt buộc: `programVersionId`, `ploId`, `code` (`^PI[1-9][0-9]*\.[1-9][0-9]*$`), **`weight` $\in (0, 1]$ (trọng số đóng góp $W_{PI \to PLO}$, tổng các PI thuộc cùng PLO $= 1.0$)**, **`passThreshold` $\in (0, 1]$ (ngưỡng đạt bắt buộc của PI, không được để trống)**, `verification`.
+- Các trường bắt buộc: `programVersionId`, `ploId`, `code` (`^PI[1-9][0-9]*\.[1-9][0-9]*$`), **`weight` $\in (0, 1]$ (trọng số đóng góp $W_{PI \to PLO}$, tổng các PI thuộc cùng PLO $= 1.0$)**, **`passThreshold` $\in (0, 1]$ (ngưỡng đạt bắt buộc của PI, không được để trống)**.
 - Đã bỏ cột `targetPassRate` (thay bằng `passThreshold` bắt buộc).
 - Chỉ mục: `{ programVersionId: 1, code: 1 }` (unique), `{ ploId: 1 }`.
 
 ### 3.6 `courses`, 3.7 `program_courses`, 3.8 `course_pi_contributions`
 - `courses`: `code` (unique), `name`, `credits`, `facultyId`, `assignedLecturerIds[]` (danh sách giảng viên được Khoa/Admin chỉ định biên soạn đề cương và bài đánh giá mẫu), `isActive`, `extra`.
 - `program_courses`: `{ programVersionId, courseId }` (unique), `semester`, `credits`, `type` (`COMPULSORY | ELECTIVE`), `category`, `prerequisiteCourseIds[]`, `previousCourseIds[]`.
-- `course_pi_contributions`: `{ programVersionId, courseId, piId }` (unique), `contribution` (`I | R | M`, không dùng làm trọng số tính điểm), `verification`.
+- `course_pi_contributions`: `{ programVersionId, courseId, piId }` (unique), `contribution` (`I | R | M`, không dùng làm trọng số tính điểm).
 
 ## Nhóm C — Học phần & CLO
 
 ### 3.9 `syllabi` — phiên bản đề cương học phần
-- `courseId`, `version` (unique cùng `courseId`), `effectiveFromTermId`, `effectiveToTermId`, `status` (`DRAFT | CONFIRMED | ARCHIVED`), `verification`.
+- `courseId`, `version` (unique cùng `courseId`), `effectiveFromTermId`, `effectiveToTermId`, `status` (`CONFIRMED | ARCHIVED`).
 
 ### 3.10 `clos` — chuẩn đầu ra học phần
 - Các trường bắt buộc: `syllabusId`, `courseId`, `code` (`^CLO[0-9]+$`), `contentOriginal`, **`measurement: { defaultPassThreshold }` với `defaultPassThreshold` $\in (0, 1]$ bắt buộc không được để trống** (đã xóa `defaultWeight`).

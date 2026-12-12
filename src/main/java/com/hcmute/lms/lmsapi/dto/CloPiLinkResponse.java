@@ -1,6 +1,5 @@
 package com.hcmute.lms.lmsapi.dto;
 
-import com.hcmute.lms.lmsapi.document.Verification;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -19,5 +18,4 @@ public class CloPiLinkResponse {
   private String piId;
   private String piCode;
   private Double weight;
-  private Verification verification;
 }

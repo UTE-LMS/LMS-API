@@ -1,7 +1,6 @@
 package com.hcmute.lms.lmsapi.dto;
 
 import com.hcmute.lms.lmsapi.enums.SyllabusStatus;
-import com.hcmute.lms.lmsapi.enums.VerificationStatus;
 import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -18,7 +17,6 @@ public class SyllabusCsvImportResponse {
   private String courseId;
   private String version;
   private SyllabusStatus status;
-  private VerificationStatus verificationStatus;
   private int cloCount;
   private int chapterCount;
   private int linkCount;

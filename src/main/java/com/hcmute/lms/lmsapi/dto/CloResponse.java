@@ -1,6 +1,5 @@
 package com.hcmute.lms.lmsapi.dto;
 
-import com.hcmute.lms.lmsapi.document.Verification;
 import java.util.Map;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -21,6 +20,5 @@ public class CloResponse {
   private Integer bloomLevel;
   private String bloomNote;
   private CloMeasurementDto measurement;
-  private Verification verification;
   private Map<String, Object> extra;
 }

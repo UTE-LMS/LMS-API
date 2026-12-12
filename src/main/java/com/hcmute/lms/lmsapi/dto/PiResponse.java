@@ -31,6 +31,5 @@ public class PiResponse {
   private Double targetPassRate;
   private Double weight;
   private Double passThreshold;
-  private VerificationResponse verification;
   private String reviewNote;
 }

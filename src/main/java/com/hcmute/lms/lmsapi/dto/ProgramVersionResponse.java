@@ -21,7 +21,6 @@ public class ProgramVersionResponse {
   private Double durationYears;
   private String applicableCohort;
   private ProgramVersionStatus status;
-  private VerificationResponse verification;
   private long ploCount;
   private long piCount;
 }

@@ -1,18 +1,17 @@
 package com.hcmute.lms.lmsapi.service.impl;
 
-import com.hcmute.lms.lmsapi.document.AuditEntity;
 import com.hcmute.lms.lmsapi.document.Course;
 import com.hcmute.lms.lmsapi.document.Pi;
 import com.hcmute.lms.lmsapi.document.Plo;
 import com.hcmute.lms.lmsapi.document.ProgramCourse;
 import com.hcmute.lms.lmsapi.document.ProgramVersion;
-import com.hcmute.lms.lmsapi.document.Verification;
 import com.hcmute.lms.lmsapi.dto.AssessmentScoreTemplate;
+import com.hcmute.lms.lmsapi.dto.PiResponse;
+import com.hcmute.lms.lmsapi.dto.PloResponse;
 import com.hcmute.lms.lmsapi.dto.ProgramCsvImportResponse;
 import com.hcmute.lms.lmsapi.enums.AuditAction;
 import com.hcmute.lms.lmsapi.enums.PloCategory;
 import com.hcmute.lms.lmsapi.enums.ProgramVersionStatus;
-import com.hcmute.lms.lmsapi.enums.VerificationStatus;
 import com.hcmute.lms.lmsapi.exception.BusinessRuleViolationException;
 import com.hcmute.lms.lmsapi.exception.ResourceNotFoundException;
 import com.hcmute.lms.lmsapi.mapper.PiMapper;
@@ -29,7 +28,6 @@ import com.hcmute.lms.lmsapi.util.ImportFiles;
 import com.hcmute.lms.lmsapi.util.XlsxCsvConverter;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -90,6 +88,89 @@ public class ProgramImportServiceImpl implements ProgramImportService {
   }
 
   @Override
+  public ProgramCsvImportResponse previewProgramCsv(
+      String programId,
+      String version,
+      Integer totalCredits,
+      Double durationYears,
+      String applicableCohort,
+      MultipartFile file) {
+    if (!programRepository.existsById(programId)) {
+      throw new ResourceNotFoundException("Không tìm thấy CTĐT với id: " + programId);
+    }
+    String trimmedVersion = version == null ? "" : version.trim();
+    if (trimmedVersion.isEmpty()) {
+      throw new BusinessRuleViolationException("Mã phiên bản CTĐT không được để trống");
+    }
+
+    ParsedProgramData data = readAndParseProgramFile(file);
+    Optional<ProgramVersion> existing =
+        programVersionRepository.findByProgramIdAndVersion(programId, trimmedVersion);
+    if (existing.isPresent() && existing.get().getStatus() == ProgramVersionStatus.ARCHIVED) {
+      throw new BusinessRuleViolationException(
+          "Phiên bản "
+              + trimmedVersion
+              + " đã được lưu trữ (ARCHIVED), hãy nhập với mã phiên bản mới");
+    }
+
+    String cleanCohort =
+        applicableCohort != null && !applicableCohort.trim().isEmpty()
+            ? applicableCohort.trim()
+            : null;
+    List<String> warnings = new ArrayList<>(data.warnings());
+    int courseCount = 0;
+    for (String code : data.courseCodes()) {
+      if (courseRepository.findByCode(code).isEmpty()) {
+        warnings.add("Không tìm thấy học phần mã " + code + " trong danh mục; đã bỏ qua.");
+      } else {
+        courseCount++;
+      }
+    }
+
+    List<PloResponse> ploResponses = new ArrayList<>(data.plos().size());
+    for (PloDraft d : data.plos()) {
+      ploResponses.add(
+          PloResponse.builder()
+              .code(d.code())
+              .category(d.category())
+              .contentOriginal(d.name().isEmpty() ? null : d.name())
+              .contentSummary(d.name().isEmpty() ? d.code() : d.name())
+              .capabilityLevelRaw(d.capabilityLevelRaw())
+              .passThreshold(d.passThreshold())
+              .build());
+    }
+    List<PiResponse> piResponses = new ArrayList<>(data.pis().size());
+    for (PiDraft d : data.pis()) {
+      piResponses.add(
+          PiResponse.builder()
+              .ploCode(d.ploCode())
+              .code(d.code())
+              .contentOriginal(d.name().isEmpty() ? null : d.name())
+              .contentShort(d.name().isEmpty() ? d.code() : d.name())
+              .capabilityLevelRaw(d.capabilityLevelRaw())
+              .weight(d.weight())
+              .passThreshold(d.passThreshold())
+              .build());
+    }
+
+    return ProgramCsvImportResponse.builder()
+        .programVersionId(existing.map(ProgramVersion::getId).orElse(null))
+        .programId(programId)
+        .version(trimmedVersion)
+        .totalCredits(totalCredits)
+        .durationYears(durationYears)
+        .applicableCohort(cleanCohort)
+        .status(ProgramVersionStatus.ACTIVE)
+        .ploCount(ploResponses.size())
+        .piCount(piResponses.size())
+        .courseCount(courseCount)
+        .warnings(warnings)
+        .plos(ploResponses)
+        .pis(piResponses)
+        .build();
+  }
+
+  @Override
   @Transactional
   public ProgramCsvImportResponse importProgramCsv(
       String programId,
@@ -115,16 +196,15 @@ public class ProgramImportServiceImpl implements ProgramImportService {
     ProgramVersion pv =
         resolveOrResetDraftVersion(
             programId, trimmedVersion, totalCredits, durationYears, cleanCohort);
+    archiveOtherActiveVersions(programId, pv.getId());
 
-    Verification verified = Verification.builder().status(VerificationStatus.VERIFIED).build();
-
-    List<Plo> savedPlos = savePlos(pv.getId(), data, verified);
+    List<Plo> savedPlos = savePlos(pv.getId(), data);
     Map<String, Plo> ploByCode = new LinkedHashMap<>();
     for (Plo plo : savedPlos) {
       ploByCode.put(plo.getCode(), plo);
     }
 
-    List<Pi> savedPis = savePis(pv.getId(), data, ploByCode, verified);
+    List<Pi> savedPis = savePis(pv.getId(), data, ploByCode);
     int courseCount = saveProgramCourses(pv.getId(), data.courseCodes(), data.warnings());
 
     AuditLogHelper.record(
@@ -145,7 +225,6 @@ public class ProgramImportServiceImpl implements ProgramImportService {
         .durationYears(pv.getDurationYears())
         .applicableCohort(pv.getApplicableCohort())
         .status(pv.getStatus())
-        .verificationStatus(VerificationStatus.VERIFIED)
         .ploCount(savedPlos.size())
         .piCount(savedPis.size())
         .courseCount(courseCount)
@@ -155,80 +234,15 @@ public class ProgramImportServiceImpl implements ProgramImportService {
         .build();
   }
 
-  @Override
-  @Transactional
-  public ProgramCsvImportResponse confirmImport(String programVersionId, String actorId) {
-    ProgramVersion pv =
-        programVersionRepository
-            .findById(programVersionId)
-            .orElseThrow(
-                () ->
-                    new ResourceNotFoundException(
-                        "Không tìm thấy phiên bản CTĐT: " + programVersionId));
-
+  private void archiveOtherActiveVersions(String programId, String currentVersionId) {
     List<ProgramVersion> activeVersions =
-        programVersionRepository.findByProgramIdAndStatus(
-            pv.getProgramId(), ProgramVersionStatus.ACTIVE);
+        programVersionRepository.findByProgramIdAndStatus(programId, ProgramVersionStatus.ACTIVE);
     for (ProgramVersion other : activeVersions) {
-      if (!other.getId().equals(pv.getId())) {
+      if (!other.getId().equals(currentVersionId)) {
         other.setStatus(ProgramVersionStatus.ARCHIVED);
         programVersionRepository.save(other);
       }
     }
-
-    Verification verified =
-        Verification.builder()
-            .status(VerificationStatus.VERIFIED)
-            .verifiedBy(actorId)
-            .verifiedAt(Instant.now())
-            .note("Xác nhận từ luồng Import CSV CTĐT")
-            .build();
-
-    pv.setStatus(ProgramVersionStatus.ACTIVE);
-    pv.setVerification(verified);
-    ProgramVersion savedPv = programVersionRepository.save(pv);
-
-    List<Plo> plos = ploRepository.findByProgramVersionIdOrderByCodeAsc(programVersionId);
-    for (Plo plo : plos) {
-      plo.setVerification(verified);
-    }
-    ploRepository.saveAll(plos);
-
-    List<Pi> pis = piRepository.findByProgramVersionIdOrderByCodeAsc(programVersionId);
-    for (Pi pi : pis) {
-      pi.setVerification(verified);
-    }
-    piRepository.saveAll(pis);
-
-    List<ProgramCourse> courses =
-        programCourseRepository.findByProgramVersionIdOrderBySemesterAscCourseIdAsc(
-            programVersionId);
-
-    auditService.record(
-        AuditAction.IMPORT_CONFIRM,
-        AuditEntity.builder().collection("program_versions").id(savedPv.getId()).build(),
-        null,
-        savedPv,
-        "Xác nhận import phiên bản CTĐT " + savedPv.getVersion(),
-        actorId,
-        null);
-
-    return ProgramCsvImportResponse.builder()
-        .programVersionId(savedPv.getId())
-        .programId(savedPv.getProgramId())
-        .version(savedPv.getVersion())
-        .totalCredits(savedPv.getTotalCredits())
-        .durationYears(savedPv.getDurationYears())
-        .applicableCohort(savedPv.getApplicableCohort())
-        .status(savedPv.getStatus())
-        .verificationStatus(VerificationStatus.VERIFIED)
-        .ploCount(plos.size())
-        .piCount(pis.size())
-        .courseCount(courses.size())
-        .warnings(List.of())
-        .plos(ploMapper.toResponseList(plos))
-        .pis(piMapper.toResponseList(pis))
-        .build();
   }
 
   private ProgramVersion resolveOrResetDraftVersion(
@@ -257,7 +271,6 @@ public class ProgramImportServiceImpl implements ProgramImportService {
       if (applicableCohort != null) {
         pv.setApplicableCohort(applicableCohort);
       }
-      pv.setVerification(Verification.builder().status(VerificationStatus.VERIFIED).build());
       return programVersionRepository.save(pv);
     }
     return programVersionRepository.save(
@@ -268,7 +281,6 @@ public class ProgramImportServiceImpl implements ProgramImportService {
             .durationYears(durationYears)
             .applicableCohort(applicableCohort)
             .status(ProgramVersionStatus.ACTIVE)
-            .verification(Verification.builder().status(VerificationStatus.VERIFIED).build())
             .build());
   }
 
@@ -558,7 +570,7 @@ public class ProgramImportServiceImpl implements ProgramImportService {
     }
   }
 
-  private List<Plo> savePlos(String pvId, ParsedProgramData data, Verification verification) {
+  private List<Plo> savePlos(String pvId, ParsedProgramData data) {
     List<Plo> entities = new ArrayList<>();
     for (PloDraft d : data.plos()) {
       entities.add(
@@ -570,14 +582,12 @@ public class ProgramImportServiceImpl implements ProgramImportService {
               .contentSummary(d.name().isEmpty() ? d.code() : d.name())
               .capabilityLevelRaw(d.capabilityLevelRaw())
               .passThreshold(d.passThreshold())
-              .verification(verification)
               .build());
     }
     return ploRepository.saveAll(entities);
   }
 
-  private List<Pi> savePis(
-      String pvId, ParsedProgramData data, Map<String, Plo> ploByCode, Verification verification) {
+  private List<Pi> savePis(String pvId, ParsedProgramData data, Map<String, Plo> ploByCode) {
     List<Pi> entities = new ArrayList<>();
     for (PiDraft d : data.pis()) {
       Plo parentPlo = ploByCode.get(d.ploCode());
@@ -591,7 +601,6 @@ public class ProgramImportServiceImpl implements ProgramImportService {
               .capabilityLevelRaw(d.capabilityLevelRaw())
               .weight(d.weight())
               .passThreshold(d.passThreshold())
-              .verification(verification)
               .build());
     }
     return piRepository.saveAll(entities);

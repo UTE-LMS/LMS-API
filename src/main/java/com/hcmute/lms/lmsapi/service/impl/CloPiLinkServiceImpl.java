@@ -7,7 +7,6 @@ import com.hcmute.lms.lmsapi.document.Pi;
 import com.hcmute.lms.lmsapi.document.Program;
 import com.hcmute.lms.lmsapi.document.ProgramVersion;
 import com.hcmute.lms.lmsapi.document.Syllabus;
-import com.hcmute.lms.lmsapi.document.Verification;
 import com.hcmute.lms.lmsapi.dto.AssessmentScoreTemplate;
 import com.hcmute.lms.lmsapi.dto.CloPiLinkCellDto;
 import com.hcmute.lms.lmsapi.dto.CloPiLinkImportResponse;
@@ -18,7 +17,6 @@ import com.hcmute.lms.lmsapi.dto.CloResponse;
 import com.hcmute.lms.lmsapi.dto.PiResponse;
 import com.hcmute.lms.lmsapi.enums.AuditAction;
 import com.hcmute.lms.lmsapi.enums.SyllabusStatus;
-import com.hcmute.lms.lmsapi.enums.VerificationStatus;
 import com.hcmute.lms.lmsapi.exception.AppException;
 import com.hcmute.lms.lmsapi.exception.BusinessRuleViolationException;
 import com.hcmute.lms.lmsapi.exception.ErrorCode;
@@ -37,7 +35,6 @@ import com.hcmute.lms.lmsapi.service.AuditService;
 import com.hcmute.lms.lmsapi.service.CloPiLinkService;
 import com.hcmute.lms.lmsapi.util.ObjectIdUtils;
 import java.nio.charset.StandardCharsets;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -224,13 +221,6 @@ public class CloPiLinkServiceImpl implements CloPiLinkService {
     CsvTextParser.ParsedCsv parsed = CsvTextParser.read(file);
     CsvTextParser.requireColumns(parsed.headerIndex(), "cloCode", "piCode", "linkWeight");
 
-    Verification verified =
-        Verification.builder()
-            .status(VerificationStatus.VERIFIED)
-            .verifiedBy(actorId)
-            .verifiedAt(actorId != null ? Instant.now() : null)
-            .build();
-
     List<CloPiLink> links = new ArrayList<>();
     List<String> warnings = new ArrayList<>();
     Set<String> seenPairs = new LinkedHashSet<>();
@@ -282,7 +272,6 @@ public class CloPiLinkServiceImpl implements CloPiLinkService {
               .cloId(clo.getId())
               .piId(pi.getId())
               .weight(weight)
-              .verification(verified)
               .build());
     }
 
@@ -403,7 +392,6 @@ public class CloPiLinkServiceImpl implements CloPiLinkService {
               .cloId(link.getCloId())
               .piId(link.getPiId())
               .weight(link.getWeight())
-              .verification(link.getVerification())
               .build());
     }
 

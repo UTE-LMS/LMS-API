@@ -14,7 +14,6 @@ import com.hcmute.lms.lmsapi.enums.CalculationScope;
 import com.hcmute.lms.lmsapi.enums.ResultInputSourceType;
 import com.hcmute.lms.lmsapi.enums.ResultLevel;
 import com.hcmute.lms.lmsapi.enums.ResultStatus;
-import com.hcmute.lms.lmsapi.enums.VerificationStatus;
 import com.hcmute.lms.lmsapi.exception.BusinessRuleViolationException;
 import com.hcmute.lms.lmsapi.repository.CloPiLinkRepository;
 import com.hcmute.lms.lmsapi.repository.CloRepository;
@@ -93,20 +92,13 @@ class ProgramOutcomeCalculationEngine {
       List<StudentResult> allSectionCloResults,
       Map<String, Term> termMap,
       CourseCloCalculationEngine.CalculationAccumulator acc) {
-    // Chỉ link đã VERIFIED mới được dùng tính PI chính thức; link cũ của đề cương đã ARCHIVED vẫn
-    // hợp lệ
-    // cho sinh viên chưa học lại. Thiếu link cho một thế hệ thì đóng góp của môn đó bị thiếu (xem
-    // Mục 5
+    // Link cũ của đề cương đã ARCHIVED vẫn hợp lệ cho sinh viên chưa học lại.
+    // Thiếu link cho một thế hệ thì đóng góp của môn đó bị thiếu (xem Mục 5
     // của đặc tả doc/dac-ta-tinh-pi-theo-lan-hoc-gan-nhat-va-the-he-clo.md), không tự suy theo mã
     // CLO.
     List<CloPiLink> links =
         cloPiLinkRepository.findByProgramVersionId(programVersionId).stream()
-            .filter(
-                link ->
-                    link.getVerification() != null
-                        && link.getVerification().getStatus() == VerificationStatus.VERIFIED
-                        && link.getWeight() != null
-                        && link.getWeight() > 0)
+            .filter(link -> link.getWeight() != null && link.getWeight() > 0)
             .toList();
     if (pis.isEmpty() || links.isEmpty() || cohortStudentIds.isEmpty()) {
       return List.of();

@@ -10,6 +10,13 @@ public interface SyllabusImportService {
 
   AssessmentScoreTemplate generateTemplateXlsx();
 
+  SyllabusCsvImportResponse previewSyllabusCsv(
+      String courseId,
+      String version,
+      String effectiveFromTermId,
+      MultipartFile file,
+      MultipartFile chaptersFile);
+
   SyllabusCsvImportResponse importSyllabusCsv(
       String courseId,
       String version,
@@ -17,6 +24,4 @@ public interface SyllabusImportService {
       MultipartFile file,
       MultipartFile chaptersFile,
       String actorId);
-
-  SyllabusCsvImportResponse confirmImport(String syllabusId, String actorId);
 }

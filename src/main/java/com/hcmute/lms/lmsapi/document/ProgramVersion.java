@@ -49,9 +49,6 @@ public class ProgramVersion {
   @Field("status")
   private ProgramVersionStatus status;
 
-  @Field("verification")
-  private Verification verification;
-
   @Field("extra")
   private Map<String, Object> extra;
 
