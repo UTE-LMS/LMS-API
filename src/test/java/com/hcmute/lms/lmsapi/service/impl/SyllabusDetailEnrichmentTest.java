@@ -19,7 +19,6 @@ import com.hcmute.lms.lmsapi.mapper.impl.CloPiLinkMapperImpl;
 import com.hcmute.lms.lmsapi.mapper.impl.PiMapperImpl;
 import com.hcmute.lms.lmsapi.mapper.impl.PloMapperImpl;
 import com.hcmute.lms.lmsapi.mapper.impl.ProgramVersionMapperImpl;
-import com.hcmute.lms.lmsapi.mapper.impl.VerificationMapperImpl;
 import com.hcmute.lms.lmsapi.repository.CloPiLinkRepository;
 import com.hcmute.lms.lmsapi.repository.CloRepository;
 import com.hcmute.lms.lmsapi.repository.CourseRepository;
@@ -72,7 +71,6 @@ class SyllabusDetailEnrichmentTest {
 
   @BeforeEach
   void setUp() {
-    VerificationMapperImpl verificationMapper = new VerificationMapperImpl();
     service =
         new SyllabusServiceImpl(
             syllabusRepository,
@@ -88,10 +86,10 @@ class SyllabusDetailEnrichmentTest {
             ploRepository,
             programRepository,
             new CloMapperImpl(),
-            new PiMapperImpl(verificationMapper),
-            new PloMapperImpl(verificationMapper),
+            new PiMapperImpl(),
+            new PloMapperImpl(),
             new CloPiLinkMapperImpl(),
-            new ProgramVersionMapperImpl(verificationMapper));
+            new ProgramVersionMapperImpl());
   }
 
   private void stubCatalog() {

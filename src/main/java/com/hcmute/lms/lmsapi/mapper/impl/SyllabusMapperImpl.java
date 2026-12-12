@@ -3,11 +3,9 @@ package com.hcmute.lms.lmsapi.mapper.impl;
 import com.hcmute.lms.lmsapi.document.Course;
 import com.hcmute.lms.lmsapi.document.Syllabus;
 import com.hcmute.lms.lmsapi.document.Term;
-import com.hcmute.lms.lmsapi.document.Verification;
 import com.hcmute.lms.lmsapi.dto.SyllabusRequest;
 import com.hcmute.lms.lmsapi.dto.SyllabusResponse;
 import com.hcmute.lms.lmsapi.enums.SyllabusStatus;
-import com.hcmute.lms.lmsapi.enums.VerificationStatus;
 import com.hcmute.lms.lmsapi.mapper.SyllabusMapper;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -28,7 +26,6 @@ public class SyllabusMapperImpl implements SyllabusMapper {
         .effectiveFromTermId(request.getEffectiveFromTermId())
         .effectiveToTermId(request.getEffectiveToTermId())
         .status(SyllabusStatus.CONFIRMED)
-        .verification(Verification.builder().status(VerificationStatus.VERIFIED).build())
         .extra(request.getExtra())
         .build();
   }
@@ -55,7 +52,6 @@ public class SyllabusMapperImpl implements SyllabusMapper {
         .effectiveToTermId(syllabus.getEffectiveToTermId())
         .effectiveToTermCode(effectiveToTerm != null ? effectiveToTerm.getCode() : null)
         .status(syllabus.getStatus())
-        .verification(syllabus.getVerification())
         .extra(syllabus.getExtra())
         .build();
   }

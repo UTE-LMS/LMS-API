@@ -1462,3 +1462,29 @@ epository/ProgramRepository.java, service/impl/StudentImportHelper.java, Student
 - **Kiem chung:** mongosh truoc/sau (FE 25->238, la 213->0, PV 0->238); chay lai APPLY lan 2 matched=0 modified=0; enrollments van 8022; test lien quan sau gan ProgramOutcomeCalculationEngineTest+CalculationAndReportIntegrationTest+StudentServiceImplTest 19/19 pass. Luu y can doi chieu: 10 SV cohort K22 (22110001..10) nay cung gan PV 2024.v2 (applicableCohort=K24) theo lua chon cua nguoi dung — neu Khoa xac nhan K22 thuoc PV khac thi can gan lai rieng nhom nay.
 - **Sinh vien da sua/ra soat:** _cho sinh vien ra soat (IBS/IT cho dien)_
 - **Commit / PR:** chua commit (chi du lieu DB local, khong co thay doi code de commit).
+
+### Phien 2026-12-12 (1) - Bo hoan toan verification va gop confirm-import vao /import (ADR 0022)
+
+- **Nguoi yeu cau:** minhat5 (yeu cau bo luon verification, sua DB xoa cac truong lien quan, gop confirm-import).
+- **Sua:**
+  - Xoa 5 class: `Verification`, `VerificationStatus`, `VerificationResponse`, `VerificationMapper`, `VerificationMapperImpl`.
+  - Go field `verification` / `verificationStatus` khoi 6 document (`ProgramVersion`, `Plo`, `Pi`, `Syllabus`, `Clo`, `CloPiLink`), 9 DTO, 6 mapper, `DemoDataSeeder` va 4 service CRUD (`ProgramVersionServiceImpl`, `PloServiceImpl`, `PiServiceImpl`, `CloPiLinkServiceImpl`).
+  - Trong `ProgramOutcomeCalculationEngine`: bo dieu kien loc `link.getVerification().getStatus() == VerificationStatus.VERIFIED`.
+  - Trong `ProgramImportService` / `ProgramImportServiceImpl` / `ProgramVersionController` va `SyllabusImportService` / `SyllabusImportServiceImpl` / `SyllabusController`: xoa endpoint `/confirm-import`, chuyen `/import/preview` sang stateless (khong ghi DB), va trong `/import` (`@Transactional`) tu dong archive cac phien ban `ACTIVE`/`CONFIRMED` cu.
+  - Cap nhat `doc/database_import.js` (xoa `VERIFICATION`, bo `verification` khoi `$jsonSchema` va `required`), `doc/GiaiThich_CoSoDuLieu.md`, tao `doc/adr/0022-bo-verification-va-confirm-import.md`, va cap nhat 9 file test.
+- **Kiem chung:** `spotless:check` pass (519 files). `spotbugs:check` khong co loi o cac file vua sua (chi con 3 canh bao san co o `ExistingSectionFiller.java`). Unit test `ProgramImportServiceImplTest`, `SyllabusImportServiceImplTest`, `ProgramOutcomeCalculationEngineTest`, `SyllabusDetailEnrichmentTest` pass. Full `./mvnw test` (1029 tests) fail cac integration test ket noi `localhost:27018` do MongoDB dang chay validator `$jsonSchema` cu (`roles` chi cho `PROGRAM_MANAGER`, `QA`, chua cap nhat theo `doc/database_import.js`).
+- **Sinh vien da sua/ra soat:** _cho sinh vien ra soat (IBS/IT cho dien)_
+- **Commit / PR:** chua commit.
+
+### Phien 2026-12-12 (2) - Chuan hoa du lieu import mau trong doc/data theo flow hien tai
+
+- **Nguoi yeu cau:** minhat5 (sua lai cac data import cho dung voi flow hien tai).
+- **Sua:**
+  - Gop 51 cap `doc/data/syllabi_fintech/syllabus_*.xlsx` va `doc/data/chapters_fintech/chapters_*.xlsx` thanh 51 file Excel 2 sheet (`CLOs` va `Chapters`) dung chuan ADR 0019; tu dong gan 5 CLO con thieu vao chuong cuoi (`diba331210` `CLO6`, `dmsy233208` `CLO4`, `emet230606` `CLO2`, `poma331107` `CLO4`, `poma331310` `CLO4`), xoa thu muc `doc/data/chapters_fintech/`.
+  - Tach anh xa CLO-PI ra 51 file `doc/data/clo_pi_links_fintech/clo_pi_links_*.xlsx` (`cloCode,piCode,linkWeight`).
+  - Cap nhat 2 bo mau o goc `doc/data/` (`syllabus_abda433708`, `syllabus_apcm220307` `.xlsx`/`.csv`, kem `chapters_*.csv` va `clo_pi_links_*.csv`).
+  - Chuyen `doc/data/program_version_fintech.xlsx` sang 2 sheet `PLOs` va `PIs`.
+  - Cap nhat `termCode` trong `doc/data/sections_fintech_2026_hk1.csv` & `.xlsx` tu `2026-HK1` sang `2026-2027-HK1` theo ADR 0018.
+- **Kiem chung:** Chay script Python kiem tra toan bo 53 file `.xlsx` de cuong (du 2 sheet, 0 CLO trung/chua gan chuong/vuot do dai), 51 file `.xlsx` + 2 `.csv` lien ket CLO-PI, `program_version_fintech.xlsx` (9 PLO, 27 PI, tong `piWeight = 1.0`), `sections_fintech_2026_hk1` (`termCode = 2026-2027-HK1`). Khong chay Maven vi chi sua du lieu mau trong `doc/data/`.
+- **Sinh vien da sua/ra soat:** _cho sinh vien ra soat (IBS/IT cho dien)_
+- **Commit / PR:** chua commit.

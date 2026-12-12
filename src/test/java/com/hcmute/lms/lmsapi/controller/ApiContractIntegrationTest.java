@@ -169,7 +169,6 @@ class ApiContractIntegrationTest extends IntegrationTestBase {
             "durationYears",
             "applicableCohort",
             "status",
-            "verification",
             "ploCount",
             "piCount");
     assertThat(topKeys(mockMvc.perform(getAs(bearer, ploUrl, pv, plo.getId()))))
@@ -182,7 +181,6 @@ class ApiContractIntegrationTest extends IntegrationTestBase {
             "contentSummary",
             "capabilityLevelRaw",
             "passThreshold",
-            "verification",
             "reviewNote");
     assertThat(topKeys(mockMvc.perform(getAs(bearer, piUrl, pv, pi.getId()))))
         .containsExactlyInAnyOrder(
@@ -197,7 +195,6 @@ class ApiContractIntegrationTest extends IntegrationTestBase {
             "targetPassRate",
             "weight",
             "passThreshold",
-            "verification",
             "reviewNote");
   }
 

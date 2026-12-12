@@ -20,7 +20,6 @@ import com.hcmute.lms.lmsapi.document.Student;
 import com.hcmute.lms.lmsapi.document.Syllabus;
 import com.hcmute.lms.lmsapi.document.Term;
 import com.hcmute.lms.lmsapi.document.User;
-import com.hcmute.lms.lmsapi.document.Verification;
 import com.hcmute.lms.lmsapi.enums.AssessmentScope;
 import com.hcmute.lms.lmsapi.enums.AssessmentStatus;
 import com.hcmute.lms.lmsapi.enums.CourseCategory;
@@ -32,7 +31,6 @@ import com.hcmute.lms.lmsapi.enums.SectionStatus;
 import com.hcmute.lms.lmsapi.enums.SyllabusStatus;
 import com.hcmute.lms.lmsapi.enums.TermStatus;
 import com.hcmute.lms.lmsapi.enums.UserStatus;
-import com.hcmute.lms.lmsapi.enums.VerificationStatus;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -195,7 +193,6 @@ public final class ApiTestFixtures {
             .programId(program.getId())
             .version("V-" + runId + "-" + sequence.incrementAndGet())
             .status(status)
-            .verification(unverified())
             .build());
   }
 
@@ -207,7 +204,6 @@ public final class ApiTestFixtures {
             .code(code)
             .contentSummary(LABEL + " PLO giả " + code)
             .passThreshold(0.5)
-            .verification(unverified())
             .build());
   }
 
@@ -221,7 +217,6 @@ public final class ApiTestFixtures {
             .contentShort(LABEL + " PI giả " + code)
             .weight(0.5)
             .passThreshold(0.5)
-            .verification(unverified())
             .build());
   }
 
@@ -263,7 +258,6 @@ public final class ApiTestFixtures {
             .code(code)
             .contentOriginal(LABEL + " CLO giả " + code)
             .measurement(CloMeasurement.builder().defaultPassThreshold(0.5).build())
-            .verification(unverified())
             .build());
   }
 
@@ -274,7 +268,6 @@ public final class ApiTestFixtures {
             .courseId(course.getId())
             .version("V-" + runId + "-" + sequence.incrementAndGet())
             .status(status)
-            .verification(unverified())
             .build());
   }
 
@@ -351,11 +344,6 @@ public final class ApiTestFixtures {
             .status(status)
             .enrolledAt(Instant.now())
             .build());
-  }
-
-  /** Xác nhận ban đầu của dữ liệu mới: chưa được ai xác nhận. */
-  public static Verification unverified() {
-    return Verification.builder().status(VerificationStatus.NEEDS_CLARIFICATION).build();
   }
 
   /** Một ObjectId hợp lệ nhưng chắc chắn không có trong CSDL. */

@@ -16,7 +16,6 @@ import com.hcmute.lms.lmsapi.dto.LoginRequest;
 import com.hcmute.lms.lmsapi.enums.PloCategory;
 import com.hcmute.lms.lmsapi.enums.ProgramVersionStatus;
 import com.hcmute.lms.lmsapi.enums.Role;
-import com.hcmute.lms.lmsapi.enums.VerificationStatus;
 import com.hcmute.lms.lmsapi.repository.CourseRepository;
 import com.hcmute.lms.lmsapi.repository.PiRepository;
 import com.hcmute.lms.lmsapi.repository.PloRepository;
@@ -244,9 +243,6 @@ class DemoDataSeederTest {
     assertThat(version.getTotalCredits()).as("số tín chỉ chưa được cung cấp").isNull();
     assertThat(version.getDurationYears()).isNull();
     assertThat(version.getApplicableCohort()).as("Q01 chưa trả lời").isNull();
-    assertThat(version.getVerification().getStatus())
-        .isEqualTo(VerificationStatus.NEEDS_CLARIFICATION);
-    assertThat(version.getVerification().getNote()).contains(LABEL);
 
     List<Plo> plos = ploRepository.findByProgramVersionIdOrderByCodeAsc(version.getId());
     assertThat(plos).extracting(Plo::getCode).containsExactly("PLO1", "PLO2");
@@ -255,8 +251,6 @@ class DemoDataSeederTest {
       assertThat(plo.getContentOriginal()).as("không điền nguyên văn").isNull();
       assertThat(plo.getCapabilityLevelRaw()).as("không tự đặt mức năng lực").isNull();
       assertThat(plo.getCategory()).isEqualTo(PloCategory.UNSPECIFIED);
-      assertThat(plo.getVerification().getStatus())
-          .isEqualTo(VerificationStatus.NEEDS_CLARIFICATION);
     }
 
     List<Pi> pis = piRepository.findByProgramVersionIdOrderByCodeAsc(version.getId());
@@ -271,9 +265,6 @@ class DemoDataSeederTest {
       assertThat(pi.getContentOriginal()).isNull();
       assertThat(pi.getTargetPassRate()).as("không đặt ngưỡng mặc định").isNull();
       assertThat(pi.getCapabilityLevelRaw()).isNull();
-      assertThat(pi.getVerification().getStatus())
-          .isNotEqualTo(VerificationStatus.VERIFIED)
-          .isEqualTo(VerificationStatus.NEEDS_CLARIFICATION);
     }
 
     Course course =

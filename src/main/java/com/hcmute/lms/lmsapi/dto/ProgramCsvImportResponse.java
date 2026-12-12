@@ -1,7 +1,6 @@
 package com.hcmute.lms.lmsapi.dto;
 
 import com.hcmute.lms.lmsapi.enums.ProgramVersionStatus;
-import com.hcmute.lms.lmsapi.enums.VerificationStatus;
 import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -21,7 +20,6 @@ public class ProgramCsvImportResponse {
   private Double durationYears;
   private String applicableCohort;
   private ProgramVersionStatus status;
-  private VerificationStatus verificationStatus;
   private int ploCount;
   private int piCount;
   private int courseCount;

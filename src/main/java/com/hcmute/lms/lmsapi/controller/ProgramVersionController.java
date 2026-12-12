@@ -112,9 +112,37 @@ public class ProgramVersionController {
         "Định dạng tệp mẫu không hợp lệ: " + format + " (chỉ nhận csv hoặc xlsx)");
   }
 
-  @PostMapping(
-      value = {"/import", "/import/preview"},
-      consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+  @PostMapping(value = "/import/preview", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+  @PreAuthorize(
+      "hasRole('ADMIN') or (hasAnyRole('DEAN', 'VICE_DEAN') and @scopeAuthorizationService.canAccessProgram(authentication.principal, #programId, T(com.hcmute.lms.lmsapi.enums.AccessType).WRITE))")
+  public ResponseEntity<ProgramCsvImportResponse> previewProgramCsv(
+      @RequestParam("programId")
+          @Pattern(
+              regexp = "^[0-9a-fA-F]{24}$",
+              message = "ID ngành đào tạo phải là ObjectId 24 ký tự hex")
+          String programId,
+      @RequestParam("version") @NotBlank(message = "Phiên bản CTĐT không được để trống")
+          String version,
+      @RequestParam(value = "totalCredits", required = false)
+          @Min(value = 0, message = "Tổng số tín chỉ không được âm")
+          Integer totalCredits,
+      @RequestParam(value = "durationYears", required = false)
+          @DecimalMin(value = "0.0", message = "Thời gian đào tạo không được âm")
+          Double durationYears,
+      @RequestParam(value = "applicableCohort", required = false)
+          @Size(max = 50, message = "Khóa áp dụng tối đa 50 ký tự")
+          String applicableCohort,
+      @RequestPart("file") MultipartFile file) {
+    log.info(
+        "API request: POST /api/v1/program-versions/import/preview for program [{}] version [{}]",
+        programId,
+        version);
+    return ResponseEntity.ok(
+        programImportService.previewProgramCsv(
+            programId, version, totalCredits, durationYears, applicableCohort, file));
+  }
+
+  @PostMapping(value = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   @PreAuthorize(
       "hasRole('ADMIN') or (hasAnyRole('DEAN', 'VICE_DEAN') and @scopeAuthorizationService.canAccessProgram(authentication.principal, #programId, T(com.hcmute.lms.lmsapi.enums.AccessType).WRITE))")
   public ResponseEntity<ProgramCsvImportResponse> importProgramCsv(
@@ -144,21 +172,6 @@ public class ProgramVersionController {
     return ResponseEntity.ok(
         programImportService.importProgramCsv(
             programId, version, totalCredits, durationYears, applicableCohort, file, actorId));
-  }
-
-  @PostMapping("/{id}/confirm-import")
-  @PreAuthorize(
-      "hasRole('ADMIN') or (hasAnyRole('DEAN', 'VICE_DEAN') and @scopeAuthorizationService.canAccessProgramVersion(authentication.principal, #id, T(com.hcmute.lms.lmsapi.enums.AccessType).WRITE))")
-  public ResponseEntity<ProgramCsvImportResponse> confirmImport(
-      @PathVariable("id")
-          @Pattern(
-              regexp = "^[0-9a-fA-F]{24}$",
-              message = "ID phiên bản phải là ObjectId 24 ký tự hex")
-          String id,
-      @AuthenticationPrincipal UserPrincipal principal) {
-    log.info("API request: POST /api/v1/program-versions/{}/confirm-import", id);
-    String actorId = principal != null ? principal.getId() : null;
-    return ResponseEntity.ok(programImportService.confirmImport(id, actorId));
   }
 
   @PutMapping("/{id}/lock")

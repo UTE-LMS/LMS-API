@@ -1,18 +1,18 @@
 package com.hcmute.lms.lmsapi.service.impl;
 
 import com.hcmute.lms.lmsapi.document.Assessment;
-import com.hcmute.lms.lmsapi.document.AuditEntity;
 import com.hcmute.lms.lmsapi.document.Clo;
 import com.hcmute.lms.lmsapi.document.CloMeasurement;
 import com.hcmute.lms.lmsapi.document.CloPiLink;
 import com.hcmute.lms.lmsapi.document.Syllabus;
 import com.hcmute.lms.lmsapi.document.SyllabusChapter;
-import com.hcmute.lms.lmsapi.document.Verification;
 import com.hcmute.lms.lmsapi.dto.AssessmentScoreTemplate;
+import com.hcmute.lms.lmsapi.dto.CloMeasurementDto;
+import com.hcmute.lms.lmsapi.dto.CloResponse;
+import com.hcmute.lms.lmsapi.dto.SyllabusChapterResponse;
 import com.hcmute.lms.lmsapi.dto.SyllabusCsvImportResponse;
 import com.hcmute.lms.lmsapi.enums.AuditAction;
 import com.hcmute.lms.lmsapi.enums.SyllabusStatus;
-import com.hcmute.lms.lmsapi.enums.VerificationStatus;
 import com.hcmute.lms.lmsapi.exception.AppException;
 import com.hcmute.lms.lmsapi.exception.BusinessRuleViolationException;
 import com.hcmute.lms.lmsapi.exception.ErrorCode;
@@ -32,7 +32,6 @@ import com.hcmute.lms.lmsapi.util.ImportFiles;
 import com.hcmute.lms.lmsapi.util.XlsxCsvConverter;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -117,6 +116,107 @@ public class SyllabusImportServiceImpl implements SyllabusImportService {
   }
 
   @Override
+  public SyllabusCsvImportResponse previewSyllabusCsv(
+      String courseId,
+      String version,
+      String effectiveFromTermId,
+      MultipartFile file,
+      MultipartFile chaptersFile) {
+    if (!courseRepository.existsById(courseId)) {
+      throw new ResourceNotFoundException("Không tìm thấy học phần với id: " + courseId);
+    }
+    String trimmedVersion = version == null ? "" : version.trim();
+    if (trimmedVersion.isEmpty()) {
+      throw new BusinessRuleViolationException("Mã phiên bản đề cương không được để trống");
+    }
+
+    ParsedPair pair = readImportInputs(file, chaptersFile);
+    ParsedSyllabusData data = parseSyllabusData(pair);
+
+    Optional<Syllabus> existingSyllabusOpt =
+        syllabusRepository.findByCourseIdAndVersion(courseId, trimmedVersion);
+    if (existingSyllabusOpt.isPresent()
+        && existingSyllabusOpt.get().getStatus() == SyllabusStatus.ARCHIVED) {
+      throw new BusinessRuleViolationException(
+          "Đề cương "
+              + trimmedVersion
+              + " đã được lưu trữ (ARCHIVED), hãy nhập với mã phiên bản mới");
+    }
+
+    Map<String, String> previousCloCodeById = captureExistingCloCodeMap(existingSyllabusOpt);
+    List<CloPiLink> existingLinks =
+        existingSyllabusOpt.isPresent()
+            ? cloPiLinkRepository.findBySyllabusId(existingSyllabusOpt.get().getId())
+            : List.of();
+    ensureNoLinkedCloRemoved(existingLinks, previousCloCodeById, data.cloUpperCodes());
+
+    List<SyllabusChapter> existingChapters =
+        existingSyllabusOpt.isPresent()
+            ? syllabusChapterRepository.findBySyllabusIdOrderByCodeAsc(
+                existingSyllabusOpt.get().getId())
+            : List.of();
+    findRemovedChaptersAndGuardAssessments(
+        existingSyllabusOpt, existingChapters, data.chapterUpperCodes());
+
+    String existingSyllabusId = existingSyllabusOpt.map(Syllabus::getId).orElse(null);
+    List<CloResponse> cloResponses = new ArrayList<>(data.clos().size());
+    Map<String, CloResponse> cloByUpperCode = new LinkedHashMap<>();
+    for (CloDraft d : data.clos()) {
+      CloResponse cloRes =
+          CloResponse.builder()
+              .syllabusId(existingSyllabusId)
+              .courseId(courseId)
+              .code(d.code())
+              .contentOriginal(d.description().isEmpty() ? null : d.description())
+              .bloomLevel(d.bloomLevel())
+              .measurement(CloMeasurementDto.builder().defaultPassThreshold(d.threshold()).build())
+              .build();
+      cloResponses.add(cloRes);
+      cloByUpperCode.put(d.code().trim().toUpperCase(Locale.ROOT), cloRes);
+    }
+
+    List<SyllabusChapterResponse> chapterResponses = new ArrayList<>(data.chapters().size());
+    for (ChapterDraft ch : data.chapters()) {
+      List<SyllabusChapterResponse.CloBrief> briefs = new ArrayList<>();
+      for (String upperCode : ch.cloUpperCodes()) {
+        CloResponse cloRes = cloByUpperCode.get(upperCode);
+        if (cloRes != null) {
+          briefs.add(
+              SyllabusChapterResponse.CloBrief.builder()
+                  .code(cloRes.getCode())
+                  .contentOriginal(cloRes.getContentOriginal())
+                  .bloomLevel(cloRes.getBloomLevel())
+                  .build());
+        }
+      }
+      chapterResponses.add(
+          SyllabusChapterResponse.builder()
+              .syllabusId(existingSyllabusId)
+              .code(ch.code())
+              .title(ch.title())
+              .description(ch.description())
+              .cloIds(List.of())
+              .clos(briefs)
+              .build());
+    }
+
+    return SyllabusCsvImportResponse.builder()
+        .syllabusId(existingSyllabusId)
+        .courseId(courseId)
+        .version(trimmedVersion)
+        .status(SyllabusStatus.CONFIRMED)
+        .cloCount(cloResponses.size())
+        .chapterCount(chapterResponses.size())
+        .linkCount(existingLinks.size())
+        .warnings(data.warnings())
+        .clos(cloResponses)
+        .chapters(chapterResponses)
+        .links(
+            CloPiLinkServiceImpl.toEnrichedResponses(existingLinks, piRepository, cloPiLinkMapper))
+        .build();
+  }
+
+  @Override
   @Transactional
   public SyllabusCsvImportResponse importSyllabusCsv(
       String courseId,
@@ -165,10 +265,9 @@ public class SyllabusImportServiceImpl implements SyllabusImportService {
     Syllabus syllabus =
         resolveOrResetDraftSyllabus(
             existingSyllabusOpt, courseId, trimmedVersion, effectiveFromTermId);
+    archiveOtherConfirmedSyllabi(courseId, syllabus.getId());
 
-    Verification verified = Verification.builder().status(VerificationStatus.VERIFIED).build();
-
-    List<Clo> savedClos = saveClos(syllabus.getId(), courseId, data.clos(), verified);
+    List<Clo> savedClos = saveClos(syllabus.getId(), courseId, data.clos());
     Map<String, Clo> cloById = new LinkedHashMap<>();
     Map<String, Clo> cloByUpperCode = new LinkedHashMap<>();
     for (Clo clo : savedClos) {
@@ -203,7 +302,6 @@ public class SyllabusImportServiceImpl implements SyllabusImportService {
         .courseId(courseId)
         .version(syllabus.getVersion())
         .status(syllabus.getStatus())
-        .verificationStatus(VerificationStatus.VERIFIED)
         .cloCount(savedClos.size())
         .chapterCount(savedChapters.size())
         .linkCount(remappedLinks.size())
@@ -215,77 +313,15 @@ public class SyllabusImportServiceImpl implements SyllabusImportService {
         .build();
   }
 
-  @Override
-  @Transactional
-  public SyllabusCsvImportResponse confirmImport(String syllabusId, String actorId) {
-    Syllabus syllabus =
-        syllabusRepository
-            .findById(syllabusId)
-            .orElseThrow(
-                () -> new ResourceNotFoundException("Không tìm thấy đề cương: " + syllabusId));
-
+  private void archiveOtherConfirmedSyllabi(String courseId, String currentSyllabusId) {
     List<Syllabus> confirmedList =
-        syllabusRepository.findByCourseIdAndStatus(
-            syllabus.getCourseId(), SyllabusStatus.CONFIRMED);
+        syllabusRepository.findByCourseIdAndStatus(courseId, SyllabusStatus.CONFIRMED);
     for (Syllabus other : confirmedList) {
-      if (!other.getId().equals(syllabus.getId())) {
+      if (!other.getId().equals(currentSyllabusId)) {
         other.setStatus(SyllabusStatus.ARCHIVED);
         syllabusRepository.save(other);
       }
     }
-
-    Verification verified =
-        Verification.builder()
-            .status(VerificationStatus.VERIFIED)
-            .verifiedBy(actorId)
-            .verifiedAt(Instant.now())
-            .note("Xác nhận từ luồng Import Đề cương")
-            .build();
-
-    syllabus.setStatus(SyllabusStatus.CONFIRMED);
-    syllabus.setVerification(verified);
-    Syllabus saved = syllabusRepository.save(syllabus);
-
-    List<Clo> clos = cloRepository.findBySyllabusIdOrderByCodeAsc(syllabusId);
-    Map<String, Clo> cloById = new LinkedHashMap<>();
-    for (Clo clo : clos) {
-      clo.setVerification(verified);
-      cloById.put(clo.getId(), clo);
-    }
-    cloRepository.saveAll(clos);
-
-    List<SyllabusChapter> chapters =
-        syllabusChapterRepository.findBySyllabusIdOrderByCodeAsc(syllabusId);
-
-    List<CloPiLink> links = cloPiLinkRepository.findBySyllabusId(syllabusId);
-    for (CloPiLink link : links) {
-      link.setVerification(verified);
-    }
-    cloPiLinkRepository.saveAll(links);
-
-    auditService.record(
-        AuditAction.IMPORT_CONFIRM,
-        AuditEntity.builder().collection("syllabi").id(saved.getId()).build(),
-        null,
-        saved,
-        "Xác nhận import đề cương " + saved.getVersion(),
-        actorId,
-        null);
-
-    return SyllabusCsvImportResponse.builder()
-        .syllabusId(saved.getId())
-        .courseId(saved.getCourseId())
-        .version(saved.getVersion())
-        .status(saved.getStatus())
-        .verificationStatus(VerificationStatus.VERIFIED)
-        .cloCount(clos.size())
-        .chapterCount(chapters.size())
-        .linkCount(links.size())
-        .warnings(List.of())
-        .clos(cloMapper.toResponseList(clos))
-        .chapters(SyllabusChapterServiceImpl.toResponses(chapters, cloById))
-        .links(CloPiLinkServiceImpl.toEnrichedResponses(links, piRepository, cloPiLinkMapper))
-        .build();
   }
 
   private ParsedPair readImportInputs(MultipartFile file, MultipartFile chaptersFile) {
@@ -668,7 +704,6 @@ public class SyllabusImportServiceImpl implements SyllabusImportService {
       if (effectiveFromTermId != null && !effectiveFromTermId.isBlank()) {
         syl.setEffectiveFromTermId(effectiveFromTermId.trim());
       }
-      syl.setVerification(Verification.builder().status(VerificationStatus.VERIFIED).build());
       return syllabusRepository.save(syl);
     }
     return syllabusRepository.save(
@@ -680,12 +715,10 @@ public class SyllabusImportServiceImpl implements SyllabusImportService {
                     ? effectiveFromTermId.trim()
                     : null)
             .status(SyllabusStatus.CONFIRMED)
-            .verification(Verification.builder().status(VerificationStatus.VERIFIED).build())
             .build());
   }
 
-  private List<Clo> saveClos(
-      String syllabusId, String courseId, List<CloDraft> drafts, Verification verification) {
+  private List<Clo> saveClos(String syllabusId, String courseId, List<CloDraft> drafts) {
     List<Clo> entities = new ArrayList<>();
     for (CloDraft d : drafts) {
       entities.add(
@@ -696,7 +729,6 @@ public class SyllabusImportServiceImpl implements SyllabusImportService {
               .contentOriginal(d.description().isEmpty() ? null : d.description())
               .bloomLevel(d.bloomLevel())
               .measurement(CloMeasurement.builder().defaultPassThreshold(d.threshold()).build())
-              .verification(verification)
               .build());
     }
     return cloRepository.saveAll(entities);

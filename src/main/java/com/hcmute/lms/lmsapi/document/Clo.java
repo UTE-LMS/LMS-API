@@ -51,9 +51,6 @@ public class Clo {
   @Field("measurement")
   private CloMeasurement measurement;
 
-  @Field("verification")
-  private Verification verification;
-
   @Field("extra")
   private Map<String, Object> extra;
 

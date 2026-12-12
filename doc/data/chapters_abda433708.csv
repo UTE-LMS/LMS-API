@@ -1,0 +1,9 @@
+﻿code,title,description,cloCodes
+CH1,Chương 1: Tổng quan về dữ liệu lớn,1.1. Khái niệm và vai trò của dữ liệu lớn trong doanh nghiệp.; 1.2. Nội dung và phạm vi áp dụng dữ liệu lớn.; 1.3. Sự phát triển của dữ liệu lớn.,CLO1;CLO2;CLO6
+CH2,Chương 2: Chiến lược áp dụng và lập kế hoạch dữ liệu lớn,2.1. Organization Prerequisites; 2.2. Data Procurement; 2.3. Privacy; 2.4. Security; 2.5. Provenance; 2.6. Limited Realtime Support; 2.7. Distinct Performance Challenges; 2.8. Distinct Governance Requirements; 2.9. Distinct Methodology; 2.10. Clouds; 2.11. Big Data Analytics Lifecycle,CLO1;CLO2;CLO6
+CH3,Chương 3: Công nghệ Doanh nghiệp và Dữ liệu lớn Kinh doanh thông minh (BI),3.1 Online Transaction Processing (OLTP); 3.2 Online Analytical Processing (OLAP); 3.3 Extract Transform Load (ETL); 3.4 Data Warehouses; 3.5 Data Marts; 3.6 Traditional BI; 3.7 Big Data BI,CLO1;CLO2;CLO3;CLO6
+CH4,Chương 4: Phân tích dữ liệu khám phá và khai thác dữ liệu,Preparation; Overview; Data sources; Data understanding; Data preparation; Tables and Graphs; 4.1 Introduction; 4.2 Tables; 4.3 Graphs,CLO1;CLO2;CLO3;CLO6
+CH5,Chương 5: Các phương pháp thống kê,5.1. Overview; 5.2. Descriptive statistics; 5.3. Inferential statistics; 5.4. Comparative statistics,CLO1;CLO2;CLO3;CLO6
+CH6,Chương 6: Grouping,6.1 Introduction; 6.2 Clustering; 6.3 Associative rules; 6.4 Decision trees,CLO3;CLO6
+CH7,Chương 7: Prediction,7.1 Introduction; 7.2 Simple regression models; 7.3 K-nearest neighbors; 7.4 Classification and regression trees; 7.5 Neural networks; 7.6 Other methods,CLO1;CLO2;CLO3;CLO6
+CH8,Chương 8: Các ứng dụng dữ liệu lớn,8.1. Quản trị kinh doanh; 8.2. Văn hóa & Du lịch; 8.3. Tài chính; 8.4. Bán lẻ; 8.5. TMĐT; 8.6. Công nghệ thông tin; 8.7. Khác,CLO3;CLO6

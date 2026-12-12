@@ -46,9 +46,6 @@ public class Syllabus {
   @Field("status")
   private SyllabusStatus status;
 
-  @Field("verification")
-  private Verification verification;
-
   @Field("extra")
   private Map<String, Object> extra;
 
