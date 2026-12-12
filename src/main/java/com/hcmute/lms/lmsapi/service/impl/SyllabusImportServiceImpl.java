@@ -122,43 +122,10 @@ public class SyllabusImportServiceImpl implements SyllabusImportService {
       String effectiveFromTermId,
       MultipartFile file,
       MultipartFile chaptersFile) {
-    if (!courseRepository.existsById(courseId)) {
-      throw new ResourceNotFoundException("Không tìm thấy học phần với id: " + courseId);
-    }
-    String trimmedVersion = version == null ? "" : version.trim();
-    if (trimmedVersion.isEmpty()) {
-      throw new BusinessRuleViolationException("Mã phiên bản đề cương không được để trống");
-    }
+    PreparedSyllabusImport prepared = prepareImport(courseId, version, file, chaptersFile);
+    ParsedSyllabusData data = prepared.data();
 
-    ParsedPair pair = readImportInputs(file, chaptersFile);
-    ParsedSyllabusData data = parseSyllabusData(pair);
-
-    Optional<Syllabus> existingSyllabusOpt =
-        syllabusRepository.findByCourseIdAndVersion(courseId, trimmedVersion);
-    if (existingSyllabusOpt.isPresent()
-        && existingSyllabusOpt.get().getStatus() == SyllabusStatus.ARCHIVED) {
-      throw new BusinessRuleViolationException(
-          "Đề cương "
-              + trimmedVersion
-              + " đã được lưu trữ (ARCHIVED), hãy nhập với mã phiên bản mới");
-    }
-
-    Map<String, String> previousCloCodeById = captureExistingCloCodeMap(existingSyllabusOpt);
-    List<CloPiLink> existingLinks =
-        existingSyllabusOpt.isPresent()
-            ? cloPiLinkRepository.findBySyllabusId(existingSyllabusOpt.get().getId())
-            : List.of();
-    ensureNoLinkedCloRemoved(existingLinks, previousCloCodeById, data.cloUpperCodes());
-
-    List<SyllabusChapter> existingChapters =
-        existingSyllabusOpt.isPresent()
-            ? syllabusChapterRepository.findBySyllabusIdOrderByCodeAsc(
-                existingSyllabusOpt.get().getId())
-            : List.of();
-    findRemovedChaptersAndGuardAssessments(
-        existingSyllabusOpt, existingChapters, data.chapterUpperCodes());
-
-    String existingSyllabusId = existingSyllabusOpt.map(Syllabus::getId).orElse(null);
+    String existingSyllabusId = prepared.existingSyllabusOpt().map(Syllabus::getId).orElse(null);
     List<CloResponse> cloResponses = new ArrayList<>(data.clos().size());
     Map<String, CloResponse> cloByUpperCode = new LinkedHashMap<>();
     for (CloDraft d : data.clos()) {
@@ -203,16 +170,17 @@ public class SyllabusImportServiceImpl implements SyllabusImportService {
     return SyllabusCsvImportResponse.builder()
         .syllabusId(existingSyllabusId)
         .courseId(courseId)
-        .version(trimmedVersion)
+        .version(prepared.trimmedVersion())
         .status(SyllabusStatus.CONFIRMED)
         .cloCount(cloResponses.size())
         .chapterCount(chapterResponses.size())
-        .linkCount(existingLinks.size())
+        .linkCount(prepared.existingLinks().size())
         .warnings(data.warnings())
         .clos(cloResponses)
         .chapters(chapterResponses)
         .links(
-            CloPiLinkServiceImpl.toEnrichedResponses(existingLinks, piRepository, cloPiLinkMapper))
+            CloPiLinkServiceImpl.toEnrichedResponses(
+                prepared.existingLinks(), piRepository, cloPiLinkMapper))
         .build();
   }
 
@@ -225,6 +193,70 @@ public class SyllabusImportServiceImpl implements SyllabusImportService {
       MultipartFile file,
       MultipartFile chaptersFile,
       String actorId) {
+    PreparedSyllabusImport prepared = prepareImport(courseId, version, file, chaptersFile);
+    ParsedSyllabusData data = prepared.data();
+
+    Syllabus syllabus =
+        resolveOrResetDraftSyllabus(
+            prepared.existingSyllabusOpt(),
+            courseId,
+            prepared.trimmedVersion(),
+            effectiveFromTermId);
+    archiveOtherConfirmedSyllabi(courseId, syllabus.getId());
+
+    List<Clo> savedClos = saveClos(syllabus.getId(), courseId, data.clos());
+    Map<String, Clo> cloById = new LinkedHashMap<>();
+    Map<String, Clo> cloByUpperCode = new LinkedHashMap<>();
+    for (Clo clo : savedClos) {
+      cloById.put(clo.getId(), clo);
+      cloByUpperCode.put(clo.getCode().trim().toUpperCase(Locale.ROOT), clo);
+    }
+
+    List<SyllabusChapter> savedChapters =
+        saveAndSyncChapters(
+            syllabus.getId(),
+            data.chapters(),
+            prepared.existingChapters(),
+            prepared.removedChapters(),
+            cloByUpperCode);
+
+    List<CloPiLink> remappedLinks =
+        remapCloPiLinksAfterReimport(
+            prepared.existingLinks(), prepared.previousCloCodeById(), cloByUpperCode);
+
+    AuditLogHelper.record(
+        auditService,
+        AuditAction.IMPORT,
+        "syllabi",
+        syllabus.getId(),
+        null,
+        Map.of(
+            "cloCount",
+            savedClos.size(),
+            "chapterCount",
+            savedChapters.size(),
+            "linkCount",
+            remappedLinks.size()),
+        "Import đề cương (CLO và Chương học)");
+
+    return SyllabusCsvImportResponse.builder()
+        .syllabusId(syllabus.getId())
+        .courseId(courseId)
+        .version(syllabus.getVersion())
+        .status(syllabus.getStatus())
+        .cloCount(savedClos.size())
+        .chapterCount(savedChapters.size())
+        .linkCount(remappedLinks.size())
+        .warnings(data.warnings())
+        .clos(cloMapper.toResponseList(savedClos))
+        .chapters(SyllabusChapterServiceImpl.toResponses(savedChapters, cloById))
+        .links(
+            CloPiLinkServiceImpl.toEnrichedResponses(remappedLinks, piRepository, cloPiLinkMapper))
+        .build();
+  }
+
+  private PreparedSyllabusImport prepareImport(
+      String courseId, String version, MultipartFile file, MultipartFile chaptersFile) {
     if (!courseRepository.existsById(courseId)) {
       throw new ResourceNotFoundException("Không tìm thấy học phần với id: " + courseId);
     }
@@ -262,55 +294,14 @@ public class SyllabusImportServiceImpl implements SyllabusImportService {
         findRemovedChaptersAndGuardAssessments(
             existingSyllabusOpt, existingChapters, data.chapterUpperCodes());
 
-    Syllabus syllabus =
-        resolveOrResetDraftSyllabus(
-            existingSyllabusOpt, courseId, trimmedVersion, effectiveFromTermId);
-    archiveOtherConfirmedSyllabi(courseId, syllabus.getId());
-
-    List<Clo> savedClos = saveClos(syllabus.getId(), courseId, data.clos());
-    Map<String, Clo> cloById = new LinkedHashMap<>();
-    Map<String, Clo> cloByUpperCode = new LinkedHashMap<>();
-    for (Clo clo : savedClos) {
-      cloById.put(clo.getId(), clo);
-      cloByUpperCode.put(clo.getCode().trim().toUpperCase(Locale.ROOT), clo);
-    }
-
-    List<SyllabusChapter> savedChapters =
-        saveAndSyncChapters(
-            syllabus.getId(), data.chapters(), existingChapters, removedChapters, cloByUpperCode);
-
-    List<CloPiLink> remappedLinks =
-        remapCloPiLinksAfterReimport(existingLinks, previousCloCodeById, cloByUpperCode);
-
-    AuditLogHelper.record(
-        auditService,
-        AuditAction.IMPORT,
-        "syllabi",
-        syllabus.getId(),
-        null,
-        Map.of(
-            "cloCount",
-            savedClos.size(),
-            "chapterCount",
-            savedChapters.size(),
-            "linkCount",
-            remappedLinks.size()),
-        "Import đề cương (CLO và Chương học)");
-
-    return SyllabusCsvImportResponse.builder()
-        .syllabusId(syllabus.getId())
-        .courseId(courseId)
-        .version(syllabus.getVersion())
-        .status(syllabus.getStatus())
-        .cloCount(savedClos.size())
-        .chapterCount(savedChapters.size())
-        .linkCount(remappedLinks.size())
-        .warnings(data.warnings())
-        .clos(cloMapper.toResponseList(savedClos))
-        .chapters(SyllabusChapterServiceImpl.toResponses(savedChapters, cloById))
-        .links(
-            CloPiLinkServiceImpl.toEnrichedResponses(remappedLinks, piRepository, cloPiLinkMapper))
-        .build();
+    return new PreparedSyllabusImport(
+        trimmedVersion,
+        data,
+        existingSyllabusOpt,
+        previousCloCodeById,
+        existingLinks,
+        existingChapters,
+        removedChapters);
   }
 
   private void archiveOtherConfirmedSyllabi(String courseId, String currentSyllabusId) {
@@ -763,4 +754,13 @@ public class SyllabusImportServiceImpl implements SyllabusImportService {
       List<ChapterDraft> chapters,
       Set<String> chapterUpperCodes,
       List<String> warnings) {}
+
+  private record PreparedSyllabusImport(
+      String trimmedVersion,
+      ParsedSyllabusData data,
+      Optional<Syllabus> existingSyllabusOpt,
+      Map<String, String> previousCloCodeById,
+      List<CloPiLink> existingLinks,
+      List<SyllabusChapter> existingChapters,
+      List<SyllabusChapter> removedChapters) {}
 }
