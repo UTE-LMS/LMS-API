@@ -268,7 +268,8 @@ class XlsxCsvConverterTest {
   }
 
   @Test
-  @DisplayName("Các tệp .xlsx trong doc/data khớp nội dung với 13 tệp .csv tương ứng")
+  @DisplayName(
+      "Các tệp .xlsx và .csv trong doc/data khớp nội dung theo cấu trúc 1-sheet và 2-sheet")
   void docDataXlsxMatchesCsvFiles() throws IOException {
     Path dataDir = Path.of("doc/data");
     assertThat(dataDir).isDirectory();
@@ -278,23 +279,64 @@ class XlsxCsvConverterTest {
       csvFiles =
           stream.filter(p -> String.valueOf(p.getFileName()).endsWith(".csv")).sorted().toList();
     }
-    assertThat(csvFiles).hasSize(13);
+    assertThat(csvFiles).hasSize(17);
 
-    for (Path csvPath : csvFiles) {
-      String csvName = String.valueOf(csvPath.getFileName());
-      Path xlsxPath = dataDir.resolve(csvName.substring(0, csvName.length() - 4) + ".xlsx");
-      assertThat(xlsxPath).isRegularFile();
-
-      List<List<String>> expectedRows =
-          CsvUtils.parse(new ByteArrayInputStream(Files.readAllBytes(csvPath))).stream()
-              .map(row -> row.stream().map(String::trim).toList())
-              .toList();
-      byte[] convertedCsv = XlsxCsvConverter.toCsv(Files.readAllBytes(xlsxPath));
-      List<List<String>> actualRows = CsvUtils.parse(new ByteArrayInputStream(convertedCsv));
-
-      assertThat(actualRows)
-          .as("Nội dung %s phải khớp %s", xlsxPath, csvPath)
-          .isEqualTo(expectedRows);
+    List<String> singleSheetBases =
+        List.of(
+            "courses_cntt",
+            "courses_fintech",
+            "enrollments_fintech_2026_hk1",
+            "faculties_hcmute",
+            "lecturers_fe",
+            "lecturers_fit",
+            "lecturers_hcmute",
+            "program_courses_fintech",
+            "sections_fintech_2026_hk1",
+            "students_fintech");
+    for (String base : singleSheetBases) {
+      assertCsvMatchesXlsxSheet(
+          dataDir.resolve(base + ".csv"), dataDir.resolve(base + ".xlsx"), null);
     }
+
+    byte[] pvXlsx = Files.readAllBytes(dataDir.resolve("program_version_fintech.xlsx"));
+    assertThat(XlsxCsvConverter.getSheetNames(pvXlsx)).containsExactly("PLOs", "PIs");
+    List<List<String>> pvCsvRows = readTrimmedCsv(dataDir.resolve("program_version_fintech.csv"));
+    List<List<String>> piSheetRows =
+        CsvUtils.parse(new ByteArrayInputStream(XlsxCsvConverter.toCsvBySheetName(pvXlsx, "PIs")));
+    assertThat(piSheetRows).hasSameSizeAs(pvCsvRows);
+
+    for (String code : List.of("abda433708", "apcm220307")) {
+      Path sylXlsx = dataDir.resolve("syllabus_" + code + ".xlsx");
+      byte[] sylBytes = Files.readAllBytes(sylXlsx);
+      assertThat(XlsxCsvConverter.getSheetNames(sylBytes)).containsExactly("CLOs", "Chapters");
+      assertCsvMatchesXlsxSheet(dataDir.resolve("syllabus_" + code + ".csv"), sylXlsx, "CLOs");
+      assertCsvMatchesXlsxSheet(dataDir.resolve("chapters_" + code + ".csv"), sylXlsx, "Chapters");
+      assertCsvMatchesXlsxSheet(
+          dataDir.resolve("clo_pi_links_" + code + ".csv"),
+          dataDir.resolve("clo_pi_links_fintech/clo_pi_links_" + code + ".xlsx"),
+          null);
+    }
+  }
+
+  private static List<List<String>> readTrimmedCsv(Path csvPath) throws IOException {
+    return CsvUtils.parse(new ByteArrayInputStream(Files.readAllBytes(csvPath))).stream()
+        .map(row -> row.stream().map(String::trim).toList())
+        .toList();
+  }
+
+  private static void assertCsvMatchesXlsxSheet(Path csvPath, Path xlsxPath, String sheetName)
+      throws IOException {
+    assertThat(csvPath).isRegularFile();
+    assertThat(xlsxPath).isRegularFile();
+    List<List<String>> expectedRows = readTrimmedCsv(csvPath);
+    byte[] xlsxBytes = Files.readAllBytes(xlsxPath);
+    byte[] convertedCsv =
+        sheetName == null
+            ? XlsxCsvConverter.toCsv(xlsxBytes)
+            : XlsxCsvConverter.toCsvBySheetName(xlsxBytes, sheetName);
+    List<List<String>> actualRows = CsvUtils.parse(new ByteArrayInputStream(convertedCsv));
+    assertThat(actualRows)
+        .as("Nội dung %s (sheet=%s) phải khớp %s", xlsxPath, sheetName, csvPath)
+        .isEqualTo(expectedRows);
   }
 }
