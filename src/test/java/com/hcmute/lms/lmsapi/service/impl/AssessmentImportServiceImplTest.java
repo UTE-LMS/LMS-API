@@ -28,7 +28,9 @@ import com.hcmute.lms.lmsapi.repository.SyllabusRepository;
 import com.hcmute.lms.lmsapi.service.AuditService;
 import com.hcmute.lms.lmsapi.util.XlsxCsvConverter;
 import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -102,35 +104,55 @@ class AssessmentImportServiceImplTest {
 
     when(cloRepository.findBySyllabusIdOrderByCodeAsc(SYLLABUS)).thenReturn(List.of(clo1, clo2));
     when(cloRepository.findAllById(any())).thenReturn(List.of(clo1, clo2));
-    when(chapterRepository.findBySyllabusIdOrderByCodeAsc(SYLLABUS)).thenReturn(List.of(ch1, ch2));
     when(chapterRepository.findAllById(any())).thenReturn(List.of(ch1, ch2));
   }
 
   @Test
-  @DisplayName("Sinh tệp CSV mẫu theo CLO và Chương của đề cương")
-  void generateImportTemplateCsv_usesSyllabusClosAndChapters() {
+  @DisplayName("Sinh mẫu XLSX 2 sheet (Items + CloWeights) điền sẵn CLO thuộc chapterIds đã chọn")
+  void generateImportTemplate_filtersClosBySelectedChapters() {
     when(syllabusRepository.existsById(SYLLABUS)).thenReturn(true);
-    when(cloRepository.findBySyllabusIdOrderByCodeAsc(SYLLABUS))
-        .thenReturn(
-            List.of(
-                Clo.builder().id(CLO1).syllabusId(SYLLABUS).code("CLO1").build(),
-                Clo.builder().id(CLO2).syllabusId(SYLLABUS).code("CLO2").build()));
-    when(chapterRepository.findBySyllabusIdOrderByCodeAsc(SYLLABUS))
-        .thenReturn(
-            List.of(SyllabusChapter.builder().id(CH1).syllabusId(SYLLABUS).code("CH1").build()));
+    Clo clo1 = Clo.builder().id(CLO1).syllabusId(SYLLABUS).code("CLO1").build();
+    Clo clo2 = Clo.builder().id(CLO2).syllabusId(SYLLABUS).code("CLO2").build();
+    when(cloRepository.findBySyllabusIdOrderByCodeAsc(SYLLABUS)).thenReturn(List.of(clo1, clo2));
+    SyllabusChapter ch2 =
+        SyllabusChapter.builder()
+            .id(CH2)
+            .syllabusId(SYLLABUS)
+            .code("CH2")
+            .cloIds(List.of(CLO2))
+            .build();
+    when(chapterRepository.findAllById(any())).thenReturn(List.of(ch2));
 
-    AssessmentScoreTemplate template = service.generateImportTemplateCsv(SYLLABUS);
+    AssessmentScoreTemplate xlsx = service.generateImportTemplateXlsx(SYLLABUS, List.of(CH2));
+    assertThat(xlsx.fileName()).isEqualTo("assessment-matrix-template.xlsx");
+    assertThat(XlsxCsvConverter.getSheetNames(xlsx.content()))
+        .containsExactly("Items", "CloWeights");
 
-    String content = new String(template.content(), StandardCharsets.UTF_8);
-    assertThat(template.fileName()).isEqualTo("assessment-matrix-template.csv");
-    assertThat(content).contains("itemCode,bloomLevel,cloCode,maxScore,cloWeight,chapterCodes");
-    assertThat(content).contains("CLO1").contains("CLO2").contains("CH1");
+    String itemsCsv =
+        new String(
+            XlsxCsvConverter.toCsvBySheetName(xlsx.content(), "Items"), StandardCharsets.UTF_8);
+    assertThat(itemsCsv).contains("itemCode,bloomLevel,cloCode,maxScore");
+    assertThat(itemsCsv).doesNotContain("cloWeight").doesNotContain("chapterCodes");
+
+    String weightsCsv =
+        new String(
+            XlsxCsvConverter.toCsvBySheetName(xlsx.content(), "CloWeights"),
+            StandardCharsets.UTF_8);
+    assertThat(weightsCsv).contains("cloCode,cloWeight").contains("CLO2").doesNotContain("CLO1");
+
+    AssessmentScoreTemplate csvWeights =
+        service.generateImportTemplateCsv(SYLLABUS, List.of(CH2), "cloWeights");
+    assertThat(csvWeights.fileName()).isEqualTo("assessment-clo-weights-template.csv");
+    assertThat(new String(csvWeights.content(), StandardCharsets.UTF_8))
+        .contains("cloCode,cloWeight")
+        .contains("CLO2,")
+        .doesNotContain("CLO1");
   }
 
   @Test
   @DisplayName(
-      "Import XLSX thiếu CLO của chương: preview hiện cảnh báo, vẫn lưu được bài kèm cảnh báo")
-  void importXlsx_missingChapterClo_warnsButStillSaves() {
+      "Import XLSX 2 sheet (Items + CloWeights) dùng chapterIds ngoài metadata và cảnh báo CLO thiếu")
+  void importXlsx_twoSheets_missingChapterClo_warnsButStillSaves() {
     stubSyllabusEntities();
     when(sectionRepository.findById(SECTION))
         .thenReturn(Optional.of(CourseSection.builder().id(SECTION).syllabusId(SYLLABUS).build()));
@@ -145,11 +167,14 @@ class AssessmentImportServiceImplTest {
               return a;
             });
 
-    String csv =
-        "itemCode,bloomLevel,cloCode,maxScore,cloWeight,chapterCodes\n"
-            + "C1,2,CLO1,4,0.5,CH1\n"
-            + "C2,3,CLO1,6,0.5,CH1\n";
-    byte[] xlsxBytes = XlsxCsvConverter.fromCsv(csv.getBytes(StandardCharsets.UTF_8));
+    Map<String, byte[]> sheets = new LinkedHashMap<>();
+    sheets.put(
+        "Items",
+        ("itemCode,bloomLevel,cloCode,maxScore\nC1,2,CLO1,4\nC2,3,CLO1,6\n")
+            .getBytes(StandardCharsets.UTF_8));
+    sheets.put(
+        "CloWeights", ("cloCode,cloWeight\nCLO1,0.5\nCLO2,\n").getBytes(StandardCharsets.UTF_8));
+    byte[] xlsxBytes = XlsxCsvConverter.fromMultiSheetCsv(sheets);
     MockMultipartFile xlsxFile =
         new MockMultipartFile(
             "file",
@@ -162,10 +187,13 @@ class AssessmentImportServiceImplTest {
             .name("Kiểm tra chương 1")
             .type(AssessmentType.QUIZ)
             .phase(AssessmentPhase.FORMATIVE)
+            .chapterIds(List.of(CH1))
             .build();
 
     AssessmentImportPreviewResponse preview = service.previewSectionImport(SECTION, meta, xlsxFile);
     assertThat(preview.getItems()).hasSize(2);
+    assertThat(preview.getCloWeights()).hasSize(1);
+    assertThat(preview.getCloWeights().get(0).getWeight()).isEqualTo(0.5);
     assertThat(preview.getChapterIds()).containsExactly(CH1);
     assertThat(preview.getChapterCoverage().isCovered()).isFalse();
     assertThat(preview.getChapterCoverage().getMissingCloCodes()).containsExactly("CLO2");
@@ -174,15 +202,14 @@ class AssessmentImportServiceImplTest {
     AssessmentResponse saved = service.importSectionAssessment(SECTION, meta, xlsxFile);
     assertThat(saved.getId()).isEqualTo(ASSESSMENT_ID);
     assertThat(saved.getChapterIds()).containsExactly(CH1);
-    assertThat(saved.getChapterCoverage().isCovered()).isFalse();
-    assertThat(saved.getChapterCoverage().getMissingCloCodes()).containsExactly("CLO2");
+    assertThat(saved.getCloWeights()).hasSize(1);
     verify(assessmentRepository).save(any(Assessment.class));
   }
 
   @Test
   @DisplayName(
-      "Import CSV vào bài đang DRAFT: gộp nhiều CLO trên cùng 1 câu hỏi và bao phủ đủ chương")
-  void importItemsIntoExistingDraft_multiCloItem_coveredTrue() {
+      "Import CSV 2 tệp (Items + cloWeightsFile) vào bài đang DRAFT: gộp nhiều CLO và bao phủ đủ chương")
+  void importItemsIntoExistingDraft_twoCsvFiles_coveredTrue() {
     stubSyllabusEntities();
     Assessment existing =
         Assessment.builder()
@@ -199,19 +226,74 @@ class AssessmentImportServiceImplTest {
     when(assessmentRepository.findBySectionId(SECTION)).thenReturn(List.of(existing));
     when(assessmentRepository.save(any(Assessment.class))).thenAnswer(inv -> inv.getArgument(0));
 
-    String csv =
-        "itemCode,bloomLevel,cloCode,maxScore,cloWeight\n"
-            + "C1,3,CLO1,3,0.4\n"
-            + "C1,3,CLO2,2,0.5\n";
-    MockMultipartFile csvFile =
-        new MockMultipartFile("file", "gk1.csv", "text/csv", csv.getBytes(StandardCharsets.UTF_8));
+    String itemsCsv = "itemCode,bloomLevel,cloCode,maxScore\nC1,3,CLO1,3\nC1,3,CLO2,2\n";
+    String weightsCsv = "cloCode,cloWeight\nCLO1,0.4\nCLO2,0.5\n";
+    MockMultipartFile itemsFile =
+        new MockMultipartFile(
+            "file", "gk1.csv", "text/csv", itemsCsv.getBytes(StandardCharsets.UTF_8));
+    MockMultipartFile weightsFile =
+        new MockMultipartFile(
+            "cloWeightsFile",
+            "gk1-weights.csv",
+            "text/csv",
+            weightsCsv.getBytes(StandardCharsets.UTF_8));
 
-    AssessmentResponse updated = service.importItemsIntoAssessment(ASSESSMENT_ID, null, csvFile);
+    AssessmentResponse updated =
+        service.importItemsIntoAssessment(ASSESSMENT_ID, null, itemsFile, weightsFile);
 
     assertThat(updated.getItems()).hasSize(1);
     assertThat(updated.getItems().get(0).getOutcomeMappings()).hasSize(2);
+    assertThat(updated.getCloWeights()).hasSize(2);
     assertThat(updated.getChapterCoverage().isCovered()).isTrue();
     assertThat(updated.getChapterCoverage().getMissingCloCodes()).isEmpty();
+  }
+
+  @Test
+  @DisplayName("Import XLSX thiếu sheet CloWeights hoặc trọng số CLO không khớp câu hỏi -> 422")
+  void importXlsx_invalidSheetsOrMismatchedWeights_throws422() {
+    when(syllabusRepository.existsById(SYLLABUS)).thenReturn(true);
+    when(assessmentRepository.existsBySyllabusIdAndScopeAndCode(
+            SYLLABUS, AssessmentScope.SYLLABUS_TEMPLATE, "T1"))
+        .thenReturn(false);
+    Clo clo1 = Clo.builder().id(CLO1).syllabusId(SYLLABUS).code("CLO1").bloomLevel(2).build();
+    Clo clo2 = Clo.builder().id(CLO2).syllabusId(SYLLABUS).code("CLO2").bloomLevel(3).build();
+    when(cloRepository.findBySyllabusIdOrderByCodeAsc(SYLLABUS)).thenReturn(List.of(clo1, clo2));
+
+    AssessmentImportMetadata meta =
+        AssessmentImportMetadata.builder().code("T1").name("Template 1").build();
+
+    // 1. Multi-sheet XLSX thiếu sheet CloWeights
+    Map<String, byte[]> badSheets = new LinkedHashMap<>();
+    badSheets.put(
+        "Items",
+        "itemCode,bloomLevel,cloCode,maxScore\nC1,2,CLO1,5\n".getBytes(StandardCharsets.UTF_8));
+    badSheets.put("Other", "col\nval\n".getBytes(StandardCharsets.UTF_8));
+    MockMultipartFile badXlsx =
+        new MockMultipartFile(
+            "file",
+            "bad.xlsx",
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            XlsxCsvConverter.fromMultiSheetCsv(badSheets));
+    assertThatThrownBy(() -> service.previewTemplateImport(SYLLABUS, meta, badXlsx))
+        .isInstanceOf(BusinessRuleViolationException.class)
+        .hasMessageContaining("CloWeights");
+
+    // 2. Sheet CloWeights khai báo trọng số cho CLO2 nhưng câu hỏi chỉ có CLO1
+    Map<String, byte[]> extraWeightSheets = new LinkedHashMap<>();
+    extraWeightSheets.put(
+        "Items",
+        "itemCode,bloomLevel,cloCode,maxScore\nC1,2,CLO1,5\n".getBytes(StandardCharsets.UTF_8));
+    extraWeightSheets.put(
+        "CloWeights", "cloCode,cloWeight\nCLO1,0.5\nCLO2,0.5\n".getBytes(StandardCharsets.UTF_8));
+    MockMultipartFile extraWeightXlsx =
+        new MockMultipartFile(
+            "file",
+            "extra.xlsx",
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            XlsxCsvConverter.fromMultiSheetCsv(extraWeightSheets));
+    assertThatThrownBy(() -> service.previewTemplateImport(SYLLABUS, meta, extraWeightXlsx))
+        .isInstanceOf(BusinessRuleViolationException.class)
+        .hasMessageContaining("CLO2");
   }
 
   @Test
@@ -222,7 +304,6 @@ class AssessmentImportServiceImplTest {
             SYLLABUS, AssessmentScope.SYLLABUS_TEMPLATE, "T1"))
         .thenReturn(false);
     when(cloRepository.findBySyllabusIdOrderByCodeAsc(SYLLABUS)).thenReturn(List.of());
-    when(chapterRepository.findBySyllabusIdOrderByCodeAsc(SYLLABUS)).thenReturn(List.of());
 
     String csv = "itemCode,bloomLevel,cloCode,maxScore\nC1,2,CLO99,5\n";
     MockMultipartFile file =

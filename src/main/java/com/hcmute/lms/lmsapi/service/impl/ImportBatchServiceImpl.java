@@ -31,11 +31,8 @@ import com.hcmute.lms.lmsapi.repository.CourseSectionRepository;
 import com.hcmute.lms.lmsapi.repository.EnrollmentRepository;
 import com.hcmute.lms.lmsapi.repository.ImportBatchRepository;
 import com.hcmute.lms.lmsapi.repository.ImportRowErrorRepository;
-import com.hcmute.lms.lmsapi.repository.ProgramCourseRepository;
-import com.hcmute.lms.lmsapi.repository.ProgramVersionRepository;
 import com.hcmute.lms.lmsapi.repository.ScoreRepository;
 import com.hcmute.lms.lmsapi.repository.StudentRepository;
-import com.hcmute.lms.lmsapi.repository.SyllabusRepository;
 import com.hcmute.lms.lmsapi.repository.TermRepository;
 import com.hcmute.lms.lmsapi.repository.UserRepository;
 import com.hcmute.lms.lmsapi.service.AuditService;
@@ -75,9 +72,6 @@ public class ImportBatchServiceImpl implements ImportBatchService {
   private final ImportBatchRepository batchRepository;
   private final ImportRowErrorRepository rowErrorRepository;
   private final ScoreRepository scoreRepository;
-  private final SyllabusRepository syllabusRepository;
-  private final ProgramCourseRepository programCourseRepository;
-  private final ProgramVersionRepository programVersionRepository;
   private final ImportFileStorage fileStorage;
   private final ScoreRowValidator rowValidator;
   private final ImportBatchMapper batchMapper;
@@ -452,13 +446,7 @@ public class ImportBatchServiceImpl implements ImportBatchService {
   }
 
   private void requireScoreEntryAllowed(CourseSection section, Assessment assessment) {
-    ScoreModificationGuard.verifyScoreEntryAllowed(
-        section,
-        assessment,
-        syllabusRepository,
-        programCourseRepository,
-        programVersionRepository,
-        termRepository);
+    ScoreModificationGuard.verifyScoreEntryAllowed(section, assessment, termRepository);
   }
 
   private Assessment loadAssessment(ImportBatch batch) {

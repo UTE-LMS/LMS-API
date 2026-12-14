@@ -374,7 +374,7 @@ class SectionIntegrationTest extends IntegrationTestBase {
     SectionStatusUpdateRequest statusUpdate =
         SectionStatusUpdateRequest.builder().status(SectionStatus.CLOSED).build();
 
-    for (String token : List.of(pmOutOfScopeToken, lecturerAToken)) {
+    for (String token : List.of(pmOutOfScopeToken, lecturerBToken)) {
       mockMvc
           .perform(putAs(token, "/api/v1/sections/{id}", update, section))
           .andExpect(status().isForbidden());
@@ -382,6 +382,10 @@ class SectionIntegrationTest extends IntegrationTestBase {
           .perform(putAs(token, "/api/v1/sections/{id}/status", statusUpdate, section))
           .andExpect(status().isForbidden());
     }
+    // Giảng viên được phân công không thể đổi giảng viên phụ trách (403)
+    mockMvc
+        .perform(putAs(lecturerAToken, "/api/v1/sections/{id}", update, section))
+        .andExpect(status().isForbidden());
     // PM ngoài phạm vi cũng không đọc được lớp (không có scope.sectionIds/courseIds)
     mockMvc
         .perform(getAs(pmOutOfScopeToken, "/api/v1/sections/{id}", section))
@@ -466,6 +470,40 @@ class SectionIntegrationTest extends IntegrationTestBase {
     CourseSection stored = mongo().findById(section, CourseSection.class);
     org.assertj.core.api.Assertions.assertThat(stored).isNotNull();
     org.assertj.core.api.Assertions.assertThat(stored.getStatus()).isEqualTo(SectionStatus.OPEN);
+
+    // Giảng viên được phân công có thể chuyển OPEN -> CLOSED -> LOCKED, nhưng không thể mở lại từ
+    // LOCKED
+    mockMvc
+        .perform(
+            putAs(
+                lecturerAToken,
+                "/api/v1/sections/{id}/status",
+                SectionStatusUpdateRequest.builder().status(SectionStatus.CLOSED).build(),
+                section))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value("CLOSED"));
+
+    mockMvc
+        .perform(
+            putAs(
+                lecturerAToken,
+                "/api/v1/sections/{id}/status",
+                SectionStatusUpdateRequest.builder().status(SectionStatus.LOCKED).build(),
+                section))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value("LOCKED"));
+
+    mockMvc
+        .perform(
+            putAs(
+                lecturerAToken,
+                "/api/v1/sections/{id}/status",
+                SectionStatusUpdateRequest.builder()
+                    .status(SectionStatus.OPEN)
+                    .reason("GV thử mở lại")
+                    .build(),
+                section))
+        .andExpect(status().isForbidden());
   }
 
   @Test

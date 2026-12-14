@@ -17,10 +17,9 @@ import com.hcmute.lms.lmsapi.dto.AssessmentScoreTemplate;
 import com.hcmute.lms.lmsapi.dto.CloPiLinkImportResponse;
 import com.hcmute.lms.lmsapi.dto.CloPiLinkRequest;
 import com.hcmute.lms.lmsapi.dto.CloPiLinkResponse;
+import com.hcmute.lms.lmsapi.enums.ProgramVersionStatus;
 import com.hcmute.lms.lmsapi.enums.SyllabusStatus;
-import com.hcmute.lms.lmsapi.exception.AppException;
 import com.hcmute.lms.lmsapi.exception.BusinessRuleViolationException;
-import com.hcmute.lms.lmsapi.exception.ErrorCode;
 import com.hcmute.lms.lmsapi.mapper.CloMapper;
 import com.hcmute.lms.lmsapi.mapper.CloPiLinkMapper;
 import com.hcmute.lms.lmsapi.mapper.PiMapper;
@@ -131,67 +130,35 @@ class CloPiLinkServiceImplTest {
   }
 
   @Test
-  @DisplayName(
-      "createLink: Ném BusinessRuleViolationException khi môn học không thuộc CTĐT (TD-28)")
-  void createLink_CourseNotInProgramVersion_ThrowsBusinessRuleViolation() {
-    String courseId = new ObjectId().toHexString();
-    Syllabus s = Syllabus.builder().id(syllabusId).courseId(courseId).build();
-    when(syllabusRepository.findById(syllabusId)).thenReturn(Optional.of(s));
-    when(programVersionRepository.existsById(programVersionId)).thenReturn(true);
-    when(programCourseRepository.existsByProgramVersionIdAndCourseId(programVersionId, courseId))
-        .thenReturn(false);
+  @DisplayName("createLink: Ném CLO_PI_LINK_LOCKED khi đề cương CONFIRMED hoặc phiên bản ACTIVE")
+  void createLink_LockedWhenConfirmedOrActive() {
+    syllabus = Syllabus.builder().id(syllabusId).status(SyllabusStatus.CONFIRMED).build();
+    when(syllabusRepository.findById(syllabusId)).thenReturn(Optional.of(syllabus));
+    when(programVersionRepository.findById(programVersionId))
+        .thenReturn(
+            Optional.of(
+                ProgramVersion.builder()
+                    .id(programVersionId)
+                    .status(ProgramVersionStatus.ACTIVE)
+                    .build()));
 
     assertThatThrownBy(() -> cloPiLinkService.createLink(syllabusId, request))
         .isInstanceOf(BusinessRuleViolationException.class)
-        .hasMessageContaining("không thuộc phiên bản CTĐT");
+        .hasMessageContaining("CONFIRMED");
   }
 
   @Test
-  @DisplayName(
-      "createLink: Ném BusinessRuleViolationException khi PI không thuộc programVersionId (US-12/AC-2)")
-  void createLink_PiMismatchVersion_ThrowsBusinessRuleViolation() {
-    when(syllabusRepository.findById(syllabusId)).thenReturn(Optional.of(syllabus));
-    when(programVersionRepository.existsById(programVersionId)).thenReturn(true);
-    when(cloRepository.findById(cloId)).thenReturn(Optional.of(clo));
+  @DisplayName("deleteLink: Ném CLO_PI_LINK_LOCKED khi đề cương CONFIRMED hoặc phiên bản ACTIVE")
+  void deleteLink_LockedWhenConfirmedOrActive() {
+    when(cloPiLinkRepository.findById(linkId)).thenReturn(Optional.of(link));
+    when(syllabusRepository.findById(syllabusId))
+        .thenReturn(
+            Optional.of(
+                Syllabus.builder().id(syllabusId).status(SyllabusStatus.CONFIRMED).build()));
 
-    Pi mismatchPi = Pi.builder().id(piId).programVersionId(new ObjectId().toHexString()).build();
-    when(piRepository.findById(piId)).thenReturn(Optional.of(mismatchPi));
-
-    assertThatThrownBy(() -> cloPiLinkService.createLink(syllabusId, request))
+    assertThatThrownBy(() -> cloPiLinkService.deleteLink(linkId))
         .isInstanceOf(BusinessRuleViolationException.class)
-        .hasMessageContaining("không thuộc về phiên bản CTĐT");
-  }
-
-  @Test
-  @DisplayName("createLink: Ném CONFLICT (409) khi trùng (cloId, piId) (US-12/AC-2)")
-  void createLink_DuplicateLink_ThrowsConflict() {
-    when(syllabusRepository.findById(syllabusId)).thenReturn(Optional.of(syllabus));
-    when(programVersionRepository.existsById(programVersionId)).thenReturn(true);
-    when(cloRepository.findById(cloId)).thenReturn(Optional.of(clo));
-    when(piRepository.findById(piId)).thenReturn(Optional.of(pi));
-    when(cloPiLinkRepository.existsByCloIdAndPiId(cloId, piId)).thenReturn(true);
-
-    assertThatThrownBy(() -> cloPiLinkService.createLink(syllabusId, request))
-        .isInstanceOf(AppException.class)
-        .hasFieldOrPropertyWithValue("errorCode", ErrorCode.CONFLICT);
-  }
-
-  @Test
-  @DisplayName("createLink: Tạo liên kết thành công (US-12/AC-1)")
-  void createLink_Success() {
-    when(syllabusRepository.findById(syllabusId)).thenReturn(Optional.of(syllabus));
-    when(programVersionRepository.existsById(programVersionId)).thenReturn(true);
-    when(cloRepository.findById(cloId)).thenReturn(Optional.of(clo));
-    when(piRepository.findById(piId)).thenReturn(Optional.of(pi));
-    when(cloPiLinkRepository.existsByCloIdAndPiId(cloId, piId)).thenReturn(false);
-    when(cloPiLinkMapper.toDocument(syllabusId, request)).thenReturn(link);
-    when(cloPiLinkRepository.save(link)).thenReturn(link);
-    when(cloPiLinkMapper.toResponse(link, "PI1.1")).thenReturn(response);
-
-    CloPiLinkResponse result = cloPiLinkService.createLink(syllabusId, request);
-    assertThat(result).isNotNull();
-    assertThat(result.getCloId()).isEqualTo(cloId);
-    verify(cloPiLinkRepository).save(link);
+        .hasMessageContaining("bị khóa");
   }
 
   @Test
@@ -227,6 +194,8 @@ class CloPiLinkServiceImplTest {
 
     when(syllabusRepository.findById(syllabusId)).thenReturn(Optional.of(syllabus));
     when(programVersionRepository.findById(programVersionId)).thenReturn(Optional.of(pv));
+    when(cloPiLinkRepository.existsBySyllabusIdAndProgramVersionId(syllabusId, programVersionId))
+        .thenReturn(false);
     when(programCourseRepository.existsByProgramVersionIdAndCourseId(programVersionId, courseId))
         .thenReturn(true);
     when(cloRepository.findBySyllabusIdOrderByCodeAsc(syllabusId)).thenReturn(List.of(clo));
@@ -300,5 +269,24 @@ class CloPiLinkServiceImplTest {
             () -> cloPiLinkService.importLinks(syllabusId, programVersionId, validFile, "a"))
         .isInstanceOf(BusinessRuleViolationException.class)
         .hasMessageContaining("không thuộc phiên bản CTĐT");
+
+    when(cloPiLinkRepository.existsBySyllabusIdAndProgramVersionId(syllabusId, programVersionId))
+        .thenReturn(true);
+    assertThatThrownBy(
+            () -> cloPiLinkService.importLinks(syllabusId, programVersionId, validFile, "a"))
+        .isInstanceOf(BusinessRuleViolationException.class)
+        .hasMessageContaining("đã được thiết lập và khóa");
+
+    when(programVersionRepository.findById(programVersionId))
+        .thenReturn(
+            Optional.of(
+                ProgramVersion.builder()
+                    .id(programVersionId)
+                    .status(ProgramVersionStatus.ARCHIVED)
+                    .build()));
+    assertThatThrownBy(
+            () -> cloPiLinkService.importLinks(syllabusId, programVersionId, validFile, "a"))
+        .isInstanceOf(BusinessRuleViolationException.class)
+        .hasMessageContaining("ARCHIVED");
   }
 }

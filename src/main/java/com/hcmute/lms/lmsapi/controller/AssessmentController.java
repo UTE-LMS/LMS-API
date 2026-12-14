@@ -9,14 +9,18 @@ import com.hcmute.lms.lmsapi.dto.AssessmentScoreTemplate;
 import com.hcmute.lms.lmsapi.dto.AssessmentUpdateRequest;
 import com.hcmute.lms.lmsapi.dto.CoverageResponse;
 import com.hcmute.lms.lmsapi.dto.UserPrincipal;
+import com.hcmute.lms.lmsapi.exception.AppException;
+import com.hcmute.lms.lmsapi.exception.ErrorCode;
 import com.hcmute.lms.lmsapi.service.AssessmentImportService;
 import com.hcmute.lms.lmsapi.service.AssessmentService;
 import com.hcmute.lms.lmsapi.util.ImportTemplateResponses;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Pattern;
 import java.util.List;
+import java.util.Locale;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -125,10 +129,28 @@ public class AssessmentController {
       @PathVariable("syllabusId")
           @Pattern(regexp = ID_PATTERN, message = "ID đề cương phải là ObjectId 24 ký tự hex")
           String syllabusId,
-      @RequestParam(name = "format", defaultValue = "csv") String format) {
-    AssessmentScoreTemplate template =
-        assessmentImportService.generateImportTemplateCsv(syllabusId);
-    return ImportTemplateResponses.of(template, format);
+      @RequestParam(name = "format", defaultValue = "csv") String format,
+      @RequestParam(name = "chapterIds", required = false) List<String> chapterIds,
+      @RequestParam(name = "part", defaultValue = "items") String part) {
+    String normalized = format == null ? "csv" : format.trim().toLowerCase(Locale.ROOT);
+    if ("xlsx".equals(normalized)) {
+      AssessmentScoreTemplate xlsx =
+          assessmentImportService.generateImportTemplateXlsx(syllabusId, chapterIds);
+      return ResponseEntity.ok()
+          .header(
+              HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + xlsx.fileName() + "\"")
+          .contentType(MediaType.parseMediaType(ImportTemplateResponses.XLSX_MEDIA_TYPE))
+          .body(xlsx.content());
+    }
+    if ("csv".equals(normalized)) {
+      AssessmentScoreTemplate template =
+          assessmentImportService.generateImportTemplateCsv(syllabusId, chapterIds, part);
+      return ImportTemplateResponses.of(template, "csv");
+    }
+    throw new AppException(
+        ErrorCode.VALIDATION_ERROR,
+        HttpStatus.BAD_REQUEST,
+        "Định dạng tệp mẫu không hợp lệ: " + format + " (chỉ nhận csv hoặc xlsx)");
   }
 
   @PostMapping(
@@ -144,9 +166,10 @@ public class AssessmentController {
           @Pattern(regexp = ID_PATTERN, message = "ID lớp học phần phải là ObjectId 24 ký tự hex")
           String sectionId,
       @ModelAttribute AssessmentImportMetadata metadata,
-      @RequestPart("file") MultipartFile file) {
+      @RequestPart("file") MultipartFile file,
+      @RequestPart(value = "cloWeightsFile", required = false) MultipartFile cloWeightsFile) {
     return ResponseEntity.ok(
-        assessmentImportService.previewSectionImport(sectionId, metadata, file));
+        assessmentImportService.previewSectionImport(sectionId, metadata, file, cloWeightsFile));
   }
 
   @PostMapping(
@@ -162,9 +185,12 @@ public class AssessmentController {
           @Pattern(regexp = ID_PATTERN, message = "ID lớp học phần phải là ObjectId 24 ký tự hex")
           String sectionId,
       @ModelAttribute AssessmentImportMetadata metadata,
-      @RequestPart("file") MultipartFile file) {
+      @RequestPart("file") MultipartFile file,
+      @RequestPart(value = "cloWeightsFile", required = false) MultipartFile cloWeightsFile) {
     return ResponseEntity.status(HttpStatus.CREATED)
-        .body(assessmentImportService.importSectionAssessment(sectionId, metadata, file));
+        .body(
+            assessmentImportService.importSectionAssessment(
+                sectionId, metadata, file, cloWeightsFile));
   }
 
   @PostMapping(
@@ -178,9 +204,10 @@ public class AssessmentController {
           @Pattern(regexp = ID_PATTERN, message = "ID đề cương phải là ObjectId 24 ký tự hex")
           String syllabusId,
       @ModelAttribute AssessmentImportMetadata metadata,
-      @RequestPart("file") MultipartFile file) {
+      @RequestPart("file") MultipartFile file,
+      @RequestPart(value = "cloWeightsFile", required = false) MultipartFile cloWeightsFile) {
     return ResponseEntity.ok(
-        assessmentImportService.previewTemplateImport(syllabusId, metadata, file));
+        assessmentImportService.previewTemplateImport(syllabusId, metadata, file, cloWeightsFile));
   }
 
   @PostMapping(
@@ -194,9 +221,12 @@ public class AssessmentController {
           @Pattern(regexp = ID_PATTERN, message = "ID đề cương phải là ObjectId 24 ký tự hex")
           String syllabusId,
       @ModelAttribute AssessmentImportMetadata metadata,
-      @RequestPart("file") MultipartFile file) {
+      @RequestPart("file") MultipartFile file,
+      @RequestPart(value = "cloWeightsFile", required = false) MultipartFile cloWeightsFile) {
     return ResponseEntity.status(HttpStatus.CREATED)
-        .body(assessmentImportService.importTemplateAssessment(syllabusId, metadata, file));
+        .body(
+            assessmentImportService.importTemplateAssessment(
+                syllabusId, metadata, file, cloWeightsFile));
   }
 
   @PostMapping(
@@ -212,8 +242,10 @@ public class AssessmentController {
           @Pattern(regexp = ID_PATTERN, message = "ID bài đánh giá phải là ObjectId 24 ký tự hex")
           String id,
       @RequestParam(value = "chapterIds", required = false) List<String> chapterIds,
-      @RequestPart("file") MultipartFile file) {
-    return ResponseEntity.ok(assessmentImportService.previewItemsImport(id, chapterIds, file));
+      @RequestPart("file") MultipartFile file,
+      @RequestPart(value = "cloWeightsFile", required = false) MultipartFile cloWeightsFile) {
+    return ResponseEntity.ok(
+        assessmentImportService.previewItemsImport(id, chapterIds, file, cloWeightsFile));
   }
 
   @PostMapping(
@@ -229,9 +261,10 @@ public class AssessmentController {
           @Pattern(regexp = ID_PATTERN, message = "ID bài đánh giá phải là ObjectId 24 ký tự hex")
           String id,
       @RequestParam(value = "chapterIds", required = false) List<String> chapterIds,
-      @RequestPart("file") MultipartFile file) {
+      @RequestPart("file") MultipartFile file,
+      @RequestPart(value = "cloWeightsFile", required = false) MultipartFile cloWeightsFile) {
     return ResponseEntity.ok(
-        assessmentImportService.importItemsIntoAssessment(id, chapterIds, file));
+        assessmentImportService.importItemsIntoAssessment(id, chapterIds, file, cloWeightsFile));
   }
 
   // ------------------------------------------------------------------ một bài đánh giá

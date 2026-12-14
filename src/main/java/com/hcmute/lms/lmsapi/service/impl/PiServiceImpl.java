@@ -142,10 +142,14 @@ public class PiServiceImpl implements PiService {
             .findById(programVersionId)
             .orElseThrow(
                 () -> new ResourceNotFoundException("ProgramVersion", "id", programVersionId));
-    if (requireDraft && programVersion.getStatus() == ProgramVersionStatus.ARCHIVED) {
+    if (requireDraft
+        && (programVersion.getStatus() == ProgramVersionStatus.ACTIVE
+            || programVersion.getStatus() == ProgramVersionStatus.ARCHIVED)) {
       throw new BusinessRuleViolationException(
           "PROGRAM_VERSION_LOCKED",
-          "Không thể sửa nội dung PI khi phiên bản chương trình đào tạo đã lưu trữ (ARCHIVED)");
+          "Không thể sửa nội dung PI khi phiên bản chương trình đào tạo đang ở trạng thái "
+              + programVersion.getStatus()
+              + " (hãy import phiên bản CTĐT mới)");
     }
     return programVersion;
   }

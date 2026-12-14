@@ -11,15 +11,13 @@ import com.hcmute.lms.lmsapi.document.Plo;
 import com.hcmute.lms.lmsapi.document.ProgramVersion;
 import com.hcmute.lms.lmsapi.dto.PloRequest;
 import com.hcmute.lms.lmsapi.dto.PloResponse;
-import com.hcmute.lms.lmsapi.enums.PloCategory;
 import com.hcmute.lms.lmsapi.enums.ProgramVersionStatus;
-import com.hcmute.lms.lmsapi.exception.AppException;
 import com.hcmute.lms.lmsapi.exception.BusinessRuleViolationException;
-import com.hcmute.lms.lmsapi.exception.ErrorCode;
 import com.hcmute.lms.lmsapi.mapper.PloMapper;
 import com.hcmute.lms.lmsapi.repository.PiRepository;
 import com.hcmute.lms.lmsapi.repository.PloRepository;
 import com.hcmute.lms.lmsapi.repository.ProgramVersionRepository;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -54,51 +52,55 @@ class PloServiceImplTest {
   }
 
   @Test
-  @DisplayName("Tạo PLO mặc định UNSPECIFIED và NEEDS_CLARIFICATION")
-  void create_success_defaults() {
+  @DisplayName("Đọc danh sách và chi tiết PLO vẫn hoạt động khi phiên bản ACTIVE hoặc ARCHIVED")
+  void getPlos_activeOrArchived_success() {
+    Plo plo = Plo.builder().id(PLO_ID).programVersionId(VERSION_ID).code("PLO1").build();
     when(programVersionRepository.findById(VERSION_ID))
         .thenReturn(Optional.of(version(ProgramVersionStatus.ACTIVE)));
-    when(ploRepository.existsByProgramVersionIdAndCode(VERSION_ID, "PLO1")).thenReturn(false);
-    when(ploRepository.save(any(Plo.class)))
-        .thenAnswer(
-            invocation -> {
-              Plo plo = invocation.getArgument(0);
-              plo.setId(PLO_ID);
-              return plo;
-            });
-    when(ploMapper.toResponse(any(Plo.class)))
-        .thenAnswer(
-            invocation -> {
-              Plo plo = invocation.getArgument(0);
-              return PloResponse.builder()
-                  .id(plo.getId())
-                  .code(plo.getCode())
-                  .category(plo.getCategory())
-                  .build();
-            });
+    when(ploRepository.findByProgramVersionIdOrderByCodeAsc(VERSION_ID)).thenReturn(List.of(plo));
+    when(ploMapper.toResponseList(List.of(plo)))
+        .thenReturn(List.of(PloResponse.builder().id(PLO_ID).code("PLO1").build()));
 
-    PloResponse response = service.createPlo(VERSION_ID, request("PLO1"));
+    assertThat(service.getPlos(VERSION_ID)).hasSize(1);
 
-    assertThat(response.getCategory()).isEqualTo(PloCategory.UNSPECIFIED);
-    verify(ploRepository).save(any(Plo.class));
+    when(programVersionRepository.findById(VERSION_ID))
+        .thenReturn(Optional.of(version(ProgramVersionStatus.ARCHIVED)));
+    when(ploRepository.findByIdAndProgramVersionId(PLO_ID, VERSION_ID))
+        .thenReturn(Optional.of(plo));
+    when(ploMapper.toResponse(plo))
+        .thenReturn(PloResponse.builder().id(PLO_ID).code("PLO1").build());
+
+    assertThat(service.getPlo(VERSION_ID, PLO_ID).getCode()).isEqualTo("PLO1");
   }
 
   @Test
-  @DisplayName("Tạo PLO trùng mã trả 409")
-  void create_duplicate_conflict() {
+  @DisplayName("Tạo PLO bị khóa (422 PROGRAM_VERSION_LOCKED) khi phiên bản ACTIVE hoặc ARCHIVED")
+  void create_activeOrArchived_locked() {
     when(programVersionRepository.findById(VERSION_ID))
         .thenReturn(Optional.of(version(ProgramVersionStatus.ACTIVE)));
-    when(ploRepository.existsByProgramVersionIdAndCode(VERSION_ID, "PLO1")).thenReturn(true);
 
     assertThatThrownBy(() -> service.createPlo(VERSION_ID, request("PLO1")))
-        .isInstanceOf(AppException.class)
-        .satisfies(
-            ex -> assertThat(((AppException) ex).getErrorCode()).isEqualTo(ErrorCode.CONFLICT));
+        .isInstanceOf(BusinessRuleViolationException.class)
+        .hasMessageContaining("ACTIVE");
+
+    when(programVersionRepository.findById(VERSION_ID))
+        .thenReturn(Optional.of(version(ProgramVersionStatus.ARCHIVED)));
+
+    assertThatThrownBy(() -> service.createPlo(VERSION_ID, request("PLO1")))
+        .isInstanceOf(BusinessRuleViolationException.class)
+        .hasMessageContaining("ARCHIVED");
+    verify(ploRepository, never()).save(any());
   }
 
   @Test
-  @DisplayName("Sửa PLO khi phiên bản ARCHIVED trả 422")
-  void update_archivedVersion_businessRule() {
+  @DisplayName("Sửa PLO bị khóa (422 PROGRAM_VERSION_LOCKED) khi phiên bản ACTIVE hoặc ARCHIVED")
+  void update_activeOrArchived_locked() {
+    when(programVersionRepository.findById(VERSION_ID))
+        .thenReturn(Optional.of(version(ProgramVersionStatus.ACTIVE)));
+
+    assertThatThrownBy(() -> service.updatePlo(VERSION_ID, PLO_ID, request("PLO1")))
+        .isInstanceOf(BusinessRuleViolationException.class);
+
     when(programVersionRepository.findById(VERSION_ID))
         .thenReturn(Optional.of(version(ProgramVersionStatus.ARCHIVED)));
 
@@ -108,32 +110,19 @@ class PloServiceImplTest {
   }
 
   @Test
-  @DisplayName("Xóa PLO còn PI con trả 422")
-  void delete_hasPis_businessRule() {
-    Plo plo = Plo.builder().id(PLO_ID).programVersionId(VERSION_ID).code("PLO1").build();
+  @DisplayName("Xóa PLO bị khóa (422 PROGRAM_VERSION_LOCKED) khi phiên bản ACTIVE hoặc ARCHIVED")
+  void delete_activeOrArchived_locked() {
     when(programVersionRepository.findById(VERSION_ID))
         .thenReturn(Optional.of(version(ProgramVersionStatus.ACTIVE)));
-    when(ploRepository.findByIdAndProgramVersionId(PLO_ID, VERSION_ID))
-        .thenReturn(Optional.of(plo));
-    when(piRepository.countByPloId(PLO_ID)).thenReturn(1L);
+
+    assertThatThrownBy(() -> service.deletePlo(VERSION_ID, PLO_ID))
+        .isInstanceOf(BusinessRuleViolationException.class);
+
+    when(programVersionRepository.findById(VERSION_ID))
+        .thenReturn(Optional.of(version(ProgramVersionStatus.ARCHIVED)));
 
     assertThatThrownBy(() -> service.deletePlo(VERSION_ID, PLO_ID))
         .isInstanceOf(BusinessRuleViolationException.class);
     verify(ploRepository, never()).delete(any());
-  }
-
-  @Test
-  @DisplayName("Xóa PLO không còn PI con thành công")
-  void delete_success() {
-    Plo plo = Plo.builder().id(PLO_ID).programVersionId(VERSION_ID).code("PLO1").build();
-    when(programVersionRepository.findById(VERSION_ID))
-        .thenReturn(Optional.of(version(ProgramVersionStatus.ACTIVE)));
-    when(ploRepository.findByIdAndProgramVersionId(PLO_ID, VERSION_ID))
-        .thenReturn(Optional.of(plo));
-    when(piRepository.countByPloId(PLO_ID)).thenReturn(0L);
-
-    service.deletePlo(VERSION_ID, PLO_ID);
-
-    verify(ploRepository).delete(plo);
   }
 }

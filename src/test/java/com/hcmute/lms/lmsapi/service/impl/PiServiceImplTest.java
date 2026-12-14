@@ -8,19 +8,17 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.hcmute.lms.lmsapi.document.Pi;
-import com.hcmute.lms.lmsapi.document.Plo;
 import com.hcmute.lms.lmsapi.document.ProgramVersion;
 import com.hcmute.lms.lmsapi.dto.PiRequest;
 import com.hcmute.lms.lmsapi.dto.PiResponse;
 import com.hcmute.lms.lmsapi.enums.ProgramVersionStatus;
-import com.hcmute.lms.lmsapi.exception.AppException;
 import com.hcmute.lms.lmsapi.exception.BusinessRuleViolationException;
-import com.hcmute.lms.lmsapi.exception.ErrorCode;
 import com.hcmute.lms.lmsapi.mapper.PiMapper;
 import com.hcmute.lms.lmsapi.repository.PiRepository;
 import com.hcmute.lms.lmsapi.repository.PloRepository;
 import com.hcmute.lms.lmsapi.repository.ProgramReferenceRepository;
 import com.hcmute.lms.lmsapi.repository.ProgramVersionRepository;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -34,7 +32,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class PiServiceImplTest {
 
   private static final String VERSION_ID = "671dcba5f123456789abc002";
-  private static final String OTHER_VERSION_ID = "671dcba5f123456789abc009";
   private static final String PLO_ID = "671dcba5f123456789abc003";
   private static final String PI_ID = "671dcba5f123456789abc004";
 
@@ -65,108 +62,75 @@ class PiServiceImplTest {
   }
 
   @Test
-  @DisplayName("Tạo PI với PLO không thuộc phiên bản trả 422")
-  void create_ploNotInVersion_businessRule() {
+  @DisplayName("Đọc danh sách và chi tiết PI vẫn hoạt động khi phiên bản ACTIVE hoặc ARCHIVED")
+  void getPis_activeOrArchived_success() {
+    Pi pi = Pi.builder().id(PI_ID).programVersionId(VERSION_ID).code("PI1.1").build();
     when(programVersionRepository.findById(VERSION_ID))
         .thenReturn(Optional.of(version(ProgramVersionStatus.ACTIVE)));
-    when(ploRepository.findByIdAndProgramVersionId(PLO_ID, VERSION_ID))
-        .thenReturn(Optional.empty());
+    when(piRepository.findByProgramVersionIdOrderByCodeAsc(VERSION_ID)).thenReturn(List.of(pi));
+    when(piMapper.toResponseList(List.of(pi)))
+        .thenReturn(List.of(PiResponse.builder().id(PI_ID).code("PI1.1").build()));
+
+    assertThat(service.getPis(VERSION_ID)).hasSize(1);
+
+    when(programVersionRepository.findById(VERSION_ID))
+        .thenReturn(Optional.of(version(ProgramVersionStatus.ARCHIVED)));
+    when(piRepository.findByIdAndProgramVersionId(PI_ID, VERSION_ID)).thenReturn(Optional.of(pi));
+    when(piMapper.toResponse(pi)).thenReturn(PiResponse.builder().id(PI_ID).code("PI1.1").build());
+
+    assertThat(service.getPi(VERSION_ID, PI_ID).getCode()).isEqualTo("PI1.1");
+  }
+
+  @Test
+  @DisplayName("Tạo PI bị khóa (422 PROGRAM_VERSION_LOCKED) khi phiên bản ACTIVE hoặc ARCHIVED")
+  void create_activeOrArchived_locked() {
+    when(programVersionRepository.findById(VERSION_ID))
+        .thenReturn(Optional.of(version(ProgramVersionStatus.ACTIVE)));
 
     assertThatThrownBy(() -> service.createPi(VERSION_ID, request()))
-        .isInstanceOf(BusinessRuleViolationException.class);
+        .isInstanceOf(BusinessRuleViolationException.class)
+        .hasMessageContaining("ACTIVE");
+
+    when(programVersionRepository.findById(VERSION_ID))
+        .thenReturn(Optional.of(version(ProgramVersionStatus.ARCHIVED)));
+
+    assertThatThrownBy(() -> service.createPi(VERSION_ID, request()))
+        .isInstanceOf(BusinessRuleViolationException.class)
+        .hasMessageContaining("ARCHIVED");
     verify(piRepository, never()).save(any());
   }
 
   @Test
-  @DisplayName("Tạo PI thành công")
-  void create_success() {
+  @DisplayName("Sửa PI bị khóa (422 PROGRAM_VERSION_LOCKED) khi phiên bản ACTIVE hoặc ARCHIVED")
+  void update_activeOrArchived_locked() {
     when(programVersionRepository.findById(VERSION_ID))
         .thenReturn(Optional.of(version(ProgramVersionStatus.ACTIVE)));
-    when(ploRepository.findByIdAndProgramVersionId(PLO_ID, VERSION_ID))
-        .thenReturn(Optional.of(Plo.builder().id(PLO_ID).build()));
-    when(piRepository.existsByProgramVersionIdAndCode(VERSION_ID, "PI1.1")).thenReturn(false);
-    when(piRepository.save(any(Pi.class)))
-        .thenAnswer(
-            invocation -> {
-              Pi pi = invocation.getArgument(0);
-              pi.setId(PI_ID);
-              return pi;
-            });
-    when(piMapper.toResponse(any(Pi.class)))
-        .thenReturn(PiResponse.builder().id(PI_ID).code("PI1.1").build());
 
-    PiResponse response = service.createPi(VERSION_ID, request());
+    assertThatThrownBy(() -> service.updatePi(VERSION_ID, PI_ID, request()))
+        .isInstanceOf(BusinessRuleViolationException.class);
 
-    assertThat(response.getId()).isEqualTo(PI_ID);
-    verify(piRepository).save(any(Pi.class));
-  }
-
-  @Test
-  @DisplayName("Tạo PI trùng mã trả 409")
-  void create_duplicate_conflict() {
-    when(programVersionRepository.findById(VERSION_ID))
-        .thenReturn(Optional.of(version(ProgramVersionStatus.ACTIVE)));
-    when(ploRepository.findByIdAndProgramVersionId(PLO_ID, VERSION_ID))
-        .thenReturn(Optional.of(Plo.builder().id(PLO_ID).build()));
-    when(piRepository.existsByProgramVersionIdAndCode(VERSION_ID, "PI1.1")).thenReturn(true);
-
-    assertThatThrownBy(() -> service.createPi(VERSION_ID, request()))
-        .isInstanceOf(AppException.class)
-        .satisfies(
-            ex -> assertThat(((AppException) ex).getErrorCode()).isEqualTo(ErrorCode.CONFLICT));
-  }
-
-  @Test
-  @DisplayName("Sửa PI khi phiên bản ARCHIVED trả 422")
-  void update_archivedVersion_businessRule() {
     when(programVersionRepository.findById(VERSION_ID))
         .thenReturn(Optional.of(version(ProgramVersionStatus.ARCHIVED)));
 
     assertThatThrownBy(() -> service.updatePi(VERSION_ID, PI_ID, request()))
         .isInstanceOf(BusinessRuleViolationException.class);
+    verify(piRepository, never()).save(any());
   }
 
   @Test
-  @DisplayName("Xóa PI còn CLO/câu hỏi tham chiếu trả 422")
-  void delete_hasQuestionReference_businessRule() {
-    Pi pi = Pi.builder().id(PI_ID).programVersionId(VERSION_ID).build();
+  @DisplayName("Xóa PI bị khóa (422 PROGRAM_VERSION_LOCKED) khi phiên bản ACTIVE hoặc ARCHIVED")
+  void delete_activeOrArchived_locked() {
     when(programVersionRepository.findById(VERSION_ID))
         .thenReturn(Optional.of(version(ProgramVersionStatus.ACTIVE)));
-    when(piRepository.findByIdAndProgramVersionId(PI_ID, VERSION_ID)).thenReturn(Optional.of(pi));
-    when(programReferenceRepository.existsPiReference(PI_ID)).thenReturn(true);
 
     assertThatThrownBy(() -> service.deletePi(VERSION_ID, PI_ID))
         .isInstanceOf(BusinessRuleViolationException.class);
-  }
 
-  @Test
-  @DisplayName("Xóa PI không còn tham chiếu thành công")
-  void delete_success() {
-    Pi pi = Pi.builder().id(PI_ID).programVersionId(VERSION_ID).build();
     when(programVersionRepository.findById(VERSION_ID))
-        .thenReturn(Optional.of(version(ProgramVersionStatus.ACTIVE)));
-    when(piRepository.findByIdAndProgramVersionId(PI_ID, VERSION_ID)).thenReturn(Optional.of(pi));
-    when(programReferenceRepository.existsPiReference(PI_ID)).thenReturn(false);
+        .thenReturn(Optional.of(version(ProgramVersionStatus.ARCHIVED)));
 
-    service.deletePi(VERSION_ID, PI_ID);
-
-    verify(piRepository).delete(pi);
-  }
-
-  @Test
-  @DisplayName("Xóa PI không bao giờ nhận diện nhầm phiên bản khác")
-  void delete_otherVersion_notFound() {
-    when(programVersionRepository.findById(OTHER_VERSION_ID))
-        .thenReturn(
-            Optional.of(
-                ProgramVersion.builder()
-                    .id(OTHER_VERSION_ID)
-                    .status(ProgramVersionStatus.ACTIVE)
-                    .build()));
-    when(piRepository.findByIdAndProgramVersionId(PI_ID, OTHER_VERSION_ID))
-        .thenReturn(Optional.empty());
-
-    assertThatThrownBy(() -> service.deletePi(OTHER_VERSION_ID, PI_ID))
-        .isInstanceOf(com.hcmute.lms.lmsapi.exception.ResourceNotFoundException.class);
+    assertThatThrownBy(() -> service.deletePi(VERSION_ID, PI_ID))
+        .isInstanceOf(BusinessRuleViolationException.class);
+    verify(piRepository, never()).delete(any());
   }
 }

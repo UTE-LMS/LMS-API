@@ -323,6 +323,44 @@ class SectionServiceImplTest {
   }
 
   @Test
+  @DisplayName(
+      "Giảng viên (canReopenLocked=false) đóng/khóa lớp được nhưng không thể mở lại từ LOCKED")
+  void updateStatus_lecturerCannotReopenLocked() {
+    CourseSection open =
+        CourseSection.builder().id(SECTION_ID).code("SEC-01").status(SectionStatus.OPEN).build();
+    when(sectionRepository.findById(SECTION_ID)).thenReturn(Optional.of(open));
+    when(sectionRepository.save(any(CourseSection.class))).thenAnswer(i -> i.getArgument(0));
+
+    SectionResponse closed =
+        service.updateStatus(
+            SECTION_ID,
+            SectionStatusUpdateRequest.builder().status(SectionStatus.CLOSED).build(),
+            "gv",
+            false);
+    assertThat(closed.getStatus()).isEqualTo(SectionStatus.CLOSED);
+
+    SectionResponse locked =
+        service.updateStatus(
+            SECTION_ID,
+            SectionStatusUpdateRequest.builder().status(SectionStatus.LOCKED).build(),
+            "gv",
+            false);
+    assertThat(locked.getStatus()).isEqualTo(SectionStatus.LOCKED);
+
+    assertThatThrownBy(
+            () ->
+                service.updateStatus(
+                    SECTION_ID,
+                    SectionStatusUpdateRequest.builder()
+                        .status(SectionStatus.OPEN)
+                        .reason("Xin mở lại")
+                        .build(),
+                    "gv",
+                    false))
+        .isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
+  }
+
+  @Test
   @DisplayName("US-19: đổi sang đúng trạng thái hiện tại là no-op (không ghi)")
   void updateStatus_sameStatusNoOp() {
     when(sectionRepository.findById(SECTION_ID))

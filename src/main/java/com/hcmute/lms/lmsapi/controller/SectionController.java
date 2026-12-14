@@ -9,6 +9,7 @@ import com.hcmute.lms.lmsapi.dto.SectionStatusUpdateRequest;
 import com.hcmute.lms.lmsapi.dto.SectionUpdateRequest;
 import com.hcmute.lms.lmsapi.dto.UserPrincipal;
 import com.hcmute.lms.lmsapi.dto.UserResponse;
+import com.hcmute.lms.lmsapi.service.ScopeAuthorizationService;
 import com.hcmute.lms.lmsapi.service.SectionService;
 import com.hcmute.lms.lmsapi.util.ImportTemplateResponses;
 import jakarta.validation.Valid;
@@ -42,6 +43,7 @@ import org.springframework.web.multipart.MultipartFile;
 public class SectionController {
 
   private final SectionService sectionService;
+  private final ScopeAuthorizationService scopeAuthorizationService;
 
   @GetMapping
   @PreAuthorize("isAuthenticated()")
@@ -116,7 +118,10 @@ public class SectionController {
   }
 
   @PutMapping("/{id}/status")
-  @PreAuthorize("@scopeAuthorizationService.canManageSection(authentication.principal, #id)")
+  @PreAuthorize(
+      "@scopeAuthorizationService.canManageSection(authentication.principal, #id) or"
+          + " @scopeAuthorizationService.canAccessSection(authentication.principal, #id,"
+          + " T(com.hcmute.lms.lmsapi.enums.AccessType).WRITE)")
   public ResponseEntity<SectionResponse> updateStatus(
       @PathVariable("id")
           @Pattern(
@@ -126,12 +131,13 @@ public class SectionController {
       @Valid @RequestBody SectionStatusUpdateRequest request,
       @AuthenticationPrincipal UserPrincipal principal) {
     String actor = principal != null ? principal.getUsername() : "system";
+    boolean canReopenLocked = scopeAuthorizationService.canManageSection(principal, id);
     log.info(
         "API request: PUT /api/v1/sections/{}/status to [{}] by [{}]",
         id,
         request.getStatus(),
         actor);
-    return ResponseEntity.ok(sectionService.updateStatus(id, request, actor));
+    return ResponseEntity.ok(sectionService.updateStatus(id, request, actor, canReopenLocked));
   }
 
   @GetMapping(
