@@ -5,8 +5,8 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.hcmute.lms.lmsapi.dto.AcademicYearCreateRequest;
-import com.hcmute.lms.lmsapi.dto.TermStatusUpdateRequest;
+import com.hcmute.lms.lmsapi.dto.section.AcademicYearCreateRequest;
+import com.hcmute.lms.lmsapi.dto.section.TermStatusUpdateRequest;
 import com.hcmute.lms.lmsapi.enums.Role;
 import com.hcmute.lms.lmsapi.enums.TermStatus;
 import com.hcmute.lms.lmsapi.testsupport.IntegrationTestBase;

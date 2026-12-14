@@ -11,10 +11,10 @@ import com.hcmute.lms.lmsapi.document.Pi;
 import com.hcmute.lms.lmsapi.document.Plo;
 import com.hcmute.lms.lmsapi.document.ProgramCourse;
 import com.hcmute.lms.lmsapi.document.ProgramVersion;
-import com.hcmute.lms.lmsapi.dto.AssessmentScoreTemplate;
-import com.hcmute.lms.lmsapi.dto.PiResponse;
-import com.hcmute.lms.lmsapi.dto.PloResponse;
-import com.hcmute.lms.lmsapi.dto.ProgramCsvImportResponse;
+import com.hcmute.lms.lmsapi.dto.program.PiResponse;
+import com.hcmute.lms.lmsapi.dto.program.PloResponse;
+import com.hcmute.lms.lmsapi.dto.program.ProgramCsvImportResponse;
+import com.hcmute.lms.lmsapi.dto.score.AssessmentScoreTemplate;
 import com.hcmute.lms.lmsapi.enums.ProgramVersionStatus;
 import com.hcmute.lms.lmsapi.exception.BusinessRuleViolationException;
 import com.hcmute.lms.lmsapi.mapper.PiMapper;
@@ -38,7 +38,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockMultipartFile;
@@ -60,11 +59,22 @@ class ProgramImportServiceImplTest {
   @Mock private PloMapper ploMapper;
   @Mock private PiMapper piMapper;
   @Mock private AuditService auditService;
-
-  @InjectMocks private ProgramImportServiceImpl programImportService;
+  private ProgramImportServiceImpl programImportService;
 
   @BeforeEach
   void setUp() {
+    programImportService =
+        new ProgramImportServiceImpl(
+            programRepository,
+            programVersionRepository,
+            ploRepository,
+            piRepository,
+            programCourseRepository,
+            courseRepository,
+            ploMapper,
+            piMapper,
+            auditService,
+            new ProgramImportParser());
     lenient().when(programRepository.existsById(PROGRAM_ID)).thenReturn(true);
     lenient()
         .when(programVersionRepository.findByProgramIdAndVersion(PROGRAM_ID, "2026.1"))

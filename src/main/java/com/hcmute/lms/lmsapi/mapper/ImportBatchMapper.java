@@ -3,9 +3,9 @@ package com.hcmute.lms.lmsapi.mapper;
 import com.hcmute.lms.lmsapi.document.ImportBatch;
 import com.hcmute.lms.lmsapi.document.ImportColumnMapping;
 import com.hcmute.lms.lmsapi.document.ImportRowError;
-import com.hcmute.lms.lmsapi.dto.ImportBatchResponse;
-import com.hcmute.lms.lmsapi.dto.ImportColumnMappingDto;
-import com.hcmute.lms.lmsapi.dto.ImportRowErrorResponse;
+import com.hcmute.lms.lmsapi.dto.score.ImportBatchResponse;
+import com.hcmute.lms.lmsapi.dto.score.ImportColumnMappingDto;
+import com.hcmute.lms.lmsapi.dto.score.ImportRowErrorResponse;
 
 public interface ImportBatchMapper {
 

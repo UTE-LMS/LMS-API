@@ -1,218 +1,63 @@
-# Sơ đồ ERD / class của các collection đã có `document`
+# Sơ đồ ERD / collection theo mã nguồn hiện tại
 
-> **Dự thảo do AI soạn, đối chiếu mã ngày 2026-11-02 (`main`, commit `54ef80e`).** Chỉ vẽ **9 collection có lớp `@Document`**
-> trong `src/main/java/com/hcmute/lms/lmsapi/document`, đối chiếu với validator/chỉ mục trong `doc/database_import.js`.
-> 21 collection còn lại của `database_import.js` (tổng 30) **chưa có `document`** nên không vẽ (mục 4). MongoDB không có khóa
-> ngoại: quan hệ dưới đây là tham chiếu bằng `ObjectId`, do tầng service kiểm tra trước khi ghi.
+> **Cập nhật đối chiếu mã thực tế ngày 2026-12-14.** Phản ánh đầy đủ các collection đang có `@Document` trong `src/main/java/com/hcmute/lms/lmsapi/document/` và `doc/database_import.js` (CSDL v0.7 + `faculties` + `syllabus_chapters`, đã bỏ `verification` theo ADR 0022 và dùng 4 vai trò theo ADR 0017). MongoDB không có khóa ngoại: tầng service kiểm tra toàn vẹn tham chiếu trước khi ghi.
 
-## 1. Sơ đồ
+## 1. Sơ đồ quan hệ cốt lõi
 
 ```mermaid
 erDiagram
-    users {
-        ObjectId _id PK
-        string username UK
-        string email UK
-        string passwordHash
-        string fullName
-        ObjectId facultyId FK "Khoa chủ quản (cho PROGRAM_MANAGER)"
-        string status "ACTIVE hoặc LOCKED"
-        long tokenVersion
-        array roles "Danh sách Role (ADMIN, PROGRAM_MANAGER, LECTURER, QA)"
-        date createdAt
-        date updatedAt
-    }
-    programs {
-        ObjectId _id PK
-        string code UK
-        string name
-        string level
-        string degree
-        object extra
-    }
-    program_versions {
-        ObjectId _id PK
-        ObjectId programId FK
-        string version "duy nhất cùng programId"
-        array applicableCohorts
-        int totalCredits
-        double durationYears
-        string status "DRAFT, ACTIVE, ARCHIVED"
-        object verification
-        object extra
-    }
-    plos {
-        ObjectId _id PK
-        ObjectId programVersionId FK
-        string code "duy nhất cùng programVersionId"
-        string category
-        string contentOriginal
-        string contentSummary
-        int capabilityLevelRaw
-        object verification
-        string reviewNote
-    }
-    pis {
-        ObjectId _id PK
-        ObjectId programVersionId FK
-        ObjectId ploId FK
-        string code "duy nhất cùng programVersionId"
-        string nameOriginalTerm
-        string contentOriginal
-        string contentShort
-        int capabilityLevelRaw
-        double targetPassRate
-        object verification
-        string reviewNote
-    }
-    courses {
-        ObjectId _id PK
-        string code UK
-        string name
-        int credits
-        object extra
-    }
-    course_pi_contributions {
-        ObjectId _id PK
-        ObjectId programVersionId FK
-        ObjectId courseId FK
-        ObjectId piId FK
-        string contribution "I, R hoặc M"
-        object verification
-    }
-    course_sections {
-        ObjectId _id PK
-        string code UK
-        ObjectId courseId FK
-        ObjectId syllabusId "collection syllabi chưa có document"
-        ObjectId termId "collection terms chưa có document"
-        array lecturerIds "ObjectId của users"
-        int enrolledCount
-        string status "OPEN, CLOSED, LOCKED"
-    }
-    audit_logs {
-        ObjectId _id PK
-        date at
-        ObjectId userId FK
-        string action "7 giá trị AuditAction"
-        object entity "collection + id (đa hình)"
-        object before
-        object after
-        string reason
-        string ip
-    }
+    faculties ||--o{ users : "facultyId"
+    faculties ||--o{ programs : "facultyId"
+    faculties ||--o{ courses : "facultyId"
+    faculties ||--o{ students : "facultyId"
 
     programs ||--o{ program_versions : "programId"
     program_versions ||--o{ plos : "programVersionId"
     program_versions ||--o{ pis : "programVersionId"
     plos ||--o{ pis : "ploId"
+    program_versions ||--o{ program_courses : "programVersionId"
+    courses ||--o{ program_courses : "courseId"
     program_versions ||--o{ course_pi_contributions : "programVersionId"
     courses ||--o{ course_pi_contributions : "courseId"
     pis ||--o{ course_pi_contributions : "piId"
+
+    courses ||--o{ syllabi : "courseId"
+    syllabi ||--o{ clos : "syllabusId"
+    syllabi ||--o{ syllabus_chapters : "syllabusId"
+    program_versions ||--o{ clo_pi_links : "programVersionId"
+    clos ||--o{ clo_pi_links : "cloId"
+    pis ||--o{ clo_pi_links : "piId"
+
     courses ||--o{ course_sections : "courseId"
-    users ||--o{ audit_logs : "userId"
-    users }o--o{ course_sections : "lecturerIds"
-```
+    syllabi ||--o{ course_sections : "syllabusId"
+    terms ||--o{ course_sections : "termId"
+    course_sections ||--o{ enrollments : "sectionId"
+    students ||--o{ enrollments : "studentId"
 
-## 2. Đối tượng nhúng và tham chiếu không vẽ thành đường nối
-
-| Đối tượng nhúng (class) | Nằm trong | Trường |
-|---|---|---|
-| `Verification` | `program_versions`, `plos`, `pis`, `course_pi_contributions` | `status` (`UNVERIFIED`, `VERIFIED`, `NEEDS_CLARIFICATION`), `verifiedBy` (ObjectId của `users`), `verifiedAt`, `note` |
-| `AuditEntity` | `audit_logs.entity` | `collection` (tên collection bất kỳ), `id` (chuỗi) — tham chiếu đa hình, không phải khóa ngoại |
-
-Tham chiếu có trong mã nhưng không vẽ để tránh rối: `Verification.verifiedBy` → `users`.
-
-## 3. Chỉ mục (đối chiếu `@CompoundIndex` / `@Indexed` với `database_import.js`)
-
-| Collection | Chỉ mục duy nhất | Chỉ mục khác |
-|---|---|---|
-| `users` | `username`; `email` | — |
-| `programs` | `code` | — |
-| `program_versions` | `(programId, version)` | — |
-| `plos` | `(programVersionId, code)` | — |
-| `pis` | `(programVersionId, code)` | `ploId` |
-| `courses` | `code` | — |
-| `course_pi_contributions` | `(programVersionId, courseId, piId)` | `piId` |
-| `course_sections` | `code` | `(courseId, termId)`; `lecturerIds` |
-| `audit_logs` | — | `(entity.collection, entity.id, at desc)`; `(userId, at desc)` |
-
-Trong `database_import.js` mỗi collection có `$jsonSchema` với `validationAction: 'error'` (lỗi mã 121 được
-`GlobalExceptionHandler` đổi thành 422). Hai file (`@Document` và script) là hai nơi định nghĩa độc lập: khi đổi
-một bên phải đối chiếu bên kia. Script là "hợp đồng dữ liệu" (`doc/plan/README.md` §3).
-
-## 4. Collection có trong `database_import.js` (25 collections theo CSDL v0.7 — ADR 0014)
-
-Tổng số collection trong `database_import.js` v0.7 là **25 collections** (đã loại bỏ `ml_experiments`, loại bỏ hoàn toàn 3 collection ngân hàng câu hỏi `question_banks`, `question_categories`, `questions`, và loại bỏ `measurement_rules` theo [ADR 0014](../adr/0014-import-ctdt-de-cuong-va-do-luong-4-cap-clo-pi-plo.md)).
-
-Các collection đã có `@Document` trong `src/main` (F01–F05a): `users`, `programs`, `program_versions`, `plos`, `pis`, `courses`, `program_courses`, `course_pi_contributions`, `syllabi`, `clos`, `clo_pi_links`, `assessments`, `terms`, `course_sections`, `students`, `enrollments`, `audit_logs` (17 collections).
-
-Các collection của F05b–F08 (8 collections): `import_batches`, `import_row_errors`, `scores` (khóa duy nhất `{sectionId, assessmentId, itemId, cloId, studentId}`, `rawScore >= 0`), `calculation_runs`, `student_results` (kết quả 4 cấp `['ASSESSMENT_CLO', 'CLO', 'PI', 'PLO']` có `assessmentId`), `aggregate_results` (4 cấp, scope `ASSESSMENT`, `SECTION`, `COHORT`, `PROGRAM`), `reports`, `improvement_actions`.
-
-## 5. Khác biệt đã thấy giữa thiết kế dữ liệu và `document` (để sinh viên rà)
-
-- `database_import.js` yêu cầu `programId`, `programVersionId`... kiểu `objectId`; trong `document` các trường này khai báo
-  `String` kèm `@Field(targetType = FieldType.OBJECT_ID)` để Spring Data ghi đúng kiểu `ObjectId`. Sơ đồ ghi theo kiểu lưu trong MongoDB.
-- Plan F02 §3 vẫn ghi `courses.departmentId`; trường này đã bị bỏ khỏi cả `Course` lẫn validator (commit `9a281b8`), nên
-  sơ đồ không có.
-- `users.createdAt/updatedAt` và `fullName` có trong `document` nhưng không nằm trong danh sách `required` của validator
-  (chỉ `username, email, passwordHash, status, roles` là bắt buộc).
-
-## 6. Nhập điểm (F05b): `import_batches`, `import_row_errors`, `scores`
-
-Ba collection này có `document` từ nhánh F05b (`ImportBatch`, `ImportRowError`, `Score`); các mục 1–5 ở trên chưa được
-làm mới cho F04/F05a nên không vẽ chung. Đối chiếu với `doc/database_import.js` (khối `import_batches`, `import_row_errors`, `scores`).
-
-```mermaid
-erDiagram
-    import_batches {
-        ObjectId _id PK
-        ObjectId sectionId "course_sections"
-        ObjectId assessmentId "assessments"
-        string fileName
-        string fileChecksum "SHA-256 hex"
-        string fileRef "tên tệp gốc đã lưu, ADR 0013"
-        string sourceSystem "CSV hoặc MOODLE_EXPORT (EXCEL chưa hỗ trợ)"
-        object columnMapping "studentColumn + items[{column,itemId}]"
-        string emptyCellAs "BLANK hoặc MISSING"
-        string reimportPolicy "chỉ REJECT_ON_CONFLICT"
-        string status "UPLOADED VALIDATED HAS_ERRORS CONFIRMED ROLLED_BACK"
-        object stats "totalRows validRows errorRows scoreCount"
-        ObjectId uploadedBy "users"
-        ObjectId confirmedBy "users"
-        date confirmedAt
-        date createdAt
-        long revision "khóa lạc quan"
-    }
-    import_row_errors {
-        ObjectId _id PK
-        ObjectId batchId "import_batches"
-        int rowNumber "dòng vật lý, tiêu đề là 1"
-        string column
-        string errorType "INVALID_STUDENT_CODE SCORE_OUT_OF_RANGE DUPLICATE_RECORD MISSING_FIELD"
-        string rawValue
-        string message
-    }
-    scores {
-        ObjectId _id PK
-        ObjectId sectionId UK
-        ObjectId assessmentId UK
-        ObjectId itemId UK "assessments.items._id"
-        ObjectId studentId UK "students"
-        string status "SCORED BLANK ABSENT NOT_GRADED EXEMPT MISSING"
-        double rawScore "null trừ SCORED và BLANK"
-        double maxScore "snapshot tại lúc nhập"
-        ObjectId importBatchId "import_batches"
-        int sourceRow
-        int revision "bắt đầu từ 1"
-        ObjectId updatedBy
-        date updatedAt
-    }
+    syllabi ||--o{ assessments : "syllabusId (TEMPLATE/SECTION)"
+    course_sections ||--o{ assessments : "sectionId"
+    course_sections ||--o{ import_batches : "sectionId"
+    assessments ||--o{ import_batches : "assessmentId"
     import_batches ||--o{ import_row_errors : "batchId"
     import_batches ||--o{ scores : "importBatchId"
+    course_sections ||--o{ scores : "sectionId"
+    assessments ||--o{ scores : "assessmentId"
+    students ||--o{ scores : "studentId"
+
+    calculation_runs ||--o{ student_results : "runId"
+    calculation_runs ||--o{ aggregate_results : "runId"
+    calculation_runs ||--o{ reports : "runId"
+    users ||--o{ audit_logs : "userId"
 ```
 
-Chỉ mục (`@CompoundIndex` khớp `database_import.js`): `import_batches(sectionId, assessmentId, createdAt desc)`, `import_batches(fileChecksum)`,
-`import_row_errors(batchId, rowNumber)`, `scores(sectionId, assessmentId, itemId, studentId)` **duy nhất**. Khác biệt cần biết: `import_batches.revision`
-và `createdAt` không nằm trong `properties` của validator (validator không cấm trường thừa); `columnMapping` lưu danh sách thay vì map vì tên cột
-trong tệp có thể chứa dấu chấm; `rawScore = null` không được ghi xuống MongoDB (Spring Data bỏ trường null), validator chấp nhận trường vắng mặt.
+## 2. Danh mục collection đang có `@Document` trong `src/main`
+
+| Nhóm | Collection (`@Document`) | Ghi chú thiết kế |
+|---|---|---|
+| Hệ thống & Phân quyền | `users`, `faculties`, `audit_logs` | `users` lưu `roles` (`ADMIN`, `DEAN`, `VICE_DEAN`, `LECTURER`), `facultyId`, `tokenVersion`; bỏ `roleAssignments` & `DEPARTMENT_HEAD`/`PROGRAM_MANAGER`/`QA` (ADR 0017). `audit_logs` ghi trước/sau với `AuditEntity`. |
+| CTĐT & Chuẩn đầu ra | `programs`, `program_versions`, `plos`, `pis`, `courses`, `program_courses`, `course_pi_contributions` | `ProgramVersionStatus`: `ACTIVE`, `ARCHIVED`. `plos`/`pis` có `passThreshold` $\in (0, 1]$, `pis` có `weight` (tổng mỗi PLO = 1.0). Đã bỏ trường `verification` (ADR 0022). |
+| Đề cương & CLO | `syllabi`, `syllabus_chapters`, `clos`, `clo_pi_links` | `SyllabusStatus`: `CONFIRMED`, `ARCHIVED`. `clos` gắn `measurement.defaultPassThreshold` $\in (0, 1]$. `clo_pi_links` gắn `(programVersionId, syllabusId, cloId, piId, weight)`. |
+| Lớp & Sinh viên | `terms`, `course_sections`, `students`, `enrollments` | `enrollments` duy nhất `(sectionId, studentId)`; `students` gắn `programVersionId`, `cohort`, `facultyId`. |
+| Đánh giá & Nhập điểm | `assessments`, `import_batches`, `import_row_errors`, `scores` | `AssessmentStatus`: `DRAFT -> LOCKED -> SCORE_ENTERED`, có `cloWeights[]` và `items[].outcomeMappings[] { cloId, maxScore }`, khóa lạc quan `@Version`. `scores` có chỉ mục duy nhất `{ sectionId, assessmentId, itemId, cloId, studentId }`, `rawScore >= 0.0` (vắng/trống = `0.0`, bỏ `scores.status`). |
+| Đo lường & Báo cáo | `calculation_runs`, `student_results`, `aggregate_results`, `reports` | `ResultLevel`: `ASSESSMENT_CLO`, `CLO`, `PI`, `PLO`. Truy vết `StudentResult.inputs[]` → `scores` → `import_batches` + `sourceRow`. |
+| Tạm hoãn | `improvement_actions` | Có trong `doc/database_import.js`, chưa tạo `@Document`/module (F08 tạm hoãn). |

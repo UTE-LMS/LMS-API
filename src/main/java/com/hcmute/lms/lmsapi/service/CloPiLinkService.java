@@ -1,10 +1,10 @@
 package com.hcmute.lms.lmsapi.service;
 
-import com.hcmute.lms.lmsapi.dto.AssessmentScoreTemplate;
-import com.hcmute.lms.lmsapi.dto.CloPiLinkImportResponse;
-import com.hcmute.lms.lmsapi.dto.CloPiLinkRequest;
-import com.hcmute.lms.lmsapi.dto.CloPiLinkResponse;
-import com.hcmute.lms.lmsapi.dto.CloPiMatrixResponse;
+import com.hcmute.lms.lmsapi.dto.score.AssessmentScoreTemplate;
+import com.hcmute.lms.lmsapi.dto.syllabus.CloPiLinkImportResponse;
+import com.hcmute.lms.lmsapi.dto.syllabus.CloPiLinkRequest;
+import com.hcmute.lms.lmsapi.dto.syllabus.CloPiLinkResponse;
+import com.hcmute.lms.lmsapi.dto.syllabus.CloPiMatrixResponse;
 import java.util.List;
 import org.springframework.web.multipart.MultipartFile;
 

@@ -1,7 +1,7 @@
 spring.application.name=LMS-API
 
 # ==============================================================================
-# CSDL MONGODB (Spring Boot 4.1.0 / Java 25)
+# CSDL MONGODB (Spring Boot 4.1.2 / Java 25)
 # Chuỗi kết nối MongoDB. Giá trị thật đặt qua biến môi trường MONGODB_URI, KHÔNG commit.
 # Spring Boot 4 dùng spring.mongodb.uri (spring.data.mongodb.uri không còn tác dụng cho kết nối).
 # Mặc định khớp image Docker docker/mongo (replica set rs0, cổng 27017) nên không cần đặt biến nào.
@@ -14,7 +14,7 @@ spring.mongodb.uri=${MONGODB_URI:mongodb://localhost:27017/learning_outcomes?rep
 # Chỉ mở endpoint health và info theo nguyên tắc tối thiểu hóa bề mặt tấn công.
 # ==============================================================================
 management.endpoints.web.exposure.include=health,info
-management.endpoint.health.show-details=always
+management.endpoint.health.show-details=${HEALTH_SHOW_DETAILS:when-authorized}
 
 # Thông tin cơ bản hiển thị tại endpoint /actuator/info
 info.app.name=LMS-API
@@ -33,21 +33,34 @@ logging.level.org.springframework.data.mongodb=INFO
 # BẢO MẬT XÁC THỰC & JWT (F01 / ADR 0003)
 # JWT_SECRET tối thiểu 32 bytes (256 bits), đặt qua biến môi trường JWT_SECRET
 # ==============================================================================
-app.security.jwt.secret=${JWT_SECRET:0123456789012345678901234567890123456789012345678901234567890123}
+app.security.jwt.secret=${JWT_SECRET:}
 app.security.jwt.ttl=60m
 app.security.jwt.issuer=lms-api
+
+# CORS (danh sách origin phân tách bằng dấu phẩy)
+app.cors.allowed-origins=${APP_CORS_ALLOWED_ORIGINS:http://localhost:4200,http://localhost:3000}
 
 # Đăng nhập bằng Google (ADR 0016). Client ID là giá trị công khai, lấy từ Google Cloud Console
 # (OAuth client loại Web). Để trống = tắt đăng nhập Google. Không cần client secret.
 app.security.google.client-id=${GOOGLE_CLIENT_ID:}
+app.security.google.jwk-set-uri=${GOOGLE_JWK_SET_URI:https://www.googleapis.com/oauth2/v3/certs}
 
 # ==============================================================================
 # KHỞI TẠO TÀI KHOẢN ADMIN BAN ĐẦU (F01 / ADR 0003)
-# Đọc khi collection users rỗng. Mật khẩu 8-72 bytes UTF-8. KHÔNG commit mật khẩu thật.
+# Đọc trực tiếp từ biến môi trường khi collection users rỗng (mật khẩu 8-72 bytes UTF-8).
+# KHÔNG đặt dạng KEY=${KEY:} trong file properties vì sẽ gây lỗi circular placeholder.
 # ==============================================================================
-INITIAL_ADMIN_USERNAME=${INITIAL_ADMIN_USERNAME:}
-INITIAL_ADMIN_EMAIL=${INITIAL_ADMIN_EMAIL:}
-INITIAL_ADMIN_PASSWORD=${INITIAL_ADMIN_PASSWORD:}
+# INITIAL_ADMIN_USERNAME=
+# INITIAL_ADMIN_EMAIL=
+# INITIAL_ADMIN_PASSWORD=
+
+# ==============================================================================
+# DỮ LIỆU DEMO (chỉ bật khi chạy với profile demo: --spring.profiles.active=demo)
+# ==============================================================================
+# DEMO_USER_PASSWORD=
+app.demo.key=${APP_DEMO_KEY:demo}
+app.demo.fill-existing=${APP_DEMO_FILL_EXISTING:false}
+app.demo.fill-existing.dry-run=${APP_DEMO_FILL_EXISTING_DRY_RUN:false}
 
 # ==============================================================================
 # NHẬP ĐIỂM TỪ TỆP (F05b / ADR 0013, nháp chờ sinh viên xác nhận)

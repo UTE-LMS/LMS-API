@@ -1,7 +1,7 @@
 package com.hcmute.lms.lmsapi.service;
 
 import com.hcmute.lms.lmsapi.document.CourseSection;
-import com.hcmute.lms.lmsapi.dto.UserPrincipal;
+import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
 import com.hcmute.lms.lmsapi.enums.AccessType;
 
 /**

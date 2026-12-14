@@ -1,7 +1,7 @@
 package com.hcmute.lms.lmsapi.filter;
 
-import com.hcmute.lms.lmsapi.dto.ErrorResponse;
-import com.hcmute.lms.lmsapi.dto.UserPrincipal;
+import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
+import com.hcmute.lms.lmsapi.dto.common.ErrorResponse;
 import com.hcmute.lms.lmsapi.exception.ErrorCode;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;

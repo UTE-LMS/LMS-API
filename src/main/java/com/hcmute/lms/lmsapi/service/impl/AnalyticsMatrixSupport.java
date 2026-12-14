@@ -6,11 +6,11 @@ import com.hcmute.lms.lmsapi.document.Clo;
 import com.hcmute.lms.lmsapi.document.CourseSection;
 import com.hcmute.lms.lmsapi.document.Student;
 import com.hcmute.lms.lmsapi.document.Term;
-import com.hcmute.lms.lmsapi.dto.UserPrincipal;
 import com.hcmute.lms.lmsapi.dto.analytics.AnalyticsMatrixResponse;
 import com.hcmute.lms.lmsapi.dto.analytics.AnalyticsQueryRequest;
 import com.hcmute.lms.lmsapi.dto.analytics.MatrixHeader;
 import com.hcmute.lms.lmsapi.dto.analytics.MatrixMetricCell;
+import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
 import com.hcmute.lms.lmsapi.enums.AccessType;
 import com.hcmute.lms.lmsapi.enums.AnalyticsDimension;
 import com.hcmute.lms.lmsapi.enums.AssessmentType;
@@ -343,10 +343,13 @@ public class AnalyticsMatrixSupport {
         Query.query(Criteria.where("courseId").is(courseId.trim())), Clo.class);
   }
 
-  public Map<String, String> buildSectionToTermMap() {
-    List<CourseSection> sections = courseSectionRepository.findAll();
+  public Map<String, String> buildSectionToTermMapByIds(Collection<String> sectionIds) {
+    List<String> validIds = distinctValidIds(sectionIds);
+    if (validIds.isEmpty()) {
+      return Collections.emptyMap();
+    }
     Map<String, String> map = new LinkedHashMap<>();
-    for (CourseSection s : sections) {
+    for (CourseSection s : courseSectionRepository.findAllById(validIds)) {
       if (s.getId() != null && s.getTermId() != null) {
         map.put(s.getId(), s.getTermId());
       }
@@ -354,10 +357,13 @@ public class AnalyticsMatrixSupport {
     return map;
   }
 
-  public Map<String, String> buildCloToCourseMap() {
-    List<Clo> clos = cloRepository.findAll();
+  public Map<String, String> buildCloToCourseMapByIds(Collection<String> cloIds) {
+    List<String> validIds = distinctValidIds(cloIds);
+    if (validIds.isEmpty()) {
+      return Collections.emptyMap();
+    }
     Map<String, String> map = new LinkedHashMap<>();
-    for (Clo c : clos) {
+    for (Clo c : cloRepository.findAllById(validIds)) {
       if (c.getId() != null && c.getCourseId() != null) {
         map.put(c.getId(), c.getCourseId());
       }
@@ -383,14 +389,24 @@ public class AnalyticsMatrixSupport {
     return map;
   }
 
-  public Map<String, AssessmentType> buildAssessmentTypeMap() {
-    List<Assessment> assessments = assessmentRepository.findAll();
+  public Map<String, AssessmentType> buildAssessmentTypeMapByIds(Collection<String> assessmentIds) {
+    List<String> validIds = distinctValidIds(assessmentIds);
+    if (validIds.isEmpty()) {
+      return Collections.emptyMap();
+    }
     Map<String, AssessmentType> map = new LinkedHashMap<>();
-    for (Assessment a : assessments) {
+    for (Assessment a : assessmentRepository.findAllById(validIds)) {
       if (a.getId() != null && a.getType() != null) {
         map.put(a.getId(), a.getType());
       }
     }
     return map;
+  }
+
+  private List<String> distinctValidIds(Collection<String> ids) {
+    if (ids == null || ids.isEmpty()) {
+      return Collections.emptyList();
+    }
+    return ids.stream().filter(id -> id != null && !id.isBlank()).distinct().toList();
   }
 }

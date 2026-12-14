@@ -1,14 +1,14 @@
 package com.hcmute.lms.lmsapi.controller;
 
-import com.hcmute.lms.lmsapi.dto.AssessmentImportMetadata;
-import com.hcmute.lms.lmsapi.dto.AssessmentImportPreviewResponse;
-import com.hcmute.lms.lmsapi.dto.AssessmentItemsRequest;
-import com.hcmute.lms.lmsapi.dto.AssessmentRequest;
-import com.hcmute.lms.lmsapi.dto.AssessmentResponse;
-import com.hcmute.lms.lmsapi.dto.AssessmentScoreTemplate;
-import com.hcmute.lms.lmsapi.dto.AssessmentUpdateRequest;
-import com.hcmute.lms.lmsapi.dto.CoverageResponse;
-import com.hcmute.lms.lmsapi.dto.UserPrincipal;
+import com.hcmute.lms.lmsapi.dto.assessment.AssessmentImportMetadata;
+import com.hcmute.lms.lmsapi.dto.assessment.AssessmentImportPreviewResponse;
+import com.hcmute.lms.lmsapi.dto.assessment.AssessmentItemsRequest;
+import com.hcmute.lms.lmsapi.dto.assessment.AssessmentRequest;
+import com.hcmute.lms.lmsapi.dto.assessment.AssessmentResponse;
+import com.hcmute.lms.lmsapi.dto.assessment.AssessmentUpdateRequest;
+import com.hcmute.lms.lmsapi.dto.assessment.CoverageResponse;
+import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
+import com.hcmute.lms.lmsapi.dto.score.AssessmentScoreTemplate;
 import com.hcmute.lms.lmsapi.exception.AppException;
 import com.hcmute.lms.lmsapi.exception.ErrorCode;
 import com.hcmute.lms.lmsapi.service.AssessmentImportService;
@@ -386,13 +386,16 @@ public class AssessmentController {
   @GetMapping("/assessments/{id}/scores")
   @PreAuthorize(
       "@scopeAuthorizationService.canAccessAssessment(authentication.principal, #id, " + READ + ")")
-  public ResponseEntity<com.hcmute.lms.lmsapi.dto.AssessmentScorePageResponse> getAssessmentScores(
-      @PathVariable("id")
-          @Pattern(regexp = ID_PATTERN, message = "ID bài đánh giá phải là ObjectId 24 ký tự hex")
-          String id,
-      @RequestParam(name = "search", required = false) String search,
-      @RequestParam(name = "page", defaultValue = "0") int page,
-      @RequestParam(name = "size", defaultValue = "20") int size) {
+  public ResponseEntity<com.hcmute.lms.lmsapi.dto.score.AssessmentScorePageResponse>
+      getAssessmentScores(
+          @PathVariable("id")
+              @Pattern(
+                  regexp = ID_PATTERN,
+                  message = "ID bài đánh giá phải là ObjectId 24 ký tự hex")
+              String id,
+          @RequestParam(name = "search", required = false) String search,
+          @RequestParam(name = "page", defaultValue = "0") int page,
+          @RequestParam(name = "size", defaultValue = "20") int size) {
     log.info("API request: GET /api/v1/assessments/{}/scores", id);
     return ResponseEntity.ok(assessmentService.getAssessmentScores(id, search, page, size));
   }
@@ -402,7 +405,7 @@ public class AssessmentController {
       "@scopeAuthorizationService.canAccessSection(authentication.principal, #sectionId, "
           + READ
           + ")")
-  public ResponseEntity<com.hcmute.lms.lmsapi.dto.AssessmentScorePageResponse>
+  public ResponseEntity<com.hcmute.lms.lmsapi.dto.score.AssessmentScorePageResponse>
       getSectionAssessmentScores(
           @PathVariable("sectionId")
               @Pattern(

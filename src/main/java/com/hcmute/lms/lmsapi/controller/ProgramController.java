@@ -1,10 +1,9 @@
 package com.hcmute.lms.lmsapi.controller;
 
-import com.hcmute.lms.lmsapi.dto.PageResponse;
-import com.hcmute.lms.lmsapi.dto.ProgramRequest;
-import com.hcmute.lms.lmsapi.dto.ProgramResponse;
-import com.hcmute.lms.lmsapi.dto.UserPrincipal;
-import com.hcmute.lms.lmsapi.exception.BusinessRuleViolationException;
+import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
+import com.hcmute.lms.lmsapi.dto.common.PageResponse;
+import com.hcmute.lms.lmsapi.dto.program.ProgramRequest;
+import com.hcmute.lms.lmsapi.dto.program.ProgramResponse;
 import com.hcmute.lms.lmsapi.service.ProgramService;
 import com.hcmute.lms.lmsapi.util.PageableValidationUtils;
 import jakarta.validation.Valid;
@@ -15,7 +14,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
@@ -77,19 +75,9 @@ public class ProgramController {
   public ResponseEntity<ProgramResponse> createProgram(
       @Valid @RequestBody ProgramRequest request,
       @AuthenticationPrincipal UserPrincipal principal) {
-    if (principal != null && !principal.isAdmin()) {
-      if (principal.getFacultyId() == null) {
-        throw new AccessDeniedException("Tài khoản quản lý Khoa chưa được gán vào Khoa nào");
-      }
-      if (request.getFacultyId() == null) {
-        request.setFacultyId(principal.getFacultyId());
-      }
-    } else if (request.getFacultyId() == null || request.getFacultyId().isBlank()) {
-      throw new BusinessRuleViolationException(
-          "FACULTY_REQUIRED", "ADMIN phải chỉ định facultyId khi tạo CTĐT");
-    }
     log.info("API request: POST /api/v1/programs with code [{}]", request.getCode());
-    return ResponseEntity.status(HttpStatus.CREATED).body(programService.createProgram(request));
+    return ResponseEntity.status(HttpStatus.CREATED)
+        .body(programService.createProgram(request, principal));
   }
 
   @PutMapping("/{id}")
@@ -104,17 +92,6 @@ public class ProgramController {
       @Valid @RequestBody ProgramRequest request,
       @AuthenticationPrincipal UserPrincipal principal) {
     log.info("API request: PUT /api/v1/programs/{}", id);
-    if (principal != null && !principal.isAdmin()) {
-      if (principal.getFacultyId() == null) {
-        throw new AccessDeniedException("Tài khoản quản lý Khoa chưa được gán vào Khoa nào");
-      }
-      ProgramResponse existing = programService.getProgramById(id);
-      if (request.getFacultyId() != null
-          && !request.getFacultyId().equals(existing.getFacultyId())) {
-        throw new AccessDeniedException(
-            "Quản lý Khoa không có quyền chuyển Khoa chủ quản của CTĐT");
-      }
-    }
-    return ResponseEntity.ok(programService.updateProgram(id, request));
+    return ResponseEntity.ok(programService.updateProgram(id, request, principal));
   }
 }

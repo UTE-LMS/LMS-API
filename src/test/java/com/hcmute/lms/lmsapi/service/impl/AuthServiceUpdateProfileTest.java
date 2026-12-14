@@ -9,9 +9,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.hcmute.lms.lmsapi.document.User;
-import com.hcmute.lms.lmsapi.dto.UpdateProfileRequest;
-import com.hcmute.lms.lmsapi.dto.UserPrincipal;
-import com.hcmute.lms.lmsapi.dto.UserProfileResponse;
+import com.hcmute.lms.lmsapi.dto.auth.UpdateProfileRequest;
+import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
+import com.hcmute.lms.lmsapi.dto.auth.UserProfileResponse;
 import com.hcmute.lms.lmsapi.enums.AuditAction;
 import com.hcmute.lms.lmsapi.enums.Role;
 import com.hcmute.lms.lmsapi.repository.UserRepository;
@@ -57,7 +57,14 @@ class AuthServiceUpdateProfileTest {
             .tokenVersion(3L)
             .roles(List.of(Role.LECTURER))
             .build();
-    principal = UserPrincipal.from(user);
+    principal =
+        UserPrincipal.builder()
+            .id(USER_ID)
+            .username("gv_test")
+            .email("gv_test@example.invalid")
+            .fullName("Tên cũ")
+            .roles(List.of(Role.LECTURER))
+            .build();
   }
 
   @Test

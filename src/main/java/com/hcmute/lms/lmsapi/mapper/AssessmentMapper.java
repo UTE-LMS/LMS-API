@@ -4,10 +4,10 @@ import com.hcmute.lms.lmsapi.document.Assessment;
 import com.hcmute.lms.lmsapi.document.AssessmentCloWeight;
 import com.hcmute.lms.lmsapi.document.AssessmentItem;
 import com.hcmute.lms.lmsapi.document.CoverageSummary;
-import com.hcmute.lms.lmsapi.dto.AssessmentCloWeightDto;
-import com.hcmute.lms.lmsapi.dto.AssessmentItemDto;
-import com.hcmute.lms.lmsapi.dto.AssessmentResponse;
-import com.hcmute.lms.lmsapi.dto.CoverageResponse;
+import com.hcmute.lms.lmsapi.dto.assessment.AssessmentCloWeightDto;
+import com.hcmute.lms.lmsapi.dto.assessment.AssessmentItemDto;
+import com.hcmute.lms.lmsapi.dto.assessment.AssessmentResponse;
+import com.hcmute.lms.lmsapi.dto.assessment.CoverageResponse;
 import java.util.List;
 import java.util.Map;
 

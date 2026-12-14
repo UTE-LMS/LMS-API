@@ -1,10 +1,10 @@
 package com.hcmute.lms.lmsapi.controller;
 
-import com.hcmute.lms.lmsapi.dto.AssessmentScoreTemplate;
-import com.hcmute.lms.lmsapi.dto.SyllabusCsvImportResponse;
-import com.hcmute.lms.lmsapi.dto.SyllabusResponse;
-import com.hcmute.lms.lmsapi.dto.SyllabusStatusUpdateRequest;
-import com.hcmute.lms.lmsapi.dto.UserPrincipal;
+import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
+import com.hcmute.lms.lmsapi.dto.score.AssessmentScoreTemplate;
+import com.hcmute.lms.lmsapi.dto.syllabus.SyllabusCsvImportResponse;
+import com.hcmute.lms.lmsapi.dto.syllabus.SyllabusResponse;
+import com.hcmute.lms.lmsapi.dto.syllabus.SyllabusStatusUpdateRequest;
 import com.hcmute.lms.lmsapi.exception.AppException;
 import com.hcmute.lms.lmsapi.exception.ErrorCode;
 import com.hcmute.lms.lmsapi.service.SyllabusImportService;
@@ -172,14 +172,15 @@ public class SyllabusController {
   }
 
   @GetMapping("/syllabi/{id}/detail")
-  public ResponseEntity<com.hcmute.lms.lmsapi.dto.SyllabusDetailResponse> getSyllabusDetail(
-      @PathVariable("id")
-          @Pattern(
-              regexp = "^[0-9a-fA-F]{24}$",
-              message = "ID đề cương phải là ObjectId 24 ký tự hex")
-          String id,
-      @RequestParam(name = "programVersionIds", required = false)
-          java.util.List<String> programVersionIds) {
+  public ResponseEntity<com.hcmute.lms.lmsapi.dto.syllabus.SyllabusDetailResponse>
+      getSyllabusDetail(
+          @PathVariable("id")
+              @Pattern(
+                  regexp = "^[0-9a-fA-F]{24}$",
+                  message = "ID đề cương phải là ObjectId 24 ký tự hex")
+              String id,
+          @RequestParam(name = "programVersionIds", required = false)
+              java.util.List<String> programVersionIds) {
     return ResponseEntity.ok(syllabusService.getSyllabusDetail(id, programVersionIds));
   }
 

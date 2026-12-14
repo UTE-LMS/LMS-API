@@ -1,6 +1,6 @@
 package com.hcmute.lms.lmsapi.exception;
 
-import com.hcmute.lms.lmsapi.dto.FieldErrorDetail;
+import com.hcmute.lms.lmsapi.dto.common.FieldErrorDetail;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.Getter;

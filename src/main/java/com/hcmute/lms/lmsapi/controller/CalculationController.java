@@ -1,11 +1,11 @@
 package com.hcmute.lms.lmsapi.controller;
 
-import com.hcmute.lms.lmsapi.dto.AggregateResultResponse;
-import com.hcmute.lms.lmsapi.dto.CalculationRunRequest;
-import com.hcmute.lms.lmsapi.dto.CalculationRunResponse;
-import com.hcmute.lms.lmsapi.dto.PageResponse;
-import com.hcmute.lms.lmsapi.dto.StudentResultResponse;
-import com.hcmute.lms.lmsapi.dto.UserPrincipal;
+import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
+import com.hcmute.lms.lmsapi.dto.calculation.AggregateResultResponse;
+import com.hcmute.lms.lmsapi.dto.calculation.CalculationRunRequest;
+import com.hcmute.lms.lmsapi.dto.calculation.CalculationRunResponse;
+import com.hcmute.lms.lmsapi.dto.calculation.StudentResultResponse;
+import com.hcmute.lms.lmsapi.dto.common.PageResponse;
 import com.hcmute.lms.lmsapi.enums.ResultLevel;
 import com.hcmute.lms.lmsapi.service.CalculationService;
 import jakarta.validation.Valid;
@@ -66,7 +66,8 @@ public class CalculationController {
 
   @GetMapping("/dashboard-summary")
   @PreAuthorize("isAuthenticated()")
-  public ResponseEntity<com.hcmute.lms.lmsapi.dto.DashboardSummaryResponse> getDashboardSummary() {
+  public ResponseEntity<com.hcmute.lms.lmsapi.dto.calculation.DashboardSummaryResponse>
+      getDashboardSummary() {
     return ResponseEntity.ok(calculationService.getDashboardSummary());
   }
 

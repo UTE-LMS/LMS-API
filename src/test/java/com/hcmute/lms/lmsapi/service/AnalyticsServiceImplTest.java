@@ -21,11 +21,11 @@ import com.hcmute.lms.lmsapi.document.Student;
 import com.hcmute.lms.lmsapi.document.StudentResult;
 import com.hcmute.lms.lmsapi.document.Term;
 import com.hcmute.lms.lmsapi.document.User;
-import com.hcmute.lms.lmsapi.dto.UserPrincipal;
 import com.hcmute.lms.lmsapi.dto.analytics.AnalyticsMatrixResponse;
 import com.hcmute.lms.lmsapi.dto.analytics.AnalyticsQueryRequest;
 import com.hcmute.lms.lmsapi.dto.analytics.MatrixHeader;
 import com.hcmute.lms.lmsapi.dto.analytics.MatrixMetricCell;
+import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
 import com.hcmute.lms.lmsapi.enums.AccessType;
 import com.hcmute.lms.lmsapi.enums.AggregateScopeType;
 import com.hcmute.lms.lmsapi.enums.AnalyticsDimension;
@@ -56,11 +56,18 @@ import com.hcmute.lms.lmsapi.repository.StudentRepository;
 import com.hcmute.lms.lmsapi.repository.StudentResultRepository;
 import com.hcmute.lms.lmsapi.repository.TermRepository;
 import com.hcmute.lms.lmsapi.repository.UserRepository;
+import com.hcmute.lms.lmsapi.service.impl.AnalyticsDimensionBuilder;
 import com.hcmute.lms.lmsapi.service.impl.AnalyticsMatrixSupport;
 import com.hcmute.lms.lmsapi.service.impl.AnalyticsScopeResolver;
 import com.hcmute.lms.lmsapi.service.impl.AnalyticsServiceImpl;
-import com.hcmute.lms.lmsapi.service.impl.CourseAnalyticsMatrixBuilder;
-import com.hcmute.lms.lmsapi.service.impl.ProgramAnalyticsMatrixBuilder;
+import com.hcmute.lms.lmsapi.service.impl.AssessmentComponentAnalyticsBuilder;
+import com.hcmute.lms.lmsapi.service.impl.CohortAnalyticsBuilder;
+import com.hcmute.lms.lmsapi.service.impl.CohortAnalyticsSupport;
+import com.hcmute.lms.lmsapi.service.impl.CourseLecturerAnalyticsBuilder;
+import com.hcmute.lms.lmsapi.service.impl.CourseSectionsAnalyticsBuilder;
+import com.hcmute.lms.lmsapi.service.impl.CurriculumClassificationAnalyticsBuilder;
+import com.hcmute.lms.lmsapi.service.impl.StudentAnalyticsBuilder;
+import com.hcmute.lms.lmsapi.service.impl.TimeTermAnalyticsBuilder;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Optional;
@@ -126,37 +133,51 @@ class AnalyticsServiceImplTest {
             studentRepository,
             scopeAuthorizationService,
             scopeResolver);
-    ProgramAnalyticsMatrixBuilder programMatrixBuilder =
-        new ProgramAnalyticsMatrixBuilder(
-            aggregateResultRepository,
-            studentResultRepository,
-            courseSectionRepository,
-            termRepository,
-            programCourseRepository,
-            ploRepository,
-            programVersionRepository,
-            scopeAuthorizationService,
-            scopeResolver,
-            matrixSupport);
-    CourseAnalyticsMatrixBuilder courseMatrixBuilder =
-        new CourseAnalyticsMatrixBuilder(
-            mongoTemplate,
-            aggregateResultRepository,
-            studentResultRepository,
-            courseSectionRepository,
-            programCourseRepository,
-            scopeAuthorizationService,
-            userRepository,
-            studentRepository,
-            enrollmentRepository,
-            scopeResolver,
-            matrixSupport);
+    CohortAnalyticsSupport cohortSupport =
+        new CohortAnalyticsSupport(programVersionRepository, matrixSupport);
+    List<AnalyticsDimensionBuilder> dimensionBuilders =
+        List.of(
+            new TimeTermAnalyticsBuilder(
+                aggregateResultRepository, courseSectionRepository, termRepository, matrixSupport),
+            new CourseSectionsAnalyticsBuilder(
+                aggregateResultRepository,
+                courseSectionRepository,
+                scopeAuthorizationService,
+                matrixSupport),
+            new CohortAnalyticsBuilder(
+                aggregateResultRepository, studentResultRepository, matrixSupport, cohortSupport),
+            new AssessmentComponentAnalyticsBuilder(
+                mongoTemplate, aggregateResultRepository, programCourseRepository, matrixSupport),
+            new CurriculumClassificationAnalyticsBuilder(
+                aggregateResultRepository,
+                studentResultRepository,
+                courseSectionRepository,
+                termRepository,
+                programCourseRepository,
+                ploRepository,
+                scopeAuthorizationService,
+                scopeResolver,
+                matrixSupport,
+                cohortSupport),
+            new CourseLecturerAnalyticsBuilder(
+                aggregateResultRepository,
+                courseSectionRepository,
+                userRepository,
+                scopeResolver,
+                matrixSupport),
+            new StudentAnalyticsBuilder(
+                studentResultRepository,
+                courseSectionRepository,
+                scopeAuthorizationService,
+                studentRepository,
+                enrollmentRepository,
+                scopeResolver,
+                matrixSupport));
     analyticsService =
         new AnalyticsServiceImpl(
             scopeResolver,
             matrixSupport,
-            programMatrixBuilder,
-            courseMatrixBuilder,
+            dimensionBuilders,
             matrixCsvExporter,
             matrixExcelExporter);
     adminPrincipal =
@@ -772,7 +793,7 @@ class AnalyticsServiceImplTest {
 
       when(calculationRunRepository.findById("run_success_1")).thenReturn(Optional.of(successRun));
       when(mongoTemplate.find(any(Query.class), eq(Clo.class))).thenReturn(List.of(clo));
-      when(assessmentRepository.findAll()).thenReturn(List.of(aQuiz, aFinal));
+      when(assessmentRepository.findAllById(any())).thenReturn(List.of(aQuiz, aFinal));
 
       AggregateResult aggQuiz =
           AggregateResult.builder()
@@ -835,7 +856,7 @@ class AnalyticsServiceImplTest {
       when(mongoTemplate.find(any(Query.class), eq(Clo.class))).thenReturn(List.of(clo));
 
       Assessment aQuiz = Assessment.builder().id("ass_quiz").type(AssessmentType.QUIZ).build();
-      when(assessmentRepository.findAll()).thenReturn(List.of(aQuiz));
+      when(assessmentRepository.findAllById(any())).thenReturn(List.of(aQuiz));
 
       AggregateResult aggQuiz =
           AggregateResult.builder()
@@ -1029,8 +1050,8 @@ class AnalyticsServiceImplTest {
       when(termRepository.findAllById(List.of("term_1"))).thenReturn(List.of(term));
       when(programCourseRepository.findByProgramVersionIdOrderBySemesterAscCourseIdAsc("pv_cntt"))
           .thenReturn(List.of(compulsoryPc));
-      when(cloRepository.findAll()).thenReturn(List.of(cloComp));
-      when(courseSectionRepository.findAll()).thenReturn(List.of(sec));
+      when(cloRepository.findAllById(any())).thenReturn(List.of(cloComp));
+      when(courseSectionRepository.findAllById(any())).thenReturn(List.of(sec));
       when(aggregateResultRepository.findByRunIdAndLevel("run_success_1", ResultLevel.CLO))
           .thenReturn(List.of(cloAgg));
 

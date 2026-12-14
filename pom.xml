@@ -267,6 +267,11 @@
                                 <include>com/hcmute/lms/lmsapi/controller/*</include>
                                 <include>com/hcmute/lms/lmsapi/filter/*</include>
                                 <include>com/hcmute/lms/lmsapi/config/*</include>
+                                <include>com/hcmute/lms/lmsapi/validator/*</include>
+                                <include>com/hcmute/lms/lmsapi/exporter/*</include>
+                                <include>com/hcmute/lms/lmsapi/util/*</include>
+                                <include>com/hcmute/lms/lmsapi/exception/*</include>
+                                <include>com/hcmute/lms/lmsapi/mapper/impl/*</include>
                             </includes>
                             <rules>
                                 <!-- Gộp toàn bộ mô-đun lõi: >= 70% dòng lệnh. -->

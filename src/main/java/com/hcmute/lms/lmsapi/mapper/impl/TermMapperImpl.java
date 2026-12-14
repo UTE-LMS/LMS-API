@@ -1,7 +1,7 @@
 package com.hcmute.lms.lmsapi.mapper.impl;
 
 import com.hcmute.lms.lmsapi.document.Term;
-import com.hcmute.lms.lmsapi.dto.TermResponse;
+import com.hcmute.lms.lmsapi.dto.section.TermResponse;
 import com.hcmute.lms.lmsapi.mapper.TermMapper;
 import java.util.Collections;
 import java.util.List;

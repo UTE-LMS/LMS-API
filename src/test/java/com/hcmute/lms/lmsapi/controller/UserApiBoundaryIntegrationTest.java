@@ -6,9 +6,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.hcmute.lms.lmsapi.document.User;
-import com.hcmute.lms.lmsapi.dto.CreateUserRequest;
-import com.hcmute.lms.lmsapi.dto.LoginRequest;
-import com.hcmute.lms.lmsapi.dto.UpdateUserRequest;
+import com.hcmute.lms.lmsapi.dto.auth.CreateUserRequest;
+import com.hcmute.lms.lmsapi.dto.auth.LoginRequest;
+import com.hcmute.lms.lmsapi.dto.auth.UpdateUserRequest;
 import com.hcmute.lms.lmsapi.enums.Role;
 import com.hcmute.lms.lmsapi.enums.UserStatus;
 import com.hcmute.lms.lmsapi.testsupport.ApiTestFixtures;

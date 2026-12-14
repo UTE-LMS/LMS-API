@@ -1,7 +1,7 @@
 package com.hcmute.lms.lmsapi.controller;
 
-import com.hcmute.lms.lmsapi.dto.ScoreTraceResponse;
-import com.hcmute.lms.lmsapi.dto.StudentResultTraceResponse;
+import com.hcmute.lms.lmsapi.dto.calculation.ScoreTraceResponse;
+import com.hcmute.lms.lmsapi.dto.calculation.StudentResultTraceResponse;
 import com.hcmute.lms.lmsapi.service.TraceService;
 import jakarta.validation.constraints.Pattern;
 import lombok.RequiredArgsConstructor;

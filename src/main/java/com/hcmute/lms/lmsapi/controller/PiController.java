@@ -1,6 +1,6 @@
 package com.hcmute.lms.lmsapi.controller;
 
-import com.hcmute.lms.lmsapi.dto.PiResponse;
+import com.hcmute.lms.lmsapi.dto.program.PiResponse;
 import com.hcmute.lms.lmsapi.service.PiService;
 import jakarta.validation.constraints.Pattern;
 import java.util.List;

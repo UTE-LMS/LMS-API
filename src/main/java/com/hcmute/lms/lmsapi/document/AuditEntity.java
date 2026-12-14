@@ -15,7 +15,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class AuditEntity {
 
-  /** Tên collection (ví dụ: "scores", "assessments", "measurement_rules", "terms") */
+  /** Tên collection (ví dụ: "scores", "assessments", "plos", "terms") */
   private String collection;
 
   /** ID của bản ghi mục tiêu (chuỗi biểu diễn ObjectId hoặc mã) */

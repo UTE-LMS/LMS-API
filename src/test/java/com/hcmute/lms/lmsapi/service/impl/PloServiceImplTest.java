@@ -9,8 +9,8 @@ import static org.mockito.Mockito.when;
 
 import com.hcmute.lms.lmsapi.document.Plo;
 import com.hcmute.lms.lmsapi.document.ProgramVersion;
-import com.hcmute.lms.lmsapi.dto.PloRequest;
-import com.hcmute.lms.lmsapi.dto.PloResponse;
+import com.hcmute.lms.lmsapi.dto.program.PloRequest;
+import com.hcmute.lms.lmsapi.dto.program.PloResponse;
 import com.hcmute.lms.lmsapi.enums.ProgramVersionStatus;
 import com.hcmute.lms.lmsapi.exception.BusinessRuleViolationException;
 import com.hcmute.lms.lmsapi.mapper.PloMapper;

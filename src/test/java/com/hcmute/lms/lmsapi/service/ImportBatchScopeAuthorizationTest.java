@@ -5,18 +5,20 @@ import static org.mockito.Mockito.when;
 
 import com.hcmute.lms.lmsapi.document.CourseSection;
 import com.hcmute.lms.lmsapi.document.ImportBatch;
-import com.hcmute.lms.lmsapi.dto.UserPrincipal;
+import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
 import com.hcmute.lms.lmsapi.enums.AccessType;
 import com.hcmute.lms.lmsapi.enums.Role;
 import com.hcmute.lms.lmsapi.repository.CourseSectionRepository;
 import com.hcmute.lms.lmsapi.repository.ImportBatchRepository;
+import com.hcmute.lms.lmsapi.service.impl.CatalogScopeChecker;
 import com.hcmute.lms.lmsapi.service.impl.ScopeAuthorizationServiceImpl;
+import com.hcmute.lms.lmsapi.service.impl.TeachingScopeChecker;
 import java.util.List;
 import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -26,7 +28,23 @@ class ImportBatchScopeAuthorizationTest {
 
   @Mock private CourseSectionRepository courseSectionRepository;
   @Mock private ImportBatchRepository importBatchRepository;
-  @InjectMocks private ScopeAuthorizationServiceImpl service;
+  private ScopeAuthorizationServiceImpl service;
+
+  @BeforeEach
+  void setUp() {
+    CatalogScopeChecker catalogScopeChecker =
+        new CatalogScopeChecker(null, null, null, null, null, null, null);
+    TeachingScopeChecker teachingScopeChecker =
+        new TeachingScopeChecker(
+            catalogScopeChecker,
+            courseSectionRepository,
+            null,
+            null,
+            null,
+            importBatchRepository,
+            null);
+    service = new ScopeAuthorizationServiceImpl(catalogScopeChecker, teachingScopeChecker);
+  }
 
   private static UserPrincipal principal(String id, Role role) {
     return UserPrincipal.builder().id(id).username("u-" + id).roles(List.of(role)).build();

@@ -2,7 +2,7 @@ package com.hcmute.lms.lmsapi.mapper;
 
 import com.hcmute.lms.lmsapi.document.Program;
 import com.hcmute.lms.lmsapi.document.ProgramVersion;
-import com.hcmute.lms.lmsapi.dto.ProgramVersionResponse;
+import com.hcmute.lms.lmsapi.dto.program.ProgramVersionResponse;
 import java.util.List;
 
 public interface ProgramVersionMapper {

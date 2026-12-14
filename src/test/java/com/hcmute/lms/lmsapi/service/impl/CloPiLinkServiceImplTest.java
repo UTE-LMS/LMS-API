@@ -13,10 +13,10 @@ import com.hcmute.lms.lmsapi.document.CloPiLink;
 import com.hcmute.lms.lmsapi.document.Pi;
 import com.hcmute.lms.lmsapi.document.ProgramVersion;
 import com.hcmute.lms.lmsapi.document.Syllabus;
-import com.hcmute.lms.lmsapi.dto.AssessmentScoreTemplate;
-import com.hcmute.lms.lmsapi.dto.CloPiLinkImportResponse;
-import com.hcmute.lms.lmsapi.dto.CloPiLinkRequest;
-import com.hcmute.lms.lmsapi.dto.CloPiLinkResponse;
+import com.hcmute.lms.lmsapi.dto.score.AssessmentScoreTemplate;
+import com.hcmute.lms.lmsapi.dto.syllabus.CloPiLinkImportResponse;
+import com.hcmute.lms.lmsapi.dto.syllabus.CloPiLinkRequest;
+import com.hcmute.lms.lmsapi.dto.syllabus.CloPiLinkResponse;
 import com.hcmute.lms.lmsapi.enums.ProgramVersionStatus;
 import com.hcmute.lms.lmsapi.enums.SyllabusStatus;
 import com.hcmute.lms.lmsapi.exception.BusinessRuleViolationException;
@@ -224,8 +224,7 @@ class CloPiLinkServiceImplTest {
     assertThat(imported.getLinkCount()).isEqualTo(1);
     verify(cloPiLinkRepository).deleteBySyllabusIdAndProgramVersionId(syllabusId, programVersionId);
 
-    @SuppressWarnings("unchecked")
-    ArgumentCaptor<List<CloPiLink>> captor = ArgumentCaptor.forClass(List.class);
+    ArgumentCaptor<List<CloPiLink>> captor = ArgumentCaptor.captor();
     verify(cloPiLinkRepository).saveAll(captor.capture());
     assertThat(captor.getValue().get(0).getProgramVersionId()).isEqualTo(programVersionId);
   }

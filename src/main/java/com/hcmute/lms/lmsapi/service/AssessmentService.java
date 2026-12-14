@@ -1,13 +1,13 @@
 package com.hcmute.lms.lmsapi.service;
 
-import com.hcmute.lms.lmsapi.dto.AssessmentItemsRequest;
-import com.hcmute.lms.lmsapi.dto.AssessmentRequest;
-import com.hcmute.lms.lmsapi.dto.AssessmentResponse;
-import com.hcmute.lms.lmsapi.dto.AssessmentScorePageResponse;
-import com.hcmute.lms.lmsapi.dto.AssessmentScoreTemplate;
-import com.hcmute.lms.lmsapi.dto.AssessmentUpdateRequest;
-import com.hcmute.lms.lmsapi.dto.CoverageResponse;
-import com.hcmute.lms.lmsapi.dto.SectionCloWeightTotalResponse;
+import com.hcmute.lms.lmsapi.dto.assessment.AssessmentItemsRequest;
+import com.hcmute.lms.lmsapi.dto.assessment.AssessmentRequest;
+import com.hcmute.lms.lmsapi.dto.assessment.AssessmentResponse;
+import com.hcmute.lms.lmsapi.dto.assessment.AssessmentUpdateRequest;
+import com.hcmute.lms.lmsapi.dto.assessment.CoverageResponse;
+import com.hcmute.lms.lmsapi.dto.score.AssessmentScorePageResponse;
+import com.hcmute.lms.lmsapi.dto.score.AssessmentScoreTemplate;
+import com.hcmute.lms.lmsapi.dto.section.SectionCloWeightTotalResponse;
 import java.util.List;
 
 /** Khai báo bài đánh giá: khung theo đề cương và bản của từng lớp (ADR 0014, DB Schema v0.7). */

@@ -3,7 +3,7 @@ package com.hcmute.lms.lmsapi.util;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.hcmute.lms.lmsapi.dto.FieldErrorDetail;
+import com.hcmute.lms.lmsapi.dto.common.FieldErrorDetail;
 import com.hcmute.lms.lmsapi.exception.PageableValidationException;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;

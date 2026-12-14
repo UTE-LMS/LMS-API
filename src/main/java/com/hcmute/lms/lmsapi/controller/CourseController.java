@@ -1,14 +1,13 @@
 package com.hcmute.lms.lmsapi.controller;
 
-import com.hcmute.lms.lmsapi.dto.AssessmentScoreTemplate;
-import com.hcmute.lms.lmsapi.dto.CourseImportResultResponse;
-import com.hcmute.lms.lmsapi.dto.CourseRequest;
-import com.hcmute.lms.lmsapi.dto.CourseResponse;
-import com.hcmute.lms.lmsapi.dto.CourseSyllabusLecturersRequest;
-import com.hcmute.lms.lmsapi.dto.CourseUpdateRequest;
-import com.hcmute.lms.lmsapi.dto.PageResponse;
-import com.hcmute.lms.lmsapi.dto.UserPrincipal;
-import com.hcmute.lms.lmsapi.enums.Role;
+import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
+import com.hcmute.lms.lmsapi.dto.common.PageResponse;
+import com.hcmute.lms.lmsapi.dto.score.AssessmentScoreTemplate;
+import com.hcmute.lms.lmsapi.dto.syllabus.CourseImportResultResponse;
+import com.hcmute.lms.lmsapi.dto.syllabus.CourseRequest;
+import com.hcmute.lms.lmsapi.dto.syllabus.CourseResponse;
+import com.hcmute.lms.lmsapi.dto.syllabus.CourseSyllabusLecturersRequest;
+import com.hcmute.lms.lmsapi.dto.syllabus.CourseUpdateRequest;
 import com.hcmute.lms.lmsapi.service.CourseService;
 import com.hcmute.lms.lmsapi.util.ImportTemplateResponses;
 import com.hcmute.lms.lmsapi.util.PageableValidationUtils;
@@ -21,7 +20,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
@@ -82,16 +80,9 @@ public class CourseController {
       "hasRole('ADMIN') or (hasAnyRole('DEAN', 'VICE_DEAN') and (#request.facultyId == null or authentication.principal.facultyId == #request.facultyId))")
   public ResponseEntity<CourseResponse> createCourse(
       @Valid @RequestBody CourseRequest request, @AuthenticationPrincipal UserPrincipal principal) {
-    if (principal != null && !hasRole(principal, Role.ADMIN)) {
-      if (principal.getFacultyId() == null) {
-        throw new AccessDeniedException("Tài khoản quản lý Khoa chưa được gán vào Khoa nào");
-      }
-      if (request.getFacultyId() == null) {
-        request.setFacultyId(principal.getFacultyId());
-      }
-    }
     log.info("API request: POST /api/v1/courses with code [{}]", request.getCode());
-    return ResponseEntity.status(HttpStatus.CREATED).body(courseService.createCourse(request));
+    return ResponseEntity.status(HttpStatus.CREATED)
+        .body(courseService.createCourse(request, principal));
   }
 
   @GetMapping(
@@ -112,20 +103,10 @@ public class CourseController {
       @RequestParam("file") MultipartFile file,
       @RequestParam(value = "facultyId", required = false) String facultyId,
       @AuthenticationPrincipal UserPrincipal principal) {
-    boolean isAdmin = principal != null && hasRole(principal, Role.ADMIN);
-    String effectiveFacultyId = facultyId;
-    if (principal != null && !isAdmin) {
-      if (principal.getFacultyId() == null) {
-        throw new AccessDeniedException("Tài khoản quản lý Khoa chưa được gán vào Khoa nào");
-      }
-      if (effectiveFacultyId == null) {
-        effectiveFacultyId = principal.getFacultyId();
-      }
-    }
     log.info(
         "API request: POST /api/v1/courses/import with file [{}]",
         file != null ? file.getOriginalFilename() : "null");
-    return ResponseEntity.ok(courseService.importCourses(file, effectiveFacultyId, isAdmin));
+    return ResponseEntity.ok(courseService.importCourses(file, facultyId, principal));
   }
 
   @PutMapping("/{id}")
@@ -140,15 +121,7 @@ public class CourseController {
       @Valid @RequestBody CourseUpdateRequest request,
       @AuthenticationPrincipal UserPrincipal principal) {
     log.info("API request: PUT /api/v1/courses/{}", id);
-    if (principal != null && !hasRole(principal, Role.ADMIN)) {
-      CourseResponse existing = courseService.getCourseById(id);
-      if (request.getFacultyId() != null
-          && !request.getFacultyId().equals(existing.getFacultyId())) {
-        throw new AccessDeniedException(
-            "Quản lý Khoa không có quyền chuyển Khoa chủ quản của học phần");
-      }
-    }
-    return ResponseEntity.ok(courseService.updateCourse(id, request));
+    return ResponseEntity.ok(courseService.updateCourse(id, request, principal));
   }
 
   @PutMapping("/{id}/syllabus-lecturers")
@@ -177,9 +150,5 @@ public class CourseController {
     log.info("API request: DELETE /api/v1/courses/{}", id);
     courseService.deleteCourse(id);
     return ResponseEntity.noContent().build();
-  }
-
-  private boolean hasRole(UserPrincipal principal, Role role) {
-    return principal.getRoles() != null && principal.getRoles().contains(role);
   }
 }

@@ -24,15 +24,16 @@
 
 ## 2. Java / Spring Boot (LMS-API)
 
-- Phong cách: **Google Java Style** (đề xuất kiểm bằng Spotless hoặc Checkstyle; chưa cài).
+- Phong cách: **Google Java Style** (đã cài đặt và bắt buộc qua Spotless 3.10.4 + `google-java-format` 1.36.1 trong `./mvnw verify`).
 - **Kiến trúc phân tầng 3 lớp (3-Tier) & Package-by-Layer ở cấp gốc:**
   - `com.hcmute.lms.lmsapi.controller`: Tầng Presentation tiếp nhận HTTP, validate DTO, gọi Service; tuyệt đối không chứa logic nghiệp vụ, không gọi trực tiếp Repository, không trả đối tượng `document` ra ngoài.
-  - `com.hcmute.lms.lmsapi.dto`: Các lớp Data Transfer Object (`ErrorResponse`, `FieldErrorDetail`, Request/Response DTOs); tách riêng khỏi exception và document theo SRP.
+  - `com.hcmute.lms.lmsapi.dto.*`: Các lớp Data Transfer Object chia thành 9 sub-package theo miền nghiệp vụ (`common`, `auth`, `program`, `syllabus`, `section`, `assessment`, `score`, `calculation`, `analytics`); tách riêng hoàn toàn khỏi `document` theo SRP.
   - `com.hcmute.lms.lmsapi.service` & `com.hcmute.lms.lmsapi.service.impl`: Tầng Business Logic quản lý nghiệp vụ đo lường, biên giới giao dịch `@Transactional`; service là service thuần, không phụ thuộc Servlet.
   - `com.hcmute.lms.lmsapi.repository` & `com.hcmute.lms.lmsapi.repository.impl`: Tầng Data Access quản lý truy vấn MongoDB qua Spring Data MongoRepository và các truy vấn tùy biến nâng cao qua MongoTemplate (`*RepositoryCustom` / `*RepositoryCustomImpl`).
   - `com.hcmute.lms.lmsapi.document`: Domain Models ánh xạ tài liệu MongoDB và đối tượng nhúng (`UserScope`, `RoleAssignment`).
   - `com.hcmute.lms.lmsapi.enums`: Enum nghiệp vụ dùng chung giữa các tầng (`Role`, `UserStatus`, `AuditAction`, `AccessType`, `PloCategory`, `ProgramVersionStatus`, `VerificationStatus`, `PiContributionType`) theo đúng `$jsonSchema`; không đặt enum trong `dto` hay `document` (tránh phụ thuộc ngược tầng). `ErrorCode` là ngoại lệ, đặt ở `exception` vì gắn chặt với `AppException`.
   - `com.hcmute.lms.lmsapi.mapper` & `com.hcmute.lms.lmsapi.mapper.impl`: Chuyển đổi giữa DTO và Document, đảm nhiệm làm sạch/che giấu dữ liệu nhạy cảm (sanitization) theo SRP và DIP.
+  - `com.hcmute.lms.lmsapi.exporter`: Xuất báo cáo/ma trận ra Excel/CSV (`MatrixExcelExporter` dùng Apache POI).
   - `com.hcmute.lms.lmsapi.exception`: Ngoại lệ nghiệp vụ (`AppException`, `BusinessRuleViolationException`, `ResourceNotFoundException`), `ErrorCode` enum và `@RestControllerAdvice` tập trung (`GlobalExceptionHandler`).
   - `com.hcmute.lms.lmsapi.config`: Cấu hình Spring Beans (`MongoConfig`, `SecurityConfig`, `WebConfig`).
   - `com.hcmute.lms.lmsapi.filter`: Bộ lọc HTTP (`CorrelationIdFilter` quản lý `X-Correlation-Id` và MDC).
@@ -52,11 +53,10 @@
 - Log không chứa dữ liệu nhạy cảm; không log mật khẩu, token, mã sinh viên thật. Có `X-Correlation-Id` và MDC cho mọi request.
 - Controller chỉ nhận và trả DTO (không trả `document`), không chứa logic nghiệp vụ. Kiểm tra quyền theo vai trò đặt ở
   tầng web bằng `@PreAuthorize`/cấu hình bảo mật; kiểm tra phạm vi dữ liệu đặt ở service.
-- Hạn chế đã biết giữa quy ước ở trên và mã hiện có, chờ hai sinh viên quyết định sửa mã hay sửa quy ước (không tự
-  đổi tại đây): (1) quy ước nói service "không phụ thuộc Servlet" nhưng `AuthService.login(…, HttpServletRequest)` và
-  `AuditServiceImpl` (đọc `RequestContextHolder` để lấy IP) có phụ thuộc Servlet; (2) có một `@SuppressWarnings("unchecked")`
-  trong `AuditLogMapperImpl` mà chưa ghi lý do/nợ kỹ thuật theo mục 1; (3) `dto` import `document` (`UserProfileResponse.from(User)`,
-  `UserPrincipal.from(User)`) và `exception` import `dto` (`ErrorResponse`), ngược với ý "tách DTO khỏi exception/document".
+- Hạn chế đã biết giữa quy ước ở trên và mã hiện có: (1) `AuthService.login(…, HttpServletRequest)` và
+  `AuditServiceImpl` (đọc `RequestContextHolder` để lấy IP) có phụ thuộc Servlet; (2) còn 1 ngoại lệ `@SuppressWarnings("unused")`
+  tại `ApiContractIntegrationTest.java:85` cho lớp test reflection `Leaky` (đã ghi lý do tại chỗ và trong `doc/tech-debt.md` TD-21);
+  (3) `exception` import `dto` (`ErrorResponse`). Các DTO không còn import `document` (0 vi phạm).
 
 ## 3. TypeScript / Angular (LMS-UI)
 

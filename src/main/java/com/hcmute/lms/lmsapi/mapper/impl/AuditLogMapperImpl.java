@@ -3,7 +3,7 @@ package com.hcmute.lms.lmsapi.mapper.impl;
 import com.hcmute.lms.lmsapi.document.AuditEntity;
 import com.hcmute.lms.lmsapi.document.AuditLog;
 import com.hcmute.lms.lmsapi.document.User;
-import com.hcmute.lms.lmsapi.dto.AuditLogResponse;
+import com.hcmute.lms.lmsapi.dto.common.AuditLogResponse;
 import com.hcmute.lms.lmsapi.enums.AuditAction;
 import com.hcmute.lms.lmsapi.mapper.AuditLogMapper;
 import java.time.Instant;
@@ -11,6 +11,7 @@ import java.util.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 
 /**
@@ -83,7 +84,13 @@ public class AuditLogMapperImpl implements AuditLogMapper {
         .username(actor != null ? actor.getUsername() : null)
         .actorFullName(actor != null ? actor.getFullName() : null)
         .action(auditLog.getAction())
-        .entity(auditLog.getEntity())
+        .entity(
+            auditLog.getEntity() != null
+                ? AuditLogResponse.EntityDto.builder()
+                    .collection(auditLog.getEntity().getCollection())
+                    .id(auditLog.getEntity().getId())
+                    .build()
+                : null)
         .before(sanitize(auditLog.getBefore()))
         .after(sanitize(auditLog.getAfter()))
         .reason(auditLog.getReason())
@@ -92,7 +99,6 @@ public class AuditLogMapperImpl implements AuditLogMapper {
   }
 
   @Override
-  @SuppressWarnings("unchecked")
   public Object sanitize(Object input) {
     if (input == null) {
       return null;
@@ -100,7 +106,7 @@ public class AuditLogMapperImpl implements AuditLogMapper {
 
     try {
       if (input instanceof Map<?, ?> map) {
-        return sanitizeMap((Map<String, Object>) map);
+        return sanitizeMap(map);
       } else if (input instanceof Collection<?> collection) {
         List<Object> sanitizedList = new ArrayList<>();
         for (Object item : collection) {
@@ -110,7 +116,8 @@ public class AuditLogMapperImpl implements AuditLogMapper {
       } else if (isScalar(input)) {
         return Map.of("value", input);
       } else {
-        Map<String, Object> map = objectMapper.convertValue(input, Map.class);
+        Map<String, Object> map =
+            objectMapper.convertValue(input, new TypeReference<Map<String, Object>>() {});
         return sanitizeMap(map);
       }
     } catch (Exception e) {
@@ -121,21 +128,21 @@ public class AuditLogMapperImpl implements AuditLogMapper {
     }
   }
 
-  private Map<String, Object> sanitizeMap(Map<String, Object> map) {
+  private Map<String, Object> sanitizeMap(Map<?, ?> map) {
     Map<String, Object> cleanMap = new LinkedHashMap<>();
-    for (Map.Entry<String, Object> entry : map.entrySet()) {
-      String key = entry.getKey();
+    for (Map.Entry<?, ?> entry : map.entrySet()) {
+      String key = entry.getKey() != null ? entry.getKey().toString() : "null";
       Object value = entry.getValue();
 
       if (isSensitiveKey(key)) {
         cleanMap.put(key, "[PROTECTED]");
       } else if (value instanceof Map<?, ?> nestedMap) {
-        cleanMap.put(key, sanitizeMap((Map<String, Object>) nestedMap));
+        cleanMap.put(key, sanitizeMap(nestedMap));
       } else if (value instanceof Collection<?> collection) {
         List<Object> cleanList = new ArrayList<>();
         for (Object item : collection) {
           if (item instanceof Map<?, ?> nestedItemMap) {
-            cleanList.add(sanitizeMap((Map<String, Object>) nestedItemMap));
+            cleanList.add(sanitizeMap(nestedItemMap));
           } else {
             cleanList.add(item);
           }

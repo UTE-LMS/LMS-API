@@ -11,7 +11,7 @@ import com.hcmute.lms.lmsapi.document.CourseSection;
 import com.hcmute.lms.lmsapi.document.OutcomeMapping;
 import com.hcmute.lms.lmsapi.document.Score;
 import com.hcmute.lms.lmsapi.document.Student;
-import com.hcmute.lms.lmsapi.dto.AssessmentScorePageResponse;
+import com.hcmute.lms.lmsapi.dto.score.AssessmentScorePageResponse;
 import com.hcmute.lms.lmsapi.enums.AssessmentScope;
 import com.hcmute.lms.lmsapi.enums.AssessmentStatus;
 import com.hcmute.lms.lmsapi.repository.AssessmentRepository;

@@ -7,7 +7,7 @@ import static org.mockito.Mockito.when;
 
 import com.hcmute.lms.lmsapi.document.Clo;
 import com.hcmute.lms.lmsapi.document.SyllabusChapter;
-import com.hcmute.lms.lmsapi.dto.SyllabusChapterResponse;
+import com.hcmute.lms.lmsapi.dto.syllabus.SyllabusChapterResponse;
 import com.hcmute.lms.lmsapi.exception.ResourceNotFoundException;
 import com.hcmute.lms.lmsapi.repository.CloRepository;
 import com.hcmute.lms.lmsapi.repository.SyllabusChapterRepository;

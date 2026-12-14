@@ -1,6 +1,6 @@
 package com.hcmute.lms.lmsapi.controller;
 
-import com.hcmute.lms.lmsapi.dto.PloResponse;
+import com.hcmute.lms.lmsapi.dto.program.PloResponse;
 import com.hcmute.lms.lmsapi.service.PloService;
 import jakarta.validation.constraints.Pattern;
 import java.util.List;

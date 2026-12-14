@@ -10,7 +10,7 @@ import com.hcmute.lms.lmsapi.document.CourseSection;
 import com.hcmute.lms.lmsapi.document.ImportBatch;
 import com.hcmute.lms.lmsapi.document.Program;
 import com.hcmute.lms.lmsapi.document.Syllabus;
-import com.hcmute.lms.lmsapi.dto.UserPrincipal;
+import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
 import com.hcmute.lms.lmsapi.enums.AccessType;
 import com.hcmute.lms.lmsapi.enums.AssessmentScope;
 import com.hcmute.lms.lmsapi.enums.Role;
@@ -32,7 +32,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -64,7 +63,7 @@ class ScopeAuthorizationServiceImplTest {
   @Mock private ImportBatchRepository importBatchRepository;
   @Mock private CalculationRunRepository calculationRunRepository;
 
-  @InjectMocks private ScopeAuthorizationServiceImpl authService;
+  private ScopeAuthorizationServiceImpl authService;
 
   private UserPrincipal admin;
   private UserPrincipal deanFac1;
@@ -74,6 +73,25 @@ class ScopeAuthorizationServiceImplTest {
 
   @BeforeEach
   void setUp() {
+    CatalogScopeChecker catalogScopeChecker =
+        new CatalogScopeChecker(
+            courseSectionRepository,
+            courseRepository,
+            programVersionRepository,
+            programRepository,
+            syllabusRepository,
+            cloRepository,
+            cloPiLinkRepository);
+    TeachingScopeChecker teachingScopeChecker =
+        new TeachingScopeChecker(
+            catalogScopeChecker,
+            courseSectionRepository,
+            courseRepository,
+            enrollmentRepository,
+            assessmentRepository,
+            importBatchRepository,
+            calculationRunRepository);
+    authService = new ScopeAuthorizationServiceImpl(catalogScopeChecker, teachingScopeChecker);
     admin = UserPrincipal.builder().id("adm").roles(List.of(Role.ADMIN)).build();
     deanFac1 =
         UserPrincipal.builder().id("dean1").facultyId(FAC_1).roles(List.of(Role.DEAN)).build();

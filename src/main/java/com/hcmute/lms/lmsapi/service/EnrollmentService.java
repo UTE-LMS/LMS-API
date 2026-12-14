@@ -1,13 +1,13 @@
 package com.hcmute.lms.lmsapi.service;
 
-import com.hcmute.lms.lmsapi.dto.AssessmentScoreTemplate;
-import com.hcmute.lms.lmsapi.dto.CsvImportResultResponse;
-import com.hcmute.lms.lmsapi.dto.EnrollmentImportResponse;
-import com.hcmute.lms.lmsapi.dto.EnrollmentListResponse;
-import com.hcmute.lms.lmsapi.dto.EnrollmentResponse;
-import com.hcmute.lms.lmsapi.dto.EnrollmentStatusUpdateRequest;
-import com.hcmute.lms.lmsapi.dto.StudentEnrollmentBriefResponse;
-import com.hcmute.lms.lmsapi.dto.UserPrincipal;
+import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
+import com.hcmute.lms.lmsapi.dto.common.CsvImportResultResponse;
+import com.hcmute.lms.lmsapi.dto.score.AssessmentScoreTemplate;
+import com.hcmute.lms.lmsapi.dto.section.EnrollmentImportResponse;
+import com.hcmute.lms.lmsapi.dto.section.EnrollmentListResponse;
+import com.hcmute.lms.lmsapi.dto.section.EnrollmentResponse;
+import com.hcmute.lms.lmsapi.dto.section.EnrollmentStatusUpdateRequest;
+import com.hcmute.lms.lmsapi.dto.section.StudentEnrollmentBriefResponse;
 import com.hcmute.lms.lmsapi.enums.EnrollmentStatus;
 import java.io.InputStream;
 import java.util.Collection;

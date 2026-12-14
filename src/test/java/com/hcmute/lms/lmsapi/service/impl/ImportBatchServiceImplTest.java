@@ -15,9 +15,9 @@ import com.hcmute.lms.lmsapi.document.ImportBatch;
 import com.hcmute.lms.lmsapi.document.ImportColumnMapping;
 import com.hcmute.lms.lmsapi.document.OutcomeMapping;
 import com.hcmute.lms.lmsapi.document.Term;
-import com.hcmute.lms.lmsapi.dto.ImportBatchCreateRequest;
-import com.hcmute.lms.lmsapi.dto.ImportColumnMappingDto;
-import com.hcmute.lms.lmsapi.dto.UserPrincipal;
+import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
+import com.hcmute.lms.lmsapi.dto.score.ImportBatchCreateRequest;
+import com.hcmute.lms.lmsapi.dto.score.ImportColumnMappingDto;
 import com.hcmute.lms.lmsapi.enums.AssessmentScope;
 import com.hcmute.lms.lmsapi.enums.AssessmentStatus;
 import com.hcmute.lms.lmsapi.enums.ImportBatchStatus;
@@ -382,7 +382,7 @@ class ImportBatchServiceImplTest {
     when(batchRepository.findById(batchId)).thenReturn(Optional.of(batch));
     when(batchMapper.toResponse(batch))
         .thenReturn(
-            com.hcmute.lms.lmsapi.dto.ImportBatchResponse.builder()
+            com.hcmute.lms.lmsapi.dto.score.ImportBatchResponse.builder()
                 .id(batchId)
                 .uploadedBy(uploaderId)
                 .confirmedBy(confirmerId)

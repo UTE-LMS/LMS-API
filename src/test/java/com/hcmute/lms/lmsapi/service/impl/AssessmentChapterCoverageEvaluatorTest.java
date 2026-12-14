@@ -9,7 +9,7 @@ import com.hcmute.lms.lmsapi.document.AssessmentItem;
 import com.hcmute.lms.lmsapi.document.Clo;
 import com.hcmute.lms.lmsapi.document.OutcomeMapping;
 import com.hcmute.lms.lmsapi.document.SyllabusChapter;
-import com.hcmute.lms.lmsapi.dto.ChapterCoverageResponse;
+import com.hcmute.lms.lmsapi.dto.assessment.ChapterCoverageResponse;
 import com.hcmute.lms.lmsapi.exception.BusinessRuleViolationException;
 import com.hcmute.lms.lmsapi.repository.CloRepository;
 import com.hcmute.lms.lmsapi.repository.SyllabusChapterRepository;

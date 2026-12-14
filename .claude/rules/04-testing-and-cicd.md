@@ -24,10 +24,11 @@ Căn cứ: TC2.5 và TC2.6 (mỗi tiêu chí 5 điểm), G5, G6.
 - **Truy vết:** mỗi test gắn một AC (`@DisplayName("US-12/AC-3: …")` hoặc tương đương). Tài liệu có bảng
   AC ↔ test. AC không có test là khoảng trống phải báo.
 - **Ca âm và ca biên là bắt buộc**, không chỉ luồng thuận lợi. Tối thiểu cho miền này: điểm > điểm tối đa;
-  `BLANK` khác `MISSING`/`ABSENT` (không ngầm bằng 0); trùng bản ghi `(sectionId, assessmentId, itemId,
-  studentId)`; tổng `weight` ≠ 1; cặp CLO–PI không có trong `clo_pi_links`; tệp trống/sai cột/nhập trùng
-  checksum; quy tắc `DRAFT` không cho chạy chính thức; lớp 45 ghi danh chỉ 40 đủ dữ liệu → báo cả 5 người
-  chưa đủ; người dùng ngoài phạm vi lớp bị từ chối; sửa điểm đồng thời báo xung đột.
+  ô trống/vắng thi tự động ghi `rawScore = 0.0` (theo v0.7); trùng bản ghi `(sectionId, assessmentId, itemId,
+  cloId, studentId)`; tổng `weight` ≠ 1; cặp CLO–PI không có trong `clo_pi_links`; tệp trống/sai cột/nhập trùng
+  checksum; bài đánh giá `DRAFT` không cho nhập điểm và đề cương/CTĐT thiếu `passThreshold` không cho tính toán;
+  lớp 45 ghi danh chỉ 40 đủ dữ liệu → báo cả 5 người chưa đủ; người dùng ngoài phạm vi lớp bị từ chối; sửa điểm
+  đồng thời báo xung đột.
 - **Giá trị kỳ vọng tính tay độc lập**, ghi chú cách tính. Không lấy kết quả của chính mã làm giá trị kỳ
   vọng. Ví dụ minh họa 60%×0,4 + 80%×0,6 = 72% trong tài liệu dùng được, nhưng dán nhãn "ví dụ minh họa".
 - Test không phụ thuộc thứ tự chạy, thời gian thực, mạng ngoài. Dữ liệu giả có nhãn, không dùng dữ liệu thật.

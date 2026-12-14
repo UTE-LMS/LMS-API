@@ -103,19 +103,9 @@ Bảng theo dõi mục tiêu và minh chứng theo từng tiêu chí: `doc/rubri
 Kế hoạch xây dựng (backlog US-01…41, giai đoạn P0–P8, cổng K1–K7, rủi ro): `doc/ke-hoach-xay-dung.md`
 (dự thảo; mục [ĐỀ XUẤT] và [CHỜ XÁC NHẬN] chưa phải quyết định chính thức).
 
-## Hiện trạng đã phát hiện (chưa xử lý, hỏi người dùng trước khi sửa)
+## Hiện trạng & các hạng mục còn mở (đã đồng bộ)
 
-- `pom.xml` đã chuyển sang MongoDB (`spring-boot-starter-data-mongodb` + `-test`, bỏ JPA và PostgreSQL).
-  Còn `websocket`, `mail` mà thiết kế chưa dùng đến: phải giữ hoặc bỏ có lý do (dependency phải giải thích
-  được, Mục 6). Chờ người dùng quyết.
-- MongoDB cục bộ đang chạy dạng **standalone** (thấy `type=STANDALONE` khi chạy test). Xác nhận nhập điểm cần
-  transaction nên phải là **replica set**, nếu không transaction sẽ lỗi khi bắt đầu làm phần nhập điểm.
-  Đã có image `docker/mongo/` (replica set `rs0` + nạp `database_import.js`) để dùng thay MongoDB cục bộ; staging/CI
-  vẫn phải kiểm tra.
-- `.gitignore` ghi `.src/main/resources/application.properties` (thừa dấu chấm đầu, nên không có tác dụng)
-  và file này **đã được track**. Phải sửa và `git rm --cached` trước khi đặt cấu hình thật vào đó.
-- Java 25 và Spring Boot 4.1.0 (API), Angular 21 (UI). `BS.md` §4 yêu cầu bộ phiên bản do Trung tâm CNPM
-  thống nhất; chưa có xác nhận trong repo. Các phiên bản này mới, kiến thức của agent có thể lỗi thời:
-  tra tài liệu chính thức, đừng đoán API.
-- Chưa có CI/CD, README, convention, test thực (chỉ `contextLoads`), cấu hình MongoDB.
-- Chưa thấy bản cam kết sản phẩm/metric Bước 3 trong `doc/`. Đây là điều kiện bắt buộc dự bảo vệ (G1).
+- `pom.xml` đã loại bỏ `websocket`, `mail`, JPA/SQL và ML; dùng Spring Boot `4.1.2`, Java 25, MongoDB replica set `rs0` (`docker/mongo/`). Bộ phiên bản vẫn cần xác nhận chính thức với Trung tâm CNPM (`BS.md` §4).
+- `.gitignore` đã sửa đúng `src/main/resources/application.properties` và bỏ track khỏi Git; `data/lms-data.archive.gz` đã bỏ track khỏi Git (`git rm --cached`).
+- Đã có CI/CD 6 chặng (`.github/workflows/ci.yml`), `README.md`, `doc/coding-convention.md`, Spotless + SpotBugs + PMD CPD + JaCoCo (≥ 70%), và bộ unit/integration test.
+- **Còn mở (chặn bảo vệ):** Staging chưa bật (`STAGING_ENABLED` chưa cấu hình → 0 lần deploy thật, **G6**); `SONAR_TOKEN` chưa cấu hình; Bản cam kết Bước 3 (`doc/ban-cam-ket-buoc-3-metric.md`) chưa có chữ ký SV & GVHD (**G1**); thiếu `doc/bao-cao-tien-do/` (**G2**), `doc/thuc-nghiem-nguoi-dung/` (**G7**), `doc/luan-van/` (**TC4**); `improvement_actions` (F08) tạm hoãn chưa triển khai.

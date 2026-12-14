@@ -15,7 +15,7 @@
  *       {@code com.hcmute.lms.lmsapi.dto}), không để lộ trực tiếp các MongoDB Documents ra ngoài.
  *   <li><b>Xử lý lỗi tập trung:</b> Mọi ngoại lệ phát sinh được đón bắt và xử lý thống nhất bởi
  *       {@link com.hcmute.lms.lmsapi.exception.GlobalExceptionHandler}, đảm bảo định dạng JSON
- *       chuẩn {@link com.hcmute.lms.lmsapi.dto.ErrorResponse}.
+ *       chuẩn {@link com.hcmute.lms.lmsapi.dto.common.ErrorResponse}.
  * </ul>
  */
 package com.hcmute.lms.lmsapi.controller;

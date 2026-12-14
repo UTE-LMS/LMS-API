@@ -2,7 +2,7 @@ package com.hcmute.lms.lmsapi.mapper.impl;
 
 import com.hcmute.lms.lmsapi.document.Enrollment;
 import com.hcmute.lms.lmsapi.document.Student;
-import com.hcmute.lms.lmsapi.dto.EnrollmentResponse;
+import com.hcmute.lms.lmsapi.dto.section.EnrollmentResponse;
 import com.hcmute.lms.lmsapi.mapper.EnrollmentMapper;
 import org.springframework.stereotype.Component;
 

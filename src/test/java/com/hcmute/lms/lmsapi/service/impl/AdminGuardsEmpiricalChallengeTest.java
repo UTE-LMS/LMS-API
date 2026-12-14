@@ -9,9 +9,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.hcmute.lms.lmsapi.document.User;
-import com.hcmute.lms.lmsapi.dto.UpdateUserRequest;
-import com.hcmute.lms.lmsapi.dto.UpdateUserStatusRequest;
-import com.hcmute.lms.lmsapi.dto.UserResponse;
+import com.hcmute.lms.lmsapi.dto.auth.UpdateUserRequest;
+import com.hcmute.lms.lmsapi.dto.auth.UpdateUserStatusRequest;
+import com.hcmute.lms.lmsapi.dto.auth.UserResponse;
 import com.hcmute.lms.lmsapi.enums.Role;
 import com.hcmute.lms.lmsapi.enums.UserStatus;
 import com.hcmute.lms.lmsapi.exception.BusinessRuleViolationException;

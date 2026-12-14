@@ -10,9 +10,9 @@ import com.hcmute.lms.lmsapi.document.ProgramVersion;
 import com.hcmute.lms.lmsapi.document.Student;
 import com.hcmute.lms.lmsapi.document.StudentResult;
 import com.hcmute.lms.lmsapi.document.Term;
-import com.hcmute.lms.lmsapi.dto.AggregateResultResponse;
-import com.hcmute.lms.lmsapi.dto.CalculationRunResponse;
-import com.hcmute.lms.lmsapi.dto.StudentResultResponse;
+import com.hcmute.lms.lmsapi.dto.calculation.AggregateResultResponse;
+import com.hcmute.lms.lmsapi.dto.calculation.CalculationRunResponse;
+import com.hcmute.lms.lmsapi.dto.calculation.StudentResultResponse;
 import com.hcmute.lms.lmsapi.repository.AssessmentRepository;
 import com.hcmute.lms.lmsapi.repository.CloRepository;
 import com.hcmute.lms.lmsapi.repository.CourseRepository;
@@ -134,7 +134,7 @@ class CalculationResponseAssembler {
               return CalculationRunResponse.builder()
                   .id(run.getId())
                   .scope(run.getScope())
-                  .scopeRef(run.getScopeRef())
+                  .scopeRef(toScopeRefDto(run.getScopeRef()))
                   .lockKey(run.getLockKey())
                   .programVersionId(run.getProgramVersionId())
                   .programCode(program != null ? program.getCode() : null)
@@ -146,7 +146,7 @@ class CalculationResponseAssembler {
                   .courseName(singleCourse != null ? singleCourse.getName() : null)
                   .syllabusIds(run.getSyllabusIds())
                   .official(run.isOfficial())
-                  .dataSnapshot(run.getDataSnapshot())
+                  .dataSnapshot(toDataSnapshotDto(run.getDataSnapshot()))
                   .stale(run.isStale())
                   .staleReason(run.getStaleReason())
                   .status(run.getStatus())
@@ -209,8 +209,8 @@ class CalculationResponseAssembler {
                   .value(r.getValue())
                   .passThreshold(r.getPassThreshold())
                   .passed(r.getPassed())
-                  .completeness(r.getCompleteness())
-                  .inputs(r.getInputs())
+                  .completeness(toCompletenessDto(r.getCompleteness()))
+                  .inputs(toResultInputDtos(r.getInputs()))
                   .programVersionId(r.getProgramVersionId())
                   .programCode(program != null ? program.getCode() : null)
                   .programName(program != null ? program.getName() : null)
@@ -281,8 +281,8 @@ class CalculationResponseAssembler {
         .assessmentName(assessment != null ? assessment.getName() : null)
         .assessmentType(assessment != null ? assessment.getType() : null)
         .termCode(term != null ? term.getCode() : null)
-        .scope(r.getScope())
-        .counts(r.getCounts())
+        .scope(toScopeDto(r.getScope()))
+        .counts(toCountsDto(r.getCounts()))
         .evaluated(evaluated)
         .insufficientData(insufficient)
         .mean(r.getMean())
@@ -420,5 +420,80 @@ class CalculationResponseAssembler {
     piRepository.findAllById(unique).forEach(p -> codes.put(p.getId(), p.getCode()));
     ploRepository.findAllById(unique).forEach(p -> codes.put(p.getId(), p.getCode()));
     return codes;
+  }
+
+  private CalculationRunResponse.ScopeRefDto toScopeRefDto(CalculationRun.ScopeRef src) {
+    if (src == null) {
+      return null;
+    }
+    return CalculationRunResponse.ScopeRefDto.builder()
+        .sectionIds(src.getSectionIds() != null ? List.copyOf(src.getSectionIds()) : List.of())
+        .courseIds(src.getCourseIds() != null ? List.copyOf(src.getCourseIds()) : List.of())
+        .cohorts(src.getCohorts() != null ? List.copyOf(src.getCohorts()) : List.of())
+        .termId(src.getTermId())
+        .build();
+  }
+
+  private CalculationRunResponse.DataSnapshotDto toDataSnapshotDto(
+      CalculationRun.DataSnapshot src) {
+    if (src == null) {
+      return null;
+    }
+    return CalculationRunResponse.DataSnapshotDto.builder()
+        .scoreChecksum(src.getScoreChecksum())
+        .totalScores(src.getTotalScores())
+        .lastScoreUpdatedAt(src.getLastScoreUpdatedAt())
+        .build();
+  }
+
+  private StudentResultResponse.CompletenessDto toCompletenessDto(StudentResult.Completeness src) {
+    if (src == null) {
+      return null;
+    }
+    return StudentResultResponse.CompletenessDto.builder()
+        .requiredCount(src.getRequiredCount())
+        .availableCount(src.getAvailableCount())
+        .ratio(src.getRatio())
+        .build();
+  }
+
+  private List<StudentResultResponse.ResultInputDto> toResultInputDtos(
+      List<StudentResult.ResultInput> inputs) {
+    if (inputs == null) {
+      return null;
+    }
+    return inputs.stream()
+        .map(
+            i ->
+                StudentResultResponse.ResultInputDto.builder()
+                    .sourceType(i.getSourceType())
+                    .refId(i.getRefId())
+                    .normalizedValue(i.getNormalizedValue())
+                    .weight(i.getWeight())
+                    .build())
+        .toList();
+  }
+
+  private AggregateResultResponse.ScopeDto toScopeDto(AggregateResult.Scope src) {
+    if (src == null) {
+      return null;
+    }
+    return AggregateResultResponse.ScopeDto.builder()
+        .type(src.getType())
+        .refId(src.getRefId())
+        .cohort(src.getCohort())
+        .termId(src.getTermId())
+        .build();
+  }
+
+  private AggregateResultResponse.CountsDto toCountsDto(AggregateResult.Counts src) {
+    if (src == null) {
+      return null;
+    }
+    return AggregateResultResponse.CountsDto.builder()
+        .enrolled(src.getEnrolled())
+        .passed(src.getPassed())
+        .failed(src.getFailed())
+        .build();
   }
 }

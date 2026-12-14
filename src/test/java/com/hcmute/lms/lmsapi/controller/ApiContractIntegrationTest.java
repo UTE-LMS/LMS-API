@@ -8,7 +8,7 @@ import com.hcmute.lms.lmsapi.document.Plo;
 import com.hcmute.lms.lmsapi.document.Program;
 import com.hcmute.lms.lmsapi.document.ProgramVersion;
 import com.hcmute.lms.lmsapi.document.User;
-import com.hcmute.lms.lmsapi.dto.LoginRequest;
+import com.hcmute.lms.lmsapi.dto.auth.LoginRequest;
 import com.hcmute.lms.lmsapi.enums.ProgramVersionStatus;
 import com.hcmute.lms.lmsapi.enums.Role;
 import com.hcmute.lms.lmsapi.testsupport.IntegrationTestBase;
@@ -82,6 +82,7 @@ class ApiContractIntegrationTest extends IntegrationTestBase {
     assertThat(documentTypesIn(Leaky.class, leaky)).hasSize(2);
   }
 
+  // Lý do ngoại lệ (Rule 03): phương thức leak(...) chỉ được gọi qua reflection ở test trên.
   @SuppressWarnings("unused")
   private static final class Leaky {
     ResponseEntity<List<User>> leak(@RequestBody User body) {

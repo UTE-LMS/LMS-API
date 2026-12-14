@@ -2,6 +2,8 @@ package com.hcmute.lms.lmsapi.dto;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.hcmute.lms.lmsapi.dto.section.AcademicYearCreateRequest;
+import com.hcmute.lms.lmsapi.dto.section.TermStatusUpdateRequest;
 import com.hcmute.lms.lmsapi.enums.TermStatus;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;

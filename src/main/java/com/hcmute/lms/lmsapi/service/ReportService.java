@@ -1,8 +1,8 @@
 package com.hcmute.lms.lmsapi.service;
 
-import com.hcmute.lms.lmsapi.dto.PageResponse;
-import com.hcmute.lms.lmsapi.dto.ReportCreateRequest;
-import com.hcmute.lms.lmsapi.dto.ReportResponse;
+import com.hcmute.lms.lmsapi.dto.calculation.ReportCreateRequest;
+import com.hcmute.lms.lmsapi.dto.calculation.ReportResponse;
+import com.hcmute.lms.lmsapi.dto.common.PageResponse;
 import com.hcmute.lms.lmsapi.enums.ReportType;
 
 /** Service sinh, lưu và xuất báo cáo chuẩn đầu ra từ kết quả đã tính (F07). */

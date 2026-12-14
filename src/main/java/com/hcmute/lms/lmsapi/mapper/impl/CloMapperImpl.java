@@ -2,9 +2,9 @@ package com.hcmute.lms.lmsapi.mapper.impl;
 
 import com.hcmute.lms.lmsapi.document.Clo;
 import com.hcmute.lms.lmsapi.document.CloMeasurement;
-import com.hcmute.lms.lmsapi.dto.CloMeasurementDto;
-import com.hcmute.lms.lmsapi.dto.CloRequest;
-import com.hcmute.lms.lmsapi.dto.CloResponse;
+import com.hcmute.lms.lmsapi.dto.syllabus.CloMeasurementDto;
+import com.hcmute.lms.lmsapi.dto.syllabus.CloRequest;
+import com.hcmute.lms.lmsapi.dto.syllabus.CloResponse;
 import com.hcmute.lms.lmsapi.mapper.CloMapper;
 import java.util.ArrayList;
 import java.util.Collections;

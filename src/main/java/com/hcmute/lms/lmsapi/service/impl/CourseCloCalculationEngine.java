@@ -29,7 +29,6 @@ import org.springframework.stereotype.Component;
 class CourseCloCalculationEngine {
 
   static final double WEIGHT_TOLERANCE = 1e-4;
-  static final double DEFAULT_PASS_THRESHOLD = 0.5;
 
   Map<String, Map<String, StudentResult>> computeLevel1AssessmentClo(
       CalculationRun run,
@@ -390,10 +389,16 @@ class CourseCloCalculationEngine {
   }
 
   static double extractCloThreshold(Clo clo) {
-    if (clo.getMeasurement() != null && clo.getMeasurement().getDefaultPassThreshold() != null) {
-      return clo.getMeasurement().getDefaultPassThreshold();
+    Double threshold =
+        clo != null && clo.getMeasurement() != null
+            ? clo.getMeasurement().getDefaultPassThreshold()
+            : null;
+    if (threshold == null || threshold <= 0.0 || threshold > 1.0) {
+      String code = clo != null ? clo.getCode() : "unknown";
+      throw new BusinessRuleViolationException(
+          "CLO " + code + " chưa có ngưỡng đạt (passThreshold) hợp lệ trong khoảng (0, 1]");
     }
-    return DEFAULT_PASS_THRESHOLD;
+    return threshold;
   }
 
   static double clamp01(double value) {
@@ -405,6 +410,5 @@ class CourseCloCalculationEngine {
   static final class CalculationAccumulator {
     final List<StudentResult> studentResults = new ArrayList<>();
     final List<AggregateResult> aggregateResults = new ArrayList<>();
-    CalculationRun.DataSnapshot dataSnapshot;
   }
 }

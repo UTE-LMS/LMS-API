@@ -10,10 +10,10 @@ import com.hcmute.lms.lmsapi.document.Assessment;
 import com.hcmute.lms.lmsapi.document.Clo;
 import com.hcmute.lms.lmsapi.document.CourseSection;
 import com.hcmute.lms.lmsapi.document.SyllabusChapter;
-import com.hcmute.lms.lmsapi.dto.AssessmentImportMetadata;
-import com.hcmute.lms.lmsapi.dto.AssessmentImportPreviewResponse;
-import com.hcmute.lms.lmsapi.dto.AssessmentResponse;
-import com.hcmute.lms.lmsapi.dto.AssessmentScoreTemplate;
+import com.hcmute.lms.lmsapi.dto.assessment.AssessmentImportMetadata;
+import com.hcmute.lms.lmsapi.dto.assessment.AssessmentImportPreviewResponse;
+import com.hcmute.lms.lmsapi.dto.assessment.AssessmentResponse;
+import com.hcmute.lms.lmsapi.dto.score.AssessmentScoreTemplate;
 import com.hcmute.lms.lmsapi.enums.AssessmentPhase;
 import com.hcmute.lms.lmsapi.enums.AssessmentScope;
 import com.hcmute.lms.lmsapi.enums.AssessmentStatus;
@@ -79,7 +79,8 @@ class AssessmentImportServiceImplTest {
             coverageCalculator,
             chapterEvaluator,
             new AssessmentMapperImpl(),
-            auditService);
+            auditService,
+            new AssessmentImportParser());
   }
 
   private void stubSyllabusEntities() {

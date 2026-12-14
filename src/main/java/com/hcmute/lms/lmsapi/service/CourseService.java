@@ -1,11 +1,12 @@
 package com.hcmute.lms.lmsapi.service;
 
-import com.hcmute.lms.lmsapi.dto.AssessmentScoreTemplate;
-import com.hcmute.lms.lmsapi.dto.CourseImportResultResponse;
-import com.hcmute.lms.lmsapi.dto.CourseRequest;
-import com.hcmute.lms.lmsapi.dto.CourseResponse;
-import com.hcmute.lms.lmsapi.dto.CourseUpdateRequest;
-import com.hcmute.lms.lmsapi.dto.PageResponse;
+import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
+import com.hcmute.lms.lmsapi.dto.common.PageResponse;
+import com.hcmute.lms.lmsapi.dto.score.AssessmentScoreTemplate;
+import com.hcmute.lms.lmsapi.dto.syllabus.CourseImportResultResponse;
+import com.hcmute.lms.lmsapi.dto.syllabus.CourseRequest;
+import com.hcmute.lms.lmsapi.dto.syllabus.CourseResponse;
+import com.hcmute.lms.lmsapi.dto.syllabus.CourseUpdateRequest;
 import java.util.List;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -26,7 +27,16 @@ public interface CourseService {
 
   CourseResponse createCourse(CourseRequest request);
 
+  default CourseResponse createCourse(CourseRequest request, UserPrincipal principal) {
+    return createCourse(request);
+  }
+
   CourseResponse updateCourse(String id, CourseUpdateRequest request);
+
+  default CourseResponse updateCourse(
+      String id, CourseUpdateRequest request, UserPrincipal principal) {
+    return updateCourse(id, request);
+  }
 
   void deleteCourse(String id);
 
@@ -42,6 +52,11 @@ public interface CourseService {
 
   CourseImportResultResponse importCourses(
       MultipartFile file, String facultyId, boolean allowRowFacultyCode);
+
+  default CourseImportResultResponse importCourses(
+      MultipartFile file, String facultyId, UserPrincipal principal) {
+    return importCourses(file, facultyId, principal == null || principal.isAdmin());
+  }
 
   AssessmentScoreTemplate generateTemplateCsv();
 }

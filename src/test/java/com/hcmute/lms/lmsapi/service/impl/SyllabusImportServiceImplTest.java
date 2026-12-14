@@ -14,9 +14,9 @@ import com.hcmute.lms.lmsapi.document.Clo;
 import com.hcmute.lms.lmsapi.document.CloPiLink;
 import com.hcmute.lms.lmsapi.document.Syllabus;
 import com.hcmute.lms.lmsapi.document.SyllabusChapter;
-import com.hcmute.lms.lmsapi.dto.AssessmentScoreTemplate;
-import com.hcmute.lms.lmsapi.dto.CloResponse;
-import com.hcmute.lms.lmsapi.dto.SyllabusCsvImportResponse;
+import com.hcmute.lms.lmsapi.dto.score.AssessmentScoreTemplate;
+import com.hcmute.lms.lmsapi.dto.syllabus.CloResponse;
+import com.hcmute.lms.lmsapi.dto.syllabus.SyllabusCsvImportResponse;
 import com.hcmute.lms.lmsapi.enums.SyllabusStatus;
 import com.hcmute.lms.lmsapi.exception.AppException;
 import com.hcmute.lms.lmsapi.exception.BusinessRuleViolationException;
@@ -42,7 +42,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockMultipartFile;
@@ -71,11 +70,23 @@ class SyllabusImportServiceImplTest {
   @Mock private CloMapper cloMapper;
   @Mock private CloPiLinkMapper cloPiLinkMapper;
   @Mock private AuditService auditService;
-
-  @InjectMocks private SyllabusImportServiceImpl syllabusImportService;
+  private SyllabusImportServiceImpl syllabusImportService;
 
   @BeforeEach
   void setUp() {
+    syllabusImportService =
+        new SyllabusImportServiceImpl(
+            courseRepository,
+            syllabusRepository,
+            cloRepository,
+            cloPiLinkRepository,
+            piRepository,
+            syllabusChapterRepository,
+            assessmentRepository,
+            cloMapper,
+            cloPiLinkMapper,
+            auditService,
+            new SyllabusImportParser());
     lenient().when(courseRepository.existsById(COURSE_ID)).thenReturn(true);
     lenient()
         .when(syllabusRepository.save(any(Syllabus.class)))
@@ -291,8 +302,7 @@ class SyllabusImportServiceImplTest {
         syllabusImportService.importSyllabusCsv(
             COURSE_ID, "2026.1", null, closCsv, chaptersCsv, "actor-1");
 
-    @SuppressWarnings("unchecked")
-    ArgumentCaptor<List<CloPiLink>> linkCaptor = ArgumentCaptor.forClass(List.class);
+    ArgumentCaptor<List<CloPiLink>> linkCaptor = ArgumentCaptor.captor();
     verify(cloPiLinkRepository).saveAll(linkCaptor.capture());
     assertThat(linkCaptor.getValue().get(0).getCloId()).isEqualTo(NEW_CLO1_ID);
 

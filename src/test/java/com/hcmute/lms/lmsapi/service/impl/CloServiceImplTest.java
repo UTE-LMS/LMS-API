@@ -8,9 +8,9 @@ import static org.mockito.Mockito.when;
 
 import com.hcmute.lms.lmsapi.document.Clo;
 import com.hcmute.lms.lmsapi.document.Syllabus;
-import com.hcmute.lms.lmsapi.dto.CloRequest;
-import com.hcmute.lms.lmsapi.dto.CloResponse;
-import com.hcmute.lms.lmsapi.dto.CloUpdateRequest;
+import com.hcmute.lms.lmsapi.dto.syllabus.CloRequest;
+import com.hcmute.lms.lmsapi.dto.syllabus.CloResponse;
+import com.hcmute.lms.lmsapi.dto.syllabus.CloUpdateRequest;
 import com.hcmute.lms.lmsapi.enums.SyllabusStatus;
 import com.hcmute.lms.lmsapi.exception.AppException;
 import com.hcmute.lms.lmsapi.exception.BusinessRuleViolationException;

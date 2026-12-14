@@ -2,8 +2,8 @@ package com.hcmute.lms.lmsapi.mapper.impl;
 
 import com.hcmute.lms.lmsapi.document.Course;
 import com.hcmute.lms.lmsapi.document.ProgramCourse;
-import com.hcmute.lms.lmsapi.dto.CourseResponse;
-import com.hcmute.lms.lmsapi.dto.ProgramCourseResponse;
+import com.hcmute.lms.lmsapi.dto.program.ProgramCourseResponse;
+import com.hcmute.lms.lmsapi.dto.syllabus.CourseResponse;
 import com.hcmute.lms.lmsapi.mapper.CourseMapper;
 import com.hcmute.lms.lmsapi.mapper.ProgramCourseMapper;
 import java.util.ArrayList;

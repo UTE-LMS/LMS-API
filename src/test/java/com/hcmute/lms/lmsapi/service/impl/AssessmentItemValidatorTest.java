@@ -5,9 +5,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.lenient;
 
 import com.hcmute.lms.lmsapi.document.Clo;
-import com.hcmute.lms.lmsapi.dto.AssessmentCloWeightDto;
-import com.hcmute.lms.lmsapi.dto.AssessmentItemDto;
-import com.hcmute.lms.lmsapi.dto.OutcomeMappingDto;
+import com.hcmute.lms.lmsapi.dto.assessment.AssessmentCloWeightDto;
+import com.hcmute.lms.lmsapi.dto.assessment.AssessmentItemDto;
+import com.hcmute.lms.lmsapi.dto.assessment.OutcomeMappingDto;
 import com.hcmute.lms.lmsapi.exception.BusinessRuleViolationException;
 import com.hcmute.lms.lmsapi.repository.AssessmentRepository;
 import com.hcmute.lms.lmsapi.repository.CloRepository;

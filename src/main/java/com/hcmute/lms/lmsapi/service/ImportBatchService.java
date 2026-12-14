@@ -1,11 +1,11 @@
 package com.hcmute.lms.lmsapi.service;
 
-import com.hcmute.lms.lmsapi.dto.ImportBatchCreateRequest;
-import com.hcmute.lms.lmsapi.dto.ImportBatchResponse;
-import com.hcmute.lms.lmsapi.dto.ImportFilePreviewResponse;
-import com.hcmute.lms.lmsapi.dto.ImportRowErrorResponse;
-import com.hcmute.lms.lmsapi.dto.PageResponse;
-import com.hcmute.lms.lmsapi.dto.UserPrincipal;
+import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
+import com.hcmute.lms.lmsapi.dto.common.PageResponse;
+import com.hcmute.lms.lmsapi.dto.score.ImportBatchCreateRequest;
+import com.hcmute.lms.lmsapi.dto.score.ImportBatchResponse;
+import com.hcmute.lms.lmsapi.dto.score.ImportFilePreviewResponse;
+import com.hcmute.lms.lmsapi.dto.score.ImportRowErrorResponse;
 import java.util.List;
 import org.springframework.data.domain.Pageable;
 

@@ -3,13 +3,13 @@ package com.hcmute.lms.lmsapi.service.impl;
 import com.hcmute.lms.lmsapi.config.JwtConfig;
 import com.hcmute.lms.lmsapi.document.AuditEntity;
 import com.hcmute.lms.lmsapi.document.User;
-import com.hcmute.lms.lmsapi.dto.ChangePasswordRequest;
-import com.hcmute.lms.lmsapi.dto.GoogleLoginRequest;
-import com.hcmute.lms.lmsapi.dto.LoginRequest;
-import com.hcmute.lms.lmsapi.dto.LoginResponse;
-import com.hcmute.lms.lmsapi.dto.UpdateProfileRequest;
-import com.hcmute.lms.lmsapi.dto.UserPrincipal;
-import com.hcmute.lms.lmsapi.dto.UserProfileResponse;
+import com.hcmute.lms.lmsapi.dto.auth.ChangePasswordRequest;
+import com.hcmute.lms.lmsapi.dto.auth.GoogleLoginRequest;
+import com.hcmute.lms.lmsapi.dto.auth.LoginRequest;
+import com.hcmute.lms.lmsapi.dto.auth.LoginResponse;
+import com.hcmute.lms.lmsapi.dto.auth.UpdateProfileRequest;
+import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
+import com.hcmute.lms.lmsapi.dto.auth.UserProfileResponse;
 import com.hcmute.lms.lmsapi.enums.AuditAction;
 import com.hcmute.lms.lmsapi.enums.UserStatus;
 import com.hcmute.lms.lmsapi.exception.BusinessRuleViolationException;
@@ -203,7 +203,7 @@ public class AuthServiceImpl implements AuthService {
         .accessToken(token)
         .tokenType("Bearer")
         .expiresIn(ttl.toSeconds())
-        .user(UserProfileResponse.from(user))
+        .user(toProfileResponse(user))
         .build();
   }
 
@@ -247,7 +247,23 @@ public class AuthServiceImpl implements AuthService {
         resolveClientIp(httpRequest));
 
     log.info("Người dùng '{}' (id={}) đã sửa họ tên", user.getUsername(), user.getId());
-    return UserProfileResponse.from(user);
+    return toProfileResponse(user);
+  }
+
+  private UserProfileResponse toProfileResponse(User user) {
+    return UserProfileResponse.builder()
+        .id(user.getId())
+        .username(user.getUsername())
+        .email(user.getEmail())
+        .fullName(user.getFullName())
+        .status(user.getStatus())
+        .facultyId(user.getFacultyId())
+        .mustChangePassword(user.isMustChangePassword())
+        .roles(
+            user.getRoles() != null
+                ? new java.util.ArrayList<>(user.getRoles())
+                : new java.util.ArrayList<>())
+        .build();
   }
 
   private String resolveClientIp(HttpServletRequest request) {

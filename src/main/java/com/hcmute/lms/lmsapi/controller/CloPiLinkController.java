@@ -1,10 +1,10 @@
 package com.hcmute.lms.lmsapi.controller;
 
-import com.hcmute.lms.lmsapi.dto.AssessmentScoreTemplate;
-import com.hcmute.lms.lmsapi.dto.CloPiLinkImportResponse;
-import com.hcmute.lms.lmsapi.dto.CloPiLinkResponse;
-import com.hcmute.lms.lmsapi.dto.CloPiMatrixResponse;
-import com.hcmute.lms.lmsapi.dto.UserPrincipal;
+import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
+import com.hcmute.lms.lmsapi.dto.score.AssessmentScoreTemplate;
+import com.hcmute.lms.lmsapi.dto.syllabus.CloPiLinkImportResponse;
+import com.hcmute.lms.lmsapi.dto.syllabus.CloPiLinkResponse;
+import com.hcmute.lms.lmsapi.dto.syllabus.CloPiMatrixResponse;
 import com.hcmute.lms.lmsapi.service.CloPiLinkService;
 import com.hcmute.lms.lmsapi.util.ImportTemplateResponses;
 import jakarta.validation.constraints.Pattern;

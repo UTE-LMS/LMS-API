@@ -1,7 +1,7 @@
 package com.hcmute.lms.lmsapi.config;
 
-import com.hcmute.lms.lmsapi.dto.ErrorResponse;
-import com.hcmute.lms.lmsapi.dto.UserPrincipal;
+import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
+import com.hcmute.lms.lmsapi.dto.common.ErrorResponse;
 import com.hcmute.lms.lmsapi.exception.ErrorCode;
 import com.hcmute.lms.lmsapi.filter.MustChangePasswordFilter;
 import com.hcmute.lms.lmsapi.service.AuthSessionService;
@@ -109,6 +109,8 @@ public class SecurityConfig {
                         "/api/v1/courses/{id:[0-9a-fA-F]{24}}",
                         "/api/v1/courses/{id:[0-9a-fA-F]{24}}/syllabi",
                         "/api/v1/syllabi/{id:[0-9a-fA-F]{24}}",
+                        "/api/v1/syllabi/{id:[0-9a-fA-F]{24}}/detail",
+                        "/api/v1/syllabi/{id:[0-9a-fA-F]{24}}/chapters",
                         "/api/v1/syllabi/{id:[0-9a-fA-F]{24}}/clos",
                         "/api/v1/syllabi/{id:[0-9a-fA-F]{24}}/clo-pi-links",
                         "/api/v1/syllabi/{id:[0-9a-fA-F]{24}}/clo-pi-matrix",

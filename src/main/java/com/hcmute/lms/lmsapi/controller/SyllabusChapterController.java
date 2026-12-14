@@ -1,6 +1,6 @@
 package com.hcmute.lms.lmsapi.controller;
 
-import com.hcmute.lms.lmsapi.dto.SyllabusChapterResponse;
+import com.hcmute.lms.lmsapi.dto.syllabus.SyllabusChapterResponse;
 import com.hcmute.lms.lmsapi.service.SyllabusChapterService;
 import jakarta.validation.constraints.Pattern;
 import java.util.List;
