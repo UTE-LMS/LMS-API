@@ -10,6 +10,8 @@ public interface CloPiLinkRepository extends MongoRepository<CloPiLink, String> 
 
   boolean existsByCloIdAndPiId(String cloId, String piId);
 
+  boolean existsBySyllabusIdAndProgramVersionId(String syllabusId, String programVersionId);
+
   List<CloPiLink> findBySyllabusId(String syllabusId);
 
   List<CloPiLink> findBySyllabusIdAndProgramVersionId(String syllabusId, String programVersionId);

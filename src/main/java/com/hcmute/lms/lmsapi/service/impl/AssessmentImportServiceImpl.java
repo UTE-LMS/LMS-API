@@ -31,6 +31,8 @@ import com.hcmute.lms.lmsapi.repository.SyllabusRepository;
 import com.hcmute.lms.lmsapi.service.AssessmentImportService;
 import com.hcmute.lms.lmsapi.service.AuditService;
 import com.hcmute.lms.lmsapi.util.ObjectIdUtils;
+import com.hcmute.lms.lmsapi.util.XlsxCsvConverter;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -54,9 +56,11 @@ import org.springframework.web.multipart.MultipartFile;
 @RequiredArgsConstructor
 public class AssessmentImportServiceImpl implements AssessmentImportService {
 
+  static final String SHEET_ITEMS = "Items";
+  static final String SHEET_CLO_WEIGHTS = "CloWeights";
+
   private static final Pattern ASSESSMENT_CODE_PATTERN = Pattern.compile("^[A-Za-z0-9._-]{1,40}$");
   private static final Pattern ITEM_CODE_PATTERN = Pattern.compile("^[A-Za-z0-9._ -]{1,40}$");
-  private static final double WEIGHT_EPSILON = 1e-6;
 
   private final AssessmentRepository assessmentRepository;
   private final SyllabusRepository syllabusRepository;
@@ -70,91 +74,179 @@ public class AssessmentImportServiceImpl implements AssessmentImportService {
   private final AuditService auditService;
 
   @Override
-  public AssessmentScoreTemplate generateImportTemplateCsv(String syllabusId) {
+  public AssessmentScoreTemplate generateImportTemplateCsv(
+      String syllabusId, List<String> chapterIds, String part) {
+    List<Clo> templateClos = resolveTemplateClos(syllabusId, chapterIds);
+    String normalizedPart =
+        part == null || part.isBlank() ? "items" : part.trim().toLowerCase(Locale.ROOT);
+    return switch (normalizedPart) {
+      case "items" ->
+          new AssessmentScoreTemplate(
+              "assessment-items-template.csv",
+              ("\uFEFF" + buildItemsTemplateBody(templateClos)).getBytes(StandardCharsets.UTF_8));
+      case "cloweights" ->
+          new AssessmentScoreTemplate(
+              "assessment-clo-weights-template.csv",
+              ("\uFEFF" + buildCloWeightsTemplateBody(templateClos))
+                  .getBytes(StandardCharsets.UTF_8));
+      default ->
+          throw new AppException(
+              ErrorCode.VALIDATION_ERROR,
+              HttpStatus.BAD_REQUEST,
+              "Tham số part không hợp lệ: " + part + " (chỉ nhận items hoặc cloWeights)");
+    };
+  }
+
+  @Override
+  public AssessmentScoreTemplate generateImportTemplateXlsx(
+      String syllabusId, List<String> chapterIds) {
+    List<Clo> templateClos = resolveTemplateClos(syllabusId, chapterIds);
+    Map<String, byte[]> sheets = new LinkedHashMap<>();
+    sheets.put(
+        SHEET_ITEMS,
+        buildItemsTemplateBody(templateClos)
+            .replace("\r\n", "\n")
+            .getBytes(StandardCharsets.UTF_8));
+    sheets.put(
+        SHEET_CLO_WEIGHTS,
+        buildCloWeightsTemplateBody(templateClos)
+            .replace("\r\n", "\n")
+            .getBytes(StandardCharsets.UTF_8));
+    return new AssessmentScoreTemplate(
+        "assessment-matrix-template.xlsx", XlsxCsvConverter.fromMultiSheetCsv(sheets));
+  }
+
+  private List<Clo> resolveTemplateClos(String syllabusId, List<String> chapterIds) {
     requireSyllabus(syllabusId);
-    List<Clo> clos =
+    List<Clo> allClos =
         cloRepository.findBySyllabusIdOrderByCodeAsc(syllabusId).stream()
             .sorted(Comparator.comparing(Clo::getCode, SyllabusChapterServiceImpl::compareCloCode))
             .toList();
-    List<SyllabusChapter> chapters = chapterRepository.findBySyllabusIdOrderByCodeAsc(syllabusId);
+    if (chapterIds == null || chapterIds.isEmpty()) {
+      return allClos;
+    }
+    List<String> validChapterIds =
+        chapterCoverageEvaluator.validateChapterIds(syllabusId, chapterIds);
+    Set<String> selectedCloIds = new LinkedHashSet<>();
+    for (SyllabusChapter chapter : chapterRepository.findAllById(validChapterIds)) {
+      if (chapter.getCloIds() != null) {
+        selectedCloIds.addAll(chapter.getCloIds());
+      }
+    }
+    if (selectedCloIds.isEmpty()) {
+      return allClos;
+    }
+    List<Clo> filtered = allClos.stream().filter(c -> selectedCloIds.contains(c.getId())).toList();
+    return filtered.isEmpty() ? allClos : filtered;
+  }
 
+  private static String buildItemsTemplateBody(List<Clo> clos) {
     String firstClo = clos.isEmpty() ? "CLO1" : clos.get(0).getCode();
     String secondClo = clos.size() > 1 ? clos.get(1).getCode() : firstClo;
-    String chapterSample =
-        chapters.isEmpty()
-            ? ""
-            : chapters.stream()
-                .limit(2)
-                .map(SyllabusChapter::getCode)
-                .reduce((a, b) -> a + ";" + b)
-                .orElse("");
-
     StringBuilder sb = new StringBuilder();
-    sb.append('\uFEFF');
-    sb.append("itemCode,bloomLevel,cloCode,maxScore,cloWeight,chapterCodes\r\n");
-    sb.append("C1,2,").append(firstClo).append(",2,0.5,").append(chapterSample).append("\r\n");
+    sb.append("itemCode,bloomLevel,cloCode,maxScore\r\n");
+    sb.append("C1,2,").append(firstClo).append(",2\r\n");
     if (!secondClo.equals(firstClo)) {
-      sb.append("C2,3,").append(firstClo).append(",3,0.5,").append(chapterSample).append("\r\n");
-      sb.append("C2,3,").append(secondClo).append(",2,0.5,").append(chapterSample).append("\r\n");
-      sb.append("C3,4,").append(secondClo).append(",3,0.5,").append(chapterSample).append("\r\n");
+      sb.append("C2,3,").append(firstClo).append(",3\r\n");
+      sb.append("C2,3,").append(secondClo).append(",2\r\n");
+      sb.append("C3,4,").append(secondClo).append(",3\r\n");
     } else {
-      sb.append("C2,3,").append(firstClo).append(",3,0.5,").append(chapterSample).append("\r\n");
+      sb.append("C2,3,").append(firstClo).append(",3\r\n");
     }
+    return sb.toString();
+  }
 
-    return new AssessmentScoreTemplate(
-        "assessment-matrix-template.csv", sb.toString().getBytes(StandardCharsets.UTF_8));
+  private static String buildCloWeightsTemplateBody(List<Clo> clos) {
+    StringBuilder sb = new StringBuilder("cloCode,cloWeight\r\n");
+    if (clos.isEmpty()) {
+      sb.append("CLO1,\r\n");
+    } else {
+      for (Clo clo : clos) {
+        sb.append(clo.getCode()).append(",\r\n");
+      }
+    }
+    return sb.toString();
   }
 
   @Override
   public AssessmentImportPreviewResponse previewSectionImport(
-      String sectionId, AssessmentImportMetadata metadata, MultipartFile file) {
+      String sectionId,
+      AssessmentImportMetadata metadata,
+      MultipartFile file,
+      MultipartFile cloWeightsFile) {
     CourseSection section = requireSection(sectionId);
     validateNewAssessmentMetadata(
         metadata, AssessmentScope.SECTION, section.getSyllabusId(), sectionId);
     ParsedImport parsed =
         parseAndValidate(
-            section.getSyllabusId(), sectionId, null, metadata.getChapterIds(), null, file);
+            section.getSyllabusId(),
+            sectionId,
+            null,
+            metadata.getChapterIds(),
+            null,
+            file,
+            cloWeightsFile);
     return toPreviewResponse(
         section.getSyllabusId(), sectionId, AssessmentScope.SECTION, metadata, parsed);
   }
 
   @Override
   public AssessmentResponse importSectionAssessment(
-      String sectionId, AssessmentImportMetadata metadata, MultipartFile file) {
+      String sectionId,
+      AssessmentImportMetadata metadata,
+      MultipartFile file,
+      MultipartFile cloWeightsFile) {
     CourseSection section = requireSection(sectionId);
     validateNewAssessmentMetadata(
         metadata, AssessmentScope.SECTION, section.getSyllabusId(), sectionId);
     ParsedImport parsed =
         parseAndValidate(
-            section.getSyllabusId(), sectionId, null, metadata.getChapterIds(), null, file);
+            section.getSyllabusId(),
+            sectionId,
+            null,
+            metadata.getChapterIds(),
+            null,
+            file,
+            cloWeightsFile);
     return persistNewAssessment(
         section.getSyllabusId(), sectionId, AssessmentScope.SECTION, metadata, parsed);
   }
 
   @Override
   public AssessmentImportPreviewResponse previewTemplateImport(
-      String syllabusId, AssessmentImportMetadata metadata, MultipartFile file) {
+      String syllabusId,
+      AssessmentImportMetadata metadata,
+      MultipartFile file,
+      MultipartFile cloWeightsFile) {
     requireSyllabus(syllabusId);
     validateNewAssessmentMetadata(metadata, AssessmentScope.SYLLABUS_TEMPLATE, syllabusId, null);
     ParsedImport parsed =
-        parseAndValidate(syllabusId, null, null, metadata.getChapterIds(), null, file);
+        parseAndValidate(
+            syllabusId, null, null, metadata.getChapterIds(), null, file, cloWeightsFile);
     return toPreviewResponse(syllabusId, null, AssessmentScope.SYLLABUS_TEMPLATE, metadata, parsed);
   }
 
   @Override
   public AssessmentResponse importTemplateAssessment(
-      String syllabusId, AssessmentImportMetadata metadata, MultipartFile file) {
+      String syllabusId,
+      AssessmentImportMetadata metadata,
+      MultipartFile file,
+      MultipartFile cloWeightsFile) {
     requireSyllabus(syllabusId);
     validateNewAssessmentMetadata(metadata, AssessmentScope.SYLLABUS_TEMPLATE, syllabusId, null);
     ParsedImport parsed =
-        parseAndValidate(syllabusId, null, null, metadata.getChapterIds(), null, file);
+        parseAndValidate(
+            syllabusId, null, null, metadata.getChapterIds(), null, file, cloWeightsFile);
     return persistNewAssessment(
         syllabusId, null, AssessmentScope.SYLLABUS_TEMPLATE, metadata, parsed);
   }
 
   @Override
   public AssessmentImportPreviewResponse previewItemsImport(
-      String assessmentId, List<String> chapterIds, MultipartFile file) {
+      String assessmentId,
+      List<String> chapterIds,
+      MultipartFile file,
+      MultipartFile cloWeightsFile) {
     Assessment assessment = requireEditableAssessment(assessmentId);
     ParsedImport parsed =
         parseAndValidate(
@@ -163,7 +255,8 @@ public class AssessmentImportServiceImpl implements AssessmentImportService {
             assessment.getId(),
             chapterIds,
             assessment.getChapterIds(),
-            file);
+            file,
+            cloWeightsFile);
     AssessmentImportMetadata meta =
         AssessmentImportMetadata.builder()
             .code(assessment.getCode())
@@ -179,7 +272,10 @@ public class AssessmentImportServiceImpl implements AssessmentImportService {
 
   @Override
   public AssessmentResponse importItemsIntoAssessment(
-      String assessmentId, List<String> chapterIds, MultipartFile file) {
+      String assessmentId,
+      List<String> chapterIds,
+      MultipartFile file,
+      MultipartFile cloWeightsFile) {
     Assessment assessment = requireEditableAssessment(assessmentId);
     ParsedImport parsed =
         parseAndValidate(
@@ -188,7 +284,8 @@ public class AssessmentImportServiceImpl implements AssessmentImportService {
             assessment.getId(),
             chapterIds,
             assessment.getChapterIds(),
-            file);
+            file,
+            cloWeightsFile);
 
     List<AssessmentItem> items = assessmentMapper.toItems(parsed.items());
     assessment.setChapterIds(parsed.chapterIds());
@@ -274,18 +371,15 @@ public class AssessmentImportServiceImpl implements AssessmentImportService {
       String currentAssessmentId,
       List<String> requestedChapterIds,
       List<String> fallbackChapterIds,
-      MultipartFile file) {
-    CsvTextParser.ParsedCsv csv = CsvTextParser.read(file);
+      MultipartFile file,
+      MultipartFile cloWeightsFile) {
+    ParsedSheets sheets = readSheets(file, cloWeightsFile);
+    CsvTextParser.ParsedCsv csv = sheets.itemsCsv();
     CsvTextParser.requireColumns(
         csv.headerIndex(), "itemCode", "bloomLevel", "cloCode", "maxScore");
 
     Map<String, Clo> cloByUpperCode = loadCloMapByCode(syllabusId);
-    Map<String, SyllabusChapter> chapterByUpperCode = loadChapterMapByCode(syllabusId);
-
     Map<String, ItemBuilder> itemBuilders = new LinkedHashMap<>();
-    Map<String, Double> weightByCloId = new LinkedHashMap<>();
-    Set<String> cloIdsWithWeight = new LinkedHashSet<>();
-    Set<String> fileChapterIds = new LinkedHashSet<>();
 
     for (int i = 0; i < csv.rows().size(); i++) {
       int rowNum = i + 2;
@@ -333,37 +427,6 @@ public class AssessmentImportServiceImpl implements AssessmentImportService {
                 + clo.getCode()
                 + "]");
       }
-
-      String rawWeight = CsvTextParser.cell(csv.headerIndex(), row, "cloWeight");
-      if (!rawWeight.isEmpty()) {
-        double weight = CsvTextParser.parseUnitDouble(rawWeight, "cloWeight", rowNum);
-        Double prev = weightByCloId.putIfAbsent(clo.getId(), weight);
-        if (prev != null && Math.abs(prev - weight) > WEIGHT_EPSILON) {
-          throw new BusinessRuleViolationException(
-              "Dòng "
-                  + rowNum
-                  + ": trọng số cloWeight của CLO ["
-                  + clo.getCode()
-                  + "] không nhất quán giữa các dòng");
-        }
-        cloIdsWithWeight.add(clo.getId());
-      }
-
-      String rawChapterCodes = CsvTextParser.cell(csv.headerIndex(), row, "chapterCodes");
-      if (!rawChapterCodes.isEmpty()) {
-        for (String token : rawChapterCodes.split("[;|]")) {
-          String chCode = token.trim();
-          if (chCode.isEmpty()) {
-            continue;
-          }
-          SyllabusChapter chapter = chapterByUpperCode.get(chCode.toUpperCase(Locale.ROOT));
-          if (chapter == null) {
-            throw new BusinessRuleViolationException(
-                "Dòng " + rowNum + ": không tìm thấy chương '" + chCode + "' trong đề cương");
-          }
-          fileChapterIds.add(chapter.getId());
-        }
-      }
     }
 
     if (itemBuilders.isEmpty()) {
@@ -379,23 +442,11 @@ public class AssessmentImportServiceImpl implements AssessmentImportService {
     }
 
     List<String> warnings = new ArrayList<>();
-    List<AssessmentCloWeightDto> cloWeights = new ArrayList<>();
-    if (!cloIdsWithWeight.isEmpty()) {
-      if (!cloIdsWithWeight.equals(allItemCloIds)) {
-        throw new BusinessRuleViolationException(
-            "Khi khai báo cột cloWeight trong tệp, phải khai báo trọng số cho đầy đủ mọi CLO xuất hiện trong câu hỏi");
-      }
-      for (String cloId : allItemCloIds) {
-        cloWeights.add(
-            AssessmentCloWeightDto.builder().cloId(cloId).weight(weightByCloId.get(cloId)).build());
-      }
-    } else {
-      warnings.add(
-          "Tệp chưa khai báo cột cloWeight — cần bổ sung trọng số CLO trước khi khóa ma trận.");
-    }
+    List<AssessmentCloWeightDto> cloWeights =
+        parseCloWeights(sheets.cloWeightsCsv(), cloByUpperCode, allItemCloIds, warnings);
 
     List<String> resolvedChapterIds =
-        resolveChapterIds(syllabusId, requestedChapterIds, fileChapterIds, fallbackChapterIds);
+        resolveChapterIds(syllabusId, requestedChapterIds, fallbackChapterIds);
 
     itemValidator.validate(syllabusId, items);
     if (!cloWeights.isEmpty()) {
@@ -420,16 +471,146 @@ public class AssessmentImportServiceImpl implements AssessmentImportService {
         resolvedChapterIds, items, cloWeights, coverageResponse, chapterCoverage, warnings);
   }
 
+  private ParsedSheets readSheets(MultipartFile file, MultipartFile cloWeightsFile) {
+    if (file == null || file.isEmpty()) {
+      throw new BusinessRuleViolationException("Tệp import bài đánh giá không được để trống");
+    }
+    String fileName = file.getOriginalFilename();
+    String lowerName = fileName == null ? "" : fileName.toLowerCase(Locale.ROOT);
+    if (lowerName.endsWith(".xls")) {
+      throw new AppException(
+          ErrorCode.VALIDATION_ERROR,
+          HttpStatus.BAD_REQUEST,
+          "Chưa hỗ trợ tệp .xls (Excel cũ). Hãy mở bằng Excel và lưu thành .xlsx hoặc .csv");
+    }
+    if (lowerName.endsWith(".xlsx")) {
+      if (cloWeightsFile != null && !cloWeightsFile.isEmpty()) {
+        throw new BusinessRuleViolationException(
+            "Khi tải lên tệp Excel .xlsx không gửi kèm tệp cloWeightsFile riêng; hãy đặt 2 sheet Items và CloWeights trong cùng tệp .xlsx");
+      }
+      byte[] rawBytes;
+      try {
+        rawBytes = file.getBytes();
+      } catch (IOException ex) {
+        throw new AppException(
+            ErrorCode.VALIDATION_ERROR,
+            HttpStatus.BAD_REQUEST,
+            "Không đọc được nội dung tệp tải lên");
+      }
+      List<String> sheetNames = XlsxCsvConverter.getSheetNames(rawBytes);
+      if (sheetNames.size() > 1) {
+        boolean hasItems = sheetNames.stream().anyMatch(s -> s.equalsIgnoreCase(SHEET_ITEMS));
+        boolean hasWeights =
+            sheetNames.stream().anyMatch(s -> s.equalsIgnoreCase(SHEET_CLO_WEIGHTS));
+        if (!hasItems || !hasWeights) {
+          throw new BusinessRuleViolationException(
+              "Tệp Excel nhiều trang tính cần có đủ 2 sheet 'Items' và 'CloWeights'");
+        }
+        return new ParsedSheets(
+            CsvTextParser.readBytes(XlsxCsvConverter.toCsvBySheetName(rawBytes, SHEET_ITEMS)),
+            CsvTextParser.readBytes(
+                XlsxCsvConverter.toCsvBySheetName(rawBytes, SHEET_CLO_WEIGHTS)));
+      }
+      return new ParsedSheets(CsvTextParser.read(file), null);
+    }
+
+    CsvTextParser.ParsedCsv itemsCsv = CsvTextParser.read(file);
+    CsvTextParser.ParsedCsv weightsCsv = null;
+    if (cloWeightsFile != null && !cloWeightsFile.isEmpty()) {
+      String wName = cloWeightsFile.getOriginalFilename();
+      String wLower = wName == null ? "" : wName.toLowerCase(Locale.ROOT);
+      if (wLower.endsWith(".xlsx") || wLower.endsWith(".xls")) {
+        throw new BusinessRuleViolationException(
+            "Tệp trọng số CLO đi kèm CSV phải có định dạng .csv");
+      }
+      weightsCsv = CsvTextParser.read(cloWeightsFile);
+    }
+    return new ParsedSheets(itemsCsv, weightsCsv);
+  }
+
+  private List<AssessmentCloWeightDto> parseCloWeights(
+      CsvTextParser.ParsedCsv weightsCsv,
+      Map<String, Clo> cloByUpperCode,
+      Set<String> allItemCloIds,
+      List<String> warnings) {
+    if (weightsCsv == null) {
+      warnings.add(
+          "Tệp chưa khai báo sheet CloWeights — cần bổ sung trọng số CLO trước khi khóa ma trận.");
+      return List.of();
+    }
+    CsvTextParser.requireColumns(weightsCsv.headerIndex(), "cloCode", "cloWeight");
+    Map<String, Double> weightByCloId = new LinkedHashMap<>();
+    Set<String> seenCloCodes = new LinkedHashSet<>();
+
+    for (int i = 0; i < weightsCsv.rows().size(); i++) {
+      int rowNum = i + 2;
+      List<String> row = weightsCsv.rows().get(i);
+      String cloCode = CsvTextParser.cell(weightsCsv.headerIndex(), row, "cloCode");
+      if (cloCode.isEmpty()) {
+        throw new BusinessRuleViolationException(
+            "Sheet CloWeights dòng " + rowNum + ": thiếu cloCode");
+      }
+      String upper = cloCode.toUpperCase(Locale.ROOT);
+      Clo clo = cloByUpperCode.get(upper);
+      if (clo == null) {
+        throw new BusinessRuleViolationException(
+            "Sheet CloWeights dòng "
+                + rowNum
+                + ": không tìm thấy CLO '"
+                + cloCode
+                + "' trong đề cương");
+      }
+      if (!seenCloCodes.add(upper)) {
+        throw new BusinessRuleViolationException(
+            "Sheet CloWeights dòng " + rowNum + ": mã CLO [" + clo.getCode() + "] bị trùng");
+      }
+      String rawWeight = CsvTextParser.cell(weightsCsv.headerIndex(), row, "cloWeight");
+      if (rawWeight.isEmpty()) {
+        continue;
+      }
+      double weight = CsvTextParser.parseUnitDouble(rawWeight, "cloWeight", rowNum);
+      weightByCloId.put(clo.getId(), weight);
+    }
+
+    if (weightByCloId.isEmpty()) {
+      warnings.add(
+          "Tệp chưa khai báo trọng số CLO — cần bổ sung trọng số CLO trước khi khóa ma trận.");
+      return List.of();
+    }
+
+    if (!weightByCloId.keySet().containsAll(allItemCloIds)) {
+      throw new BusinessRuleViolationException(
+          "Khi khai báo trọng số trong sheet CloWeights, phải khai báo đầy đủ cho mọi CLO xuất hiện trong câu hỏi");
+    }
+    for (String cloId : weightByCloId.keySet()) {
+      if (!allItemCloIds.contains(cloId)) {
+        String code =
+            cloByUpperCode.values().stream()
+                .filter(c -> c.getId().equals(cloId))
+                .map(Clo::getCode)
+                .findFirst()
+                .orElse(cloId);
+        throw new BusinessRuleViolationException(
+            "Sheet CloWeights khai báo trọng số cho CLO ["
+                + code
+                + "] nhưng CLO này không xuất hiện trong câu hỏi nào");
+      }
+    }
+
+    List<AssessmentCloWeightDto> cloWeights = new ArrayList<>();
+    for (String cloId : allItemCloIds) {
+      cloWeights.add(
+          AssessmentCloWeightDto.builder().cloId(cloId).weight(weightByCloId.get(cloId)).build());
+    }
+    return cloWeights;
+  }
+
   private List<String> resolveChapterIds(
-      String syllabusId,
-      List<String> requestedChapterIds,
-      Set<String> fileChapterIds,
-      List<String> fallbackChapterIds) {
+      String syllabusId, List<String> requestedChapterIds, List<String> fallbackChapterIds) {
     Set<String> merged = new LinkedHashSet<>();
     if (requestedChapterIds != null) {
       merged.addAll(chapterCoverageEvaluator.validateChapterIds(syllabusId, requestedChapterIds));
     }
-    merged.addAll(fileChapterIds);
     if (merged.isEmpty() && requestedChapterIds == null && fallbackChapterIds != null) {
       merged.addAll(fallbackChapterIds);
     }
@@ -546,16 +727,6 @@ public class AssessmentImportServiceImpl implements AssessmentImportService {
     return map;
   }
 
-  private Map<String, SyllabusChapter> loadChapterMapByCode(String syllabusId) {
-    Map<String, SyllabusChapter> map = new HashMap<>();
-    for (SyllabusChapter chapter : chapterRepository.findBySyllabusIdOrderByCodeAsc(syllabusId)) {
-      if (chapter.getCode() != null) {
-        map.put(chapter.getCode().trim().toUpperCase(Locale.ROOT), chapter);
-      }
-    }
-    return map;
-  }
-
   private void requireSyllabus(String syllabusId) {
     ObjectIdUtils.requireValid(syllabusId, "syllabusId");
     if (!syllabusRepository.existsById(syllabusId)) {
@@ -623,6 +794,9 @@ public class AssessmentImportServiceImpl implements AssessmentImportService {
           .build();
     }
   }
+
+  private record ParsedSheets(
+      CsvTextParser.ParsedCsv itemsCsv, CsvTextParser.ParsedCsv cloWeightsCsv) {}
 
   private record ParsedImport(
       List<String> chapterIds,

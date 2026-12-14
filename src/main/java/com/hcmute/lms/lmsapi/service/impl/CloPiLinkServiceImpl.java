@@ -16,6 +16,7 @@ import com.hcmute.lms.lmsapi.dto.CloPiMatrixResponse;
 import com.hcmute.lms.lmsapi.dto.CloResponse;
 import com.hcmute.lms.lmsapi.dto.PiResponse;
 import com.hcmute.lms.lmsapi.enums.AuditAction;
+import com.hcmute.lms.lmsapi.enums.ProgramVersionStatus;
 import com.hcmute.lms.lmsapi.enums.SyllabusStatus;
 import com.hcmute.lms.lmsapi.exception.AppException;
 import com.hcmute.lms.lmsapi.exception.BusinessRuleViolationException;
@@ -183,7 +184,7 @@ public class CloPiLinkServiceImpl implements CloPiLinkService {
     Syllabus syllabus = requireSyllabus(syllabusId);
     if (syllabus.getStatus() == SyllabusStatus.ARCHIVED) {
       throw new BusinessRuleViolationException(
-          "Đề cương đã lưu trữ (ARCHIVED), không thể cập nhật ánh xạ CLO-PI");
+          "SYLLABUS_LOCKED", "Đề cương đã lưu trữ (ARCHIVED), không thể cập nhật ánh xạ CLO-PI");
     }
 
     ObjectIdUtils.requireValid(programVersionId, "programVersionId");
@@ -193,6 +194,18 @@ public class CloPiLinkServiceImpl implements CloPiLinkService {
             .findById(cleanPvId)
             .orElseThrow(
                 () -> new ResourceNotFoundException("Phiên bản CTĐT không tồn tại: " + cleanPvId));
+    if (pv.getStatus() == ProgramVersionStatus.ARCHIVED) {
+      throw new BusinessRuleViolationException(
+          "PROGRAM_VERSION_LOCKED",
+          "Phiên bản CTĐT đã lưu trữ (ARCHIVED), không thể cập nhật ánh xạ CLO-PI");
+    }
+    if ((syllabus.getStatus() == SyllabusStatus.CONFIRMED
+            || pv.getStatus() == ProgramVersionStatus.ACTIVE)
+        && cloPiLinkRepository.existsBySyllabusIdAndProgramVersionId(syllabusId, cleanPvId)) {
+      throw new BusinessRuleViolationException(
+          "CLO_PI_LINK_LOCKED",
+          "Ánh xạ CLO-PI giữa đề cương và phiên bản CTĐT này đã được thiết lập và khóa, không thể import đè lại");
+    }
 
     if (syllabus.getCourseId() != null
         && !programCourseRepository.existsByProgramVersionIdAndCourseId(
@@ -299,11 +312,29 @@ public class CloPiLinkServiceImpl implements CloPiLinkService {
   @Override
   public CloPiLinkResponse createLink(String syllabusId, CloPiLinkRequest request) {
     Syllabus syllabus = requireSyllabus(syllabusId);
+    if (syllabus.getStatus() == SyllabusStatus.ARCHIVED) {
+      throw new BusinessRuleViolationException(
+          "SYLLABUS_LOCKED", "Đề cương đã lưu trữ (ARCHIVED), không thể cập nhật ánh xạ CLO-PI");
+    }
 
     ObjectIdUtils.requireValid(request.getProgramVersionId(), "programVersionId");
-    if (!programVersionRepository.existsById(request.getProgramVersionId())) {
-      throw new ResourceNotFoundException(
-          "Phiên bản CTĐT không tồn tại: " + request.getProgramVersionId());
+    ProgramVersion pv =
+        programVersionRepository
+            .findById(request.getProgramVersionId())
+            .orElseThrow(
+                () ->
+                    new ResourceNotFoundException(
+                        "Phiên bản CTĐT không tồn tại: " + request.getProgramVersionId()));
+    if (pv.getStatus() == ProgramVersionStatus.ARCHIVED) {
+      throw new BusinessRuleViolationException(
+          "PROGRAM_VERSION_LOCKED",
+          "Phiên bản CTĐT đã lưu trữ (ARCHIVED), không thể cập nhật ánh xạ CLO-PI");
+    }
+    if (syllabus.getStatus() == SyllabusStatus.CONFIRMED
+        || pv.getStatus() == ProgramVersionStatus.ACTIVE) {
+      throw new BusinessRuleViolationException(
+          "CLO_PI_LINK_LOCKED",
+          "Không thể thêm thủ công liên kết CLO-PI khi đề cương đã CONFIRMED hoặc phiên bản CTĐT đang ACTIVE");
     }
 
     // TD-28: Kiểm tra học phần của đề cương phải thuộc phiên bản CTĐT được liên kết
@@ -360,8 +391,31 @@ public class CloPiLinkServiceImpl implements CloPiLinkService {
   @Override
   public void deleteLink(String id) {
     ObjectIdUtils.requireValid(id, "cloPiLinkId");
-    if (!cloPiLinkRepository.existsById(id)) {
-      throw new ResourceNotFoundException("Liên kết CLO-PI không tồn tại: " + id);
+    CloPiLink link =
+        cloPiLinkRepository
+            .findById(id)
+            .orElseThrow(
+                () -> new ResourceNotFoundException("Liên kết CLO-PI không tồn tại: " + id));
+    if (link.getSyllabusId() != null) {
+      Syllabus syllabus = syllabusRepository.findById(link.getSyllabusId()).orElse(null);
+      if (syllabus != null
+          && (syllabus.getStatus() == SyllabusStatus.CONFIRMED
+              || syllabus.getStatus() == SyllabusStatus.ARCHIVED)) {
+        throw new BusinessRuleViolationException(
+            "CLO_PI_LINK_LOCKED",
+            "Liên kết CLO-PI đã bị khóa theo trạng thái đề cương, không thể xóa");
+      }
+    }
+    if (link.getProgramVersionId() != null) {
+      ProgramVersion pv =
+          programVersionRepository.findById(link.getProgramVersionId()).orElse(null);
+      if (pv != null
+          && (pv.getStatus() == ProgramVersionStatus.ACTIVE
+              || pv.getStatus() == ProgramVersionStatus.ARCHIVED)) {
+        throw new BusinessRuleViolationException(
+            "CLO_PI_LINK_LOCKED",
+            "Liên kết CLO-PI đã bị khóa theo trạng thái phiên bản CTĐT, không thể xóa");
+      }
     }
     cloPiLinkRepository.deleteById(id);
     log.info("Đã xóa liên kết CLO-PI id=[{}]", id);

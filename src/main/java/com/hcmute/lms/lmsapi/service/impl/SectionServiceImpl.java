@@ -291,6 +291,15 @@ public class SectionServiceImpl implements SectionService {
   @Override
   public SectionResponse updateStatus(
       String id, SectionStatusUpdateRequest request, String actorUsername) {
+    return updateStatus(id, request, actorUsername, true);
+  }
+
+  @Override
+  public SectionResponse updateStatus(
+      String id,
+      SectionStatusUpdateRequest request,
+      String actorUsername,
+      boolean canReopenLocked) {
     CourseSection section = requireSection(id);
     SectionStatus current = section.getStatus();
     SectionStatus target = request.getStatus();
@@ -299,11 +308,16 @@ public class SectionServiceImpl implements SectionService {
       return toResponse(section);
     }
 
-    // Mở lại lớp đã khóa sổ điểm phải có lý do giải trình (cùng quy tắc US-18/AC-3 của học kỳ)
-    if (current == SectionStatus.LOCKED
-        && (request.getReason() == null || request.getReason().isBlank())) {
-      throw new BusinessRuleViolationException(
-          "Cần nêu rõ lý do giải trình khi mở lại lớp học phần đã khóa sổ điểm");
+    if (current == SectionStatus.LOCKED) {
+      if (!canReopenLocked) {
+        throw new AccessDeniedException(
+            "Giảng viên không có quyền mở lại lớp học phần đã khóa sổ điểm (LOCKED); vui lòng liên hệ Trưởng/Phó khoa");
+      }
+      // Mở lại lớp đã khóa sổ điểm phải có lý do giải trình (cùng quy tắc US-18/AC-3 của học kỳ)
+      if (request.getReason() == null || request.getReason().isBlank()) {
+        throw new BusinessRuleViolationException(
+            "Cần nêu rõ lý do giải trình khi mở lại lớp học phần đã khóa sổ điểm");
+      }
     }
 
     section.setStatus(target);

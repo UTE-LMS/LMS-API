@@ -267,8 +267,8 @@ class ImportBatchOverwriteIntegrationTest extends ScoreImportIntegrationBase {
 
   @Test
   @DisplayName(
-      "Bài đánh giá DRAFT, đề cương ARCHIVED hoặc CTĐT ARCHIVED chặn import OVERWRITE -> 422")
-  void overwrite_lockedParents_return422() throws Exception {
+      "Bài đánh giá DRAFT chặn import OVERWRITE -> 422; đề cương ARCHIVED và CTĐT ARCHIVED vẫn cho phép nhập/ghi đè điểm")
+  void overwrite_lockedParents_behavior() throws Exception {
     assessment.setStatus(AssessmentStatus.DRAFT);
     assessment = mongo().save(assessment);
     mockMvc
@@ -298,10 +298,9 @@ class ImportBatchOverwriteIntegrationTest extends ScoreImportIntegrationBase {
                     assessment.getId(),
                     csv(s1.getStudentCode() + ",4,6"))
                 .param("reimportPolicy", "OVERWRITE")
-                .param("reason", "Phúc khảo")
+                .param("reason", "Phúc khảo khi đề cương ARCHIVED")
                 .param("columnMapping", defaultMapping()))
-        .andExpect(status().isUnprocessableEntity())
-        .andExpect(jsonPath("$.message").value(containsString("SYLLABUS_LOCKED")));
+        .andExpect(status().isCreated());
     syllabus.setStatus(SyllabusStatus.CONFIRMED);
     mongo().save(syllabus);
 
@@ -317,12 +316,11 @@ class ImportBatchOverwriteIntegrationTest extends ScoreImportIntegrationBase {
                     lecturerToken,
                     section.getId(),
                     assessment.getId(),
-                    csv(s1.getStudentCode() + ",4,6"))
+                    csv(s1.getStudentCode() + ",5,7"))
                 .param("reimportPolicy", "OVERWRITE")
-                .param("reason", "Phúc khảo")
+                .param("reason", "Phúc khảo khi CTĐT ARCHIVED")
                 .param("columnMapping", defaultMapping()))
-        .andExpect(status().isUnprocessableEntity())
-        .andExpect(jsonPath("$.message").value(containsString("PROGRAM_VERSION_LOCKED")));
+        .andExpect(status().isCreated());
   }
 
   @Test

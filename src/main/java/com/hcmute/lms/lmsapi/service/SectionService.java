@@ -65,7 +65,13 @@ public interface SectionService {
 
   SectionResponse updateLecturers(String id, SectionUpdateRequest request);
 
-  SectionResponse updateStatus(String id, SectionStatusUpdateRequest request, String actorUsername);
+  default SectionResponse updateStatus(
+      String id, SectionStatusUpdateRequest request, String actorUsername) {
+    return updateStatus(id, request, actorUsername, true);
+  }
+
+  SectionResponse updateStatus(
+      String id, SectionStatusUpdateRequest request, String actorUsername, boolean canReopenLocked);
 
   AssessmentScoreTemplate generateTemplateCsv();
 
