@@ -326,7 +326,7 @@ class FacultyAndDecentralizedRbacIntegrationTest extends IntegrationTestBase {
   }
 
   @Test
-  void lockingSyllabusOrProgramVersionBlocksLecturerScoreImport() throws Exception {
+  void lockingSyllabusOrProgramVersionStillAllowsLecturerScoreImport() throws Exception {
     String fCode = ("FL_" + fixtures.code("LC")).toUpperCase();
     if (fCode.length() > 20) fCode = fCode.substring(0, 20);
     Faculty f1 =
@@ -395,10 +395,11 @@ class FacultyAndDecentralizedRbacIntegrationTest extends IntegrationTestBase {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.status").value("ARCHIVED"));
 
-    // Giảng viên cố import điểm vào lớp thuộc đề cương đã khóa -> bị chặn 422
+    // Giảng viên vẫn import điểm được vào lớp thuộc đề cương đã khóa (ARCHIVED)
+    String csvHeader = "MaSV,Q1 - " + clo.getCode() + " (Max: 10)\n";
     MockMultipartFile scoreFile =
         new MockMultipartFile(
-            "file", "scores.csv", "text/csv", "studentCode,Q1\n20110001,8\n".getBytes());
+            "file", "scores.csv", "text/csv", (csvHeader + "20110001,8\n").getBytes());
     mockMvc
         .perform(
             multipart(
@@ -408,14 +409,32 @@ class FacultyAndDecentralizedRbacIntegrationTest extends IntegrationTestBase {
                         + assessment.getId()
                         + "/import-batches")
                 .file(scoreFile)
+                .param("reimportPolicy", "REJECT_ON_CONFLICT")
                 .header(HttpHeaders.AUTHORIZATION, lecturerBearer))
-        .andExpect(status().isUnprocessableEntity());
+        .andExpect(status().isCreated());
 
     // PM khóa luôn Phiên bản CTĐT (/lock)
     mockMvc
         .perform(putAs(pmBearer, "/api/v1/program-versions/" + pv.getId() + "/lock", "{}"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.status").value("ARCHIVED"));
+
+    // Giảng viên vẫn import điểm được khi cả đề cương lẫn phiên bản CTĐT đều ARCHIVED
+    MockMultipartFile scoreFileAfterPvLock =
+        new MockMultipartFile(
+            "file", "scores2.csv", "text/csv", (csvHeader + "20110001,9\n").getBytes());
+    mockMvc
+        .perform(
+            multipart(
+                    "/api/v1/sections/"
+                        + section.getId()
+                        + "/assessments/"
+                        + assessment.getId()
+                        + "/import-batches")
+                .file(scoreFileAfterPvLock)
+                .param("reimportPolicy", "REJECT_ON_CONFLICT")
+                .header(HttpHeaders.AUTHORIZATION, lecturerBearer))
+        .andExpect(status().isCreated());
 
     assertThat(facultyRepository.findById(f1.getId())).isPresent();
   }
