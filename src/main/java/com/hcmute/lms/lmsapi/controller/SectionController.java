@@ -1,14 +1,14 @@
 package com.hcmute.lms.lmsapi.controller;
 
-import com.hcmute.lms.lmsapi.dto.AssessmentScoreTemplate;
-import com.hcmute.lms.lmsapi.dto.CsvImportResultResponse;
-import com.hcmute.lms.lmsapi.dto.PageResponse;
-import com.hcmute.lms.lmsapi.dto.SectionRequest;
-import com.hcmute.lms.lmsapi.dto.SectionResponse;
-import com.hcmute.lms.lmsapi.dto.SectionStatusUpdateRequest;
-import com.hcmute.lms.lmsapi.dto.SectionUpdateRequest;
-import com.hcmute.lms.lmsapi.dto.UserPrincipal;
-import com.hcmute.lms.lmsapi.dto.UserResponse;
+import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
+import com.hcmute.lms.lmsapi.dto.auth.UserResponse;
+import com.hcmute.lms.lmsapi.dto.common.CsvImportResultResponse;
+import com.hcmute.lms.lmsapi.dto.common.PageResponse;
+import com.hcmute.lms.lmsapi.dto.score.AssessmentScoreTemplate;
+import com.hcmute.lms.lmsapi.dto.section.SectionRequest;
+import com.hcmute.lms.lmsapi.dto.section.SectionResponse;
+import com.hcmute.lms.lmsapi.dto.section.SectionStatusUpdateRequest;
+import com.hcmute.lms.lmsapi.dto.section.SectionUpdateRequest;
 import com.hcmute.lms.lmsapi.service.ScopeAuthorizationService;
 import com.hcmute.lms.lmsapi.service.SectionService;
 import com.hcmute.lms.lmsapi.util.ImportTemplateResponses;
@@ -85,7 +85,7 @@ public class SectionController {
   @GetMapping("/{id}/assessments-workspace")
   @PreAuthorize(
       "@scopeAuthorizationService.canAccessSection(authentication.principal, #id, T(com.hcmute.lms.lmsapi.enums.AccessType).READ)")
-  public ResponseEntity<com.hcmute.lms.lmsapi.dto.SectionAssessmentsWorkspaceResponse>
+  public ResponseEntity<com.hcmute.lms.lmsapi.dto.section.SectionAssessmentsWorkspaceResponse>
       getAssessmentsWorkspace(
           @PathVariable("id")
               @Pattern(

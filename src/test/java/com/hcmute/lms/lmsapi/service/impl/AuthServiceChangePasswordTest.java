@@ -10,9 +10,9 @@ import static org.mockito.Mockito.when;
 
 import com.hcmute.lms.lmsapi.config.JwtConfig;
 import com.hcmute.lms.lmsapi.document.User;
-import com.hcmute.lms.lmsapi.dto.ChangePasswordRequest;
-import com.hcmute.lms.lmsapi.dto.LoginResponse;
-import com.hcmute.lms.lmsapi.dto.UserPrincipal;
+import com.hcmute.lms.lmsapi.dto.auth.ChangePasswordRequest;
+import com.hcmute.lms.lmsapi.dto.auth.LoginResponse;
+import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
 import com.hcmute.lms.lmsapi.enums.AuditAction;
 import com.hcmute.lms.lmsapi.enums.Role;
 import com.hcmute.lms.lmsapi.exception.BusinessRuleViolationException;
@@ -72,7 +72,18 @@ class AuthServiceChangePasswordTest {
             .mustChangePassword(true)
             .roles(List.of(Role.LECTURER))
             .build();
-    principal = UserPrincipal.from(user);
+    principal =
+        UserPrincipal.builder()
+            .id(user.getId())
+            .username(user.getUsername())
+            .email(user.getEmail())
+            .fullName(user.getFullName())
+            .status(user.getStatus())
+            .tokenVersion(user.getTokenVersion())
+            .facultyId(user.getFacultyId())
+            .mustChangePassword(user.isMustChangePassword())
+            .roles(user.getRoles())
+            .build();
   }
 
   private ChangePasswordRequest request(String current, String next) {

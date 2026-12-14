@@ -9,9 +9,9 @@ import com.hcmute.lms.lmsapi.document.AssessmentCloWeight;
 import com.hcmute.lms.lmsapi.document.AssessmentItem;
 import com.hcmute.lms.lmsapi.document.Clo;
 import com.hcmute.lms.lmsapi.document.OutcomeMapping;
-import com.hcmute.lms.lmsapi.dto.AssessmentResponse;
-import com.hcmute.lms.lmsapi.dto.CoverageResponse;
-import com.hcmute.lms.lmsapi.dto.SectionCloWeightTotalResponse;
+import com.hcmute.lms.lmsapi.dto.assessment.AssessmentResponse;
+import com.hcmute.lms.lmsapi.dto.assessment.CoverageResponse;
+import com.hcmute.lms.lmsapi.dto.section.SectionCloWeightTotalResponse;
 import com.hcmute.lms.lmsapi.enums.AssessmentScope;
 import com.hcmute.lms.lmsapi.enums.AssessmentStatus;
 import com.hcmute.lms.lmsapi.mapper.impl.AssessmentMapperImpl;
@@ -60,6 +60,10 @@ class AssessmentCloEnrichmentTest {
     AssessmentCoverageCalculator coverageCalculator = new AssessmentCoverageCalculator();
     AssessmentChapterCoverageEvaluator chapterEvaluator =
         new AssessmentChapterCoverageEvaluator(chapterRepository, cloRepository);
+    AssessmentMapperImpl mapper = new AssessmentMapperImpl();
+    AssessmentQueryAssembler queryAssembler =
+        new AssessmentQueryAssembler(
+            assessmentRepository, cloRepository, coverageCalculator, chapterEvaluator, mapper);
     service =
         new AssessmentServiceImpl(
             assessmentRepository,
@@ -70,9 +74,10 @@ class AssessmentCloEnrichmentTest {
             validator,
             coverageCalculator,
             chapterEvaluator,
-            new AssessmentMapperImpl(),
+            mapper,
             auditService,
-            scoreQueryHelper);
+            scoreQueryHelper,
+            queryAssembler);
   }
 
   private Clo clo(String id, String code) {

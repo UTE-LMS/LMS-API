@@ -1,6 +1,6 @@
 package com.hcmute.lms.lmsapi.service;
 
-import com.hcmute.lms.lmsapi.dto.UserPrincipal;
+import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.oauth2.jwt.Jwt;
 

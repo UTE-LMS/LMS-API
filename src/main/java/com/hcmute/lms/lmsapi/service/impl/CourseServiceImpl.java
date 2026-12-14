@@ -3,12 +3,13 @@ package com.hcmute.lms.lmsapi.service.impl;
 import com.hcmute.lms.lmsapi.document.Course;
 import com.hcmute.lms.lmsapi.document.ProgramCourse;
 import com.hcmute.lms.lmsapi.document.User;
-import com.hcmute.lms.lmsapi.dto.AssessmentScoreTemplate;
-import com.hcmute.lms.lmsapi.dto.CourseImportResultResponse;
-import com.hcmute.lms.lmsapi.dto.CourseRequest;
-import com.hcmute.lms.lmsapi.dto.CourseResponse;
-import com.hcmute.lms.lmsapi.dto.CourseUpdateRequest;
-import com.hcmute.lms.lmsapi.dto.PageResponse;
+import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
+import com.hcmute.lms.lmsapi.dto.common.PageResponse;
+import com.hcmute.lms.lmsapi.dto.score.AssessmentScoreTemplate;
+import com.hcmute.lms.lmsapi.dto.syllabus.CourseImportResultResponse;
+import com.hcmute.lms.lmsapi.dto.syllabus.CourseRequest;
+import com.hcmute.lms.lmsapi.dto.syllabus.CourseResponse;
+import com.hcmute.lms.lmsapi.dto.syllabus.CourseUpdateRequest;
 import com.hcmute.lms.lmsapi.enums.AuditAction;
 import com.hcmute.lms.lmsapi.enums.ProgramVersionStatus;
 import com.hcmute.lms.lmsapi.enums.Role;
@@ -47,6 +48,7 @@ import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -149,6 +151,19 @@ public class CourseServiceImpl implements CourseService {
 
   @Override
   public CourseResponse createCourse(CourseRequest request) {
+    return createCourse(request, null);
+  }
+
+  @Override
+  public CourseResponse createCourse(CourseRequest request, UserPrincipal principal) {
+    if (principal != null && !principal.isAdmin()) {
+      if (principal.getFacultyId() == null) {
+        throw new AccessDeniedException("Tài khoản quản lý Khoa chưa được gán vào Khoa nào");
+      }
+      if (request.getFacultyId() == null) {
+        request.setFacultyId(principal.getFacultyId());
+      }
+    }
     String code = request.getCode().trim();
     if (courseRepository.existsByCode(code)) {
       throw conflict(code);
@@ -186,11 +201,25 @@ public class CourseServiceImpl implements CourseService {
 
   @Override
   public CourseResponse updateCourse(String id, CourseUpdateRequest request) {
+    return updateCourse(id, request, null);
+  }
+
+  @Override
+  public CourseResponse updateCourse(
+      String id, CourseUpdateRequest request, UserPrincipal principal) {
     ObjectIdUtils.requireValid(id, "id");
     Course course =
         courseRepository
             .findById(id)
             .orElseThrow(() -> new ResourceNotFoundException("Course", "id", id));
+
+    if (principal != null
+        && !principal.isAdmin()
+        && request.getFacultyId() != null
+        && !request.getFacultyId().equals(course.getFacultyId())) {
+      throw new AccessDeniedException(
+          "Quản lý Khoa không có quyền chuyển Khoa chủ quản của học phần");
+    }
 
     String newName = request.getName().trim();
     boolean coreContentChanged =
@@ -360,5 +389,21 @@ public class CourseServiceImpl implements CourseService {
   public CourseImportResultResponse importCourses(
       MultipartFile file, String facultyId, boolean allowRowFacultyCode) {
     return courseImportHelper.importCourses(file, facultyId, allowRowFacultyCode);
+  }
+
+  @Override
+  public CourseImportResultResponse importCourses(
+      MultipartFile file, String facultyId, UserPrincipal principal) {
+    boolean isAdmin = principal != null && principal.isAdmin();
+    String effectiveFacultyId = facultyId;
+    if (principal != null && !isAdmin) {
+      if (principal.getFacultyId() == null) {
+        throw new AccessDeniedException("Tài khoản quản lý Khoa chưa được gán vào Khoa nào");
+      }
+      if (effectiveFacultyId == null) {
+        effectiveFacultyId = principal.getFacultyId();
+      }
+    }
+    return courseImportHelper.importCourses(file, effectiveFacultyId, isAdmin);
   }
 }

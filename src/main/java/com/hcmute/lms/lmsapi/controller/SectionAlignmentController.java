@@ -1,6 +1,6 @@
 package com.hcmute.lms.lmsapi.controller;
 
-import com.hcmute.lms.lmsapi.dto.AssessmentAlignmentResponse;
+import com.hcmute.lms.lmsapi.dto.assessment.AssessmentAlignmentResponse;
 import com.hcmute.lms.lmsapi.service.AssessmentAlignmentService;
 import jakarta.validation.constraints.Pattern;
 import lombok.RequiredArgsConstructor;

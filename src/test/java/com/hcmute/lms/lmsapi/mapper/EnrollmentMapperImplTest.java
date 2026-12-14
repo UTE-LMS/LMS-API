@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.hcmute.lms.lmsapi.document.Enrollment;
 import com.hcmute.lms.lmsapi.document.Student;
-import com.hcmute.lms.lmsapi.dto.EnrollmentResponse;
+import com.hcmute.lms.lmsapi.dto.section.EnrollmentResponse;
 import com.hcmute.lms.lmsapi.enums.EnrollmentStatus;
 import com.hcmute.lms.lmsapi.mapper.impl.EnrollmentMapperImpl;
 import java.time.Instant;

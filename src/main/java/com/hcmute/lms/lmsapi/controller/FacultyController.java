@@ -1,15 +1,15 @@
 package com.hcmute.lms.lmsapi.controller;
 
-import com.hcmute.lms.lmsapi.dto.AssessmentScoreTemplate;
-import com.hcmute.lms.lmsapi.dto.CsvImportResultResponse;
-import com.hcmute.lms.lmsapi.dto.FacultyAssignPmRequest;
-import com.hcmute.lms.lmsapi.dto.FacultyRequest;
-import com.hcmute.lms.lmsapi.dto.FacultyResponse;
-import com.hcmute.lms.lmsapi.dto.FacultyStatusUpdateRequest;
-import com.hcmute.lms.lmsapi.dto.FacultyTransferPmRequest;
-import com.hcmute.lms.lmsapi.dto.FacultyUpdateRequest;
-import com.hcmute.lms.lmsapi.dto.PageResponse;
-import com.hcmute.lms.lmsapi.dto.UserResponse;
+import com.hcmute.lms.lmsapi.dto.auth.FacultyAssignPmRequest;
+import com.hcmute.lms.lmsapi.dto.auth.FacultyRequest;
+import com.hcmute.lms.lmsapi.dto.auth.FacultyResponse;
+import com.hcmute.lms.lmsapi.dto.auth.FacultyStatusUpdateRequest;
+import com.hcmute.lms.lmsapi.dto.auth.FacultyTransferPmRequest;
+import com.hcmute.lms.lmsapi.dto.auth.FacultyUpdateRequest;
+import com.hcmute.lms.lmsapi.dto.auth.UserResponse;
+import com.hcmute.lms.lmsapi.dto.common.CsvImportResultResponse;
+import com.hcmute.lms.lmsapi.dto.common.PageResponse;
+import com.hcmute.lms.lmsapi.dto.score.AssessmentScoreTemplate;
 import com.hcmute.lms.lmsapi.service.FacultyService;
 import com.hcmute.lms.lmsapi.util.ImportTemplateResponses;
 import com.hcmute.lms.lmsapi.util.PageableValidationUtils;

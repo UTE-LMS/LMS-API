@@ -1,9 +1,10 @@
 package com.hcmute.lms.lmsapi.service.impl;
 
 import com.hcmute.lms.lmsapi.document.Program;
-import com.hcmute.lms.lmsapi.dto.PageResponse;
-import com.hcmute.lms.lmsapi.dto.ProgramRequest;
-import com.hcmute.lms.lmsapi.dto.ProgramResponse;
+import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
+import com.hcmute.lms.lmsapi.dto.common.PageResponse;
+import com.hcmute.lms.lmsapi.dto.program.ProgramRequest;
+import com.hcmute.lms.lmsapi.dto.program.ProgramResponse;
 import com.hcmute.lms.lmsapi.enums.AuditAction;
 import com.hcmute.lms.lmsapi.enums.ProgramVersionStatus;
 import com.hcmute.lms.lmsapi.exception.AppException;
@@ -35,6 +36,7 @@ import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
 @Slf4j
@@ -120,6 +122,23 @@ public class ProgramServiceImpl implements ProgramService {
 
   @Override
   public ProgramResponse createProgram(ProgramRequest request) {
+    return createProgram(request, null);
+  }
+
+  @Override
+  public ProgramResponse createProgram(ProgramRequest request, UserPrincipal principal) {
+    if (principal != null && !principal.isAdmin()) {
+      if (principal.getFacultyId() == null) {
+        throw new AccessDeniedException("Tài khoản quản lý Khoa chưa được gán vào Khoa nào");
+      }
+      if (request.getFacultyId() == null) {
+        request.setFacultyId(principal.getFacultyId());
+      }
+    } else if (principal != null
+        && (request.getFacultyId() == null || request.getFacultyId().isBlank())) {
+      throw new BusinessRuleViolationException(
+          "FACULTY_REQUIRED", "ADMIN phải chỉ định facultyId khi tạo CTĐT");
+    }
     String code = request.getCode().trim();
     if (programRepository.existsByCode(code)) {
       throw conflict(code);
@@ -163,11 +182,27 @@ public class ProgramServiceImpl implements ProgramService {
 
   @Override
   public ProgramResponse updateProgram(String id, ProgramRequest request) {
+    return updateProgram(id, request, null);
+  }
+
+  @Override
+  public ProgramResponse updateProgram(String id, ProgramRequest request, UserPrincipal principal) {
     ObjectIdUtils.requireValid(id, "id");
     Program program =
         programRepository
             .findById(id)
             .orElseThrow(() -> new ResourceNotFoundException("Program", "id", id));
+
+    if (principal != null && !principal.isAdmin()) {
+      if (principal.getFacultyId() == null) {
+        throw new AccessDeniedException("Tài khoản quản lý Khoa chưa được gán vào Khoa nào");
+      }
+      if (request.getFacultyId() != null
+          && !request.getFacultyId().equals(program.getFacultyId())) {
+        throw new AccessDeniedException(
+            "Quản lý Khoa không có quyền chuyển Khoa chủ quản của CTĐT");
+      }
+    }
 
     String code = request.getCode().trim();
     String name = request.getName().trim();

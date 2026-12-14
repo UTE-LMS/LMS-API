@@ -1,7 +1,7 @@
 package com.hcmute.lms.lmsapi.mapper.impl;
 
 import com.hcmute.lms.lmsapi.document.Pi;
-import com.hcmute.lms.lmsapi.dto.PiResponse;
+import com.hcmute.lms.lmsapi.dto.program.PiResponse;
 import com.hcmute.lms.lmsapi.mapper.PiMapper;
 import java.util.ArrayList;
 import java.util.List;

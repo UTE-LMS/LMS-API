@@ -11,11 +11,11 @@ import static org.mockito.Mockito.when;
 
 import com.hcmute.lms.lmsapi.document.Program;
 import com.hcmute.lms.lmsapi.document.ProgramVersion;
-import com.hcmute.lms.lmsapi.dto.PageResponse;
-import com.hcmute.lms.lmsapi.dto.ProgramVersionRequest;
-import com.hcmute.lms.lmsapi.dto.ProgramVersionResponse;
-import com.hcmute.lms.lmsapi.dto.ProgramVersionStatusUpdateRequest;
-import com.hcmute.lms.lmsapi.dto.ProgramVersionUpdateRequest;
+import com.hcmute.lms.lmsapi.dto.common.PageResponse;
+import com.hcmute.lms.lmsapi.dto.program.ProgramVersionRequest;
+import com.hcmute.lms.lmsapi.dto.program.ProgramVersionResponse;
+import com.hcmute.lms.lmsapi.dto.program.ProgramVersionStatusUpdateRequest;
+import com.hcmute.lms.lmsapi.dto.program.ProgramVersionUpdateRequest;
 import com.hcmute.lms.lmsapi.enums.ProgramVersionStatus;
 import com.hcmute.lms.lmsapi.exception.AppException;
 import com.hcmute.lms.lmsapi.exception.BusinessRuleViolationException;
@@ -208,14 +208,16 @@ class ProgramVersionServiceImplTest {
 
   @Test
   @DisplayName("getProgramVersions: batch-load program và đếm ploCount/piCount theo trang")
-  @SuppressWarnings("unchecked")
   void getProgramVersions_hydratesProgramAndPloPiCounts() {
     ProgramVersion pv = existing(ProgramVersionStatus.ACTIVE);
     Program program = sampleProgram();
     when(programVersionRepository.findAll(any(Pageable.class)))
         .thenReturn(new PageImpl<>(List.of(pv)));
     when(programRepository.findAllById(any())).thenReturn(List.of(program));
-    when(mongoTemplate.aggregate(any(Aggregation.class), any(Class.class), eq(Document.class)))
+    when(mongoTemplate.aggregate(
+            any(Aggregation.class),
+            org.mockito.ArgumentMatchers.<Class<?>>any(),
+            eq(Document.class)))
         .thenReturn(
             new AggregationResults<>(
                 List.of(new Document("_id", VERSION_ID).append("count", 5L)), new Document()));

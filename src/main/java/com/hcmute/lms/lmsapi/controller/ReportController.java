@@ -1,9 +1,9 @@
 package com.hcmute.lms.lmsapi.controller;
 
-import com.hcmute.lms.lmsapi.dto.PageResponse;
-import com.hcmute.lms.lmsapi.dto.ReportCreateRequest;
-import com.hcmute.lms.lmsapi.dto.ReportResponse;
-import com.hcmute.lms.lmsapi.dto.UserPrincipal;
+import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
+import com.hcmute.lms.lmsapi.dto.calculation.ReportCreateRequest;
+import com.hcmute.lms.lmsapi.dto.calculation.ReportResponse;
+import com.hcmute.lms.lmsapi.dto.common.PageResponse;
 import com.hcmute.lms.lmsapi.enums.ReportType;
 import com.hcmute.lms.lmsapi.exporter.ExcelExportSupport;
 import com.hcmute.lms.lmsapi.service.ReportService;

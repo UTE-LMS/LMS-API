@@ -2,7 +2,7 @@ package com.hcmute.lms.lmsapi.filter;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.hcmute.lms.lmsapi.dto.UserPrincipal;
+import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
 import com.hcmute.lms.lmsapi.enums.Role;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;

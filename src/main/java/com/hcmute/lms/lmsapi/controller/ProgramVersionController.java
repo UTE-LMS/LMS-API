@@ -1,11 +1,11 @@
 package com.hcmute.lms.lmsapi.controller;
 
-import com.hcmute.lms.lmsapi.dto.AssessmentScoreTemplate;
-import com.hcmute.lms.lmsapi.dto.PageResponse;
-import com.hcmute.lms.lmsapi.dto.ProgramCsvImportResponse;
-import com.hcmute.lms.lmsapi.dto.ProgramVersionResponse;
-import com.hcmute.lms.lmsapi.dto.ProgramVersionStatusUpdateRequest;
-import com.hcmute.lms.lmsapi.dto.UserPrincipal;
+import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
+import com.hcmute.lms.lmsapi.dto.common.PageResponse;
+import com.hcmute.lms.lmsapi.dto.program.ProgramCsvImportResponse;
+import com.hcmute.lms.lmsapi.dto.program.ProgramVersionResponse;
+import com.hcmute.lms.lmsapi.dto.program.ProgramVersionStatusUpdateRequest;
+import com.hcmute.lms.lmsapi.dto.score.AssessmentScoreTemplate;
 import com.hcmute.lms.lmsapi.enums.ProgramVersionStatus;
 import com.hcmute.lms.lmsapi.exception.AppException;
 import com.hcmute.lms.lmsapi.exception.ErrorCode;

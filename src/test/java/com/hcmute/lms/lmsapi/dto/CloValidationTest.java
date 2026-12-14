@@ -2,6 +2,9 @@ package com.hcmute.lms.lmsapi.dto;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.hcmute.lms.lmsapi.dto.syllabus.CloMeasurementDto;
+import com.hcmute.lms.lmsapi.dto.syllabus.CloPiLinkRequest;
+import com.hcmute.lms.lmsapi.dto.syllabus.CloRequest;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;

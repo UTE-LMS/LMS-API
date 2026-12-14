@@ -2,7 +2,7 @@ package com.hcmute.lms.lmsapi.mapper;
 
 import com.hcmute.lms.lmsapi.document.Enrollment;
 import com.hcmute.lms.lmsapi.document.Student;
-import com.hcmute.lms.lmsapi.dto.EnrollmentResponse;
+import com.hcmute.lms.lmsapi.dto.section.EnrollmentResponse;
 
 public interface EnrollmentMapper {
 

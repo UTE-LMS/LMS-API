@@ -1,9 +1,9 @@
 package com.hcmute.lms.lmsapi.controller;
 
-import com.hcmute.lms.lmsapi.dto.AssessmentScoreTemplate;
-import com.hcmute.lms.lmsapi.dto.PageResponse;
-import com.hcmute.lms.lmsapi.dto.ProgramCourseCsvImportResponse;
-import com.hcmute.lms.lmsapi.dto.ProgramCourseResponse;
+import com.hcmute.lms.lmsapi.dto.common.PageResponse;
+import com.hcmute.lms.lmsapi.dto.program.ProgramCourseCsvImportResponse;
+import com.hcmute.lms.lmsapi.dto.program.ProgramCourseResponse;
+import com.hcmute.lms.lmsapi.dto.score.AssessmentScoreTemplate;
 import com.hcmute.lms.lmsapi.enums.CourseCategory;
 import com.hcmute.lms.lmsapi.enums.CourseType;
 import com.hcmute.lms.lmsapi.service.ProgramCourseService;

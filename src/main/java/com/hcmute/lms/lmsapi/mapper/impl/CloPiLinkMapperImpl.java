@@ -1,8 +1,8 @@
 package com.hcmute.lms.lmsapi.mapper.impl;
 
 import com.hcmute.lms.lmsapi.document.CloPiLink;
-import com.hcmute.lms.lmsapi.dto.CloPiLinkRequest;
-import com.hcmute.lms.lmsapi.dto.CloPiLinkResponse;
+import com.hcmute.lms.lmsapi.dto.syllabus.CloPiLinkRequest;
+import com.hcmute.lms.lmsapi.dto.syllabus.CloPiLinkResponse;
 import com.hcmute.lms.lmsapi.mapper.CloPiLinkMapper;
 import java.util.ArrayList;
 import java.util.Collections;

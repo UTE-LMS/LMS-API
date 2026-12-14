@@ -10,8 +10,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.hcmute.lms.lmsapi.document.Student;
-import com.hcmute.lms.lmsapi.dto.StudentBatchStatusUpdateRequest;
-import com.hcmute.lms.lmsapi.dto.StudentStatusUpdateRequest;
+import com.hcmute.lms.lmsapi.dto.section.StudentBatchStatusUpdateRequest;
+import com.hcmute.lms.lmsapi.dto.section.StudentStatusUpdateRequest;
 import com.hcmute.lms.lmsapi.enums.Role;
 import com.hcmute.lms.lmsapi.enums.StudentStatus;
 import com.hcmute.lms.lmsapi.repository.StudentRepository;

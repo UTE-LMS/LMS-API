@@ -322,7 +322,7 @@ class AuditLogApiIntegrationTest extends IntegrationTestBase {
   void crudRecordsAuditLogsAndMongoTimestamps() throws Exception {
     String courseCode = fixtures.code("AUD");
     var createReq =
-        com.hcmute.lms.lmsapi.dto.CourseRequest.builder()
+        com.hcmute.lms.lmsapi.dto.syllabus.CourseRequest.builder()
             .code(courseCode)
             .name("Học phần kiểm toán")
             .credits(3)
@@ -340,7 +340,7 @@ class AuditLogApiIntegrationTest extends IntegrationTestBase {
     org.assertj.core.api.Assertions.assertThat(savedCourse.getUpdatedAt()).isNotNull();
 
     var updateReq =
-        com.hcmute.lms.lmsapi.dto.CourseUpdateRequest.builder()
+        com.hcmute.lms.lmsapi.dto.syllabus.CourseUpdateRequest.builder()
             .name("Học phần kiểm toán sửa")
             .credits(4)
             .build();

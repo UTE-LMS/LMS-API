@@ -2,6 +2,8 @@ package com.hcmute.lms.lmsapi.dto;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.hcmute.lms.lmsapi.dto.program.PiRequest;
+import com.hcmute.lms.lmsapi.dto.program.PloRequest;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import jakarta.validation.ValidatorFactory;

@@ -7,47 +7,35 @@ import com.hcmute.lms.lmsapi.document.CalculationRun;
 import com.hcmute.lms.lmsapi.document.Clo;
 import com.hcmute.lms.lmsapi.document.CourseSection;
 import com.hcmute.lms.lmsapi.document.Enrollment;
-import com.hcmute.lms.lmsapi.document.ProgramCourse;
 import com.hcmute.lms.lmsapi.document.Score;
-import com.hcmute.lms.lmsapi.document.Student;
 import com.hcmute.lms.lmsapi.document.StudentResult;
 import com.hcmute.lms.lmsapi.document.Syllabus;
 import com.hcmute.lms.lmsapi.document.Term;
-import com.hcmute.lms.lmsapi.dto.AggregateResultResponse;
-import com.hcmute.lms.lmsapi.dto.CalculationRunRequest;
-import com.hcmute.lms.lmsapi.dto.CalculationRunResponse;
-import com.hcmute.lms.lmsapi.dto.PageResponse;
-import com.hcmute.lms.lmsapi.dto.StudentResultResponse;
-import com.hcmute.lms.lmsapi.dto.UserPrincipal;
-import com.hcmute.lms.lmsapi.enums.AccessType;
+import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
+import com.hcmute.lms.lmsapi.dto.calculation.AggregateResultResponse;
+import com.hcmute.lms.lmsapi.dto.calculation.CalculationRunRequest;
+import com.hcmute.lms.lmsapi.dto.calculation.CalculationRunResponse;
+import com.hcmute.lms.lmsapi.dto.calculation.StudentResultResponse;
+import com.hcmute.lms.lmsapi.dto.common.PageResponse;
 import com.hcmute.lms.lmsapi.enums.AssessmentStatus;
 import com.hcmute.lms.lmsapi.enums.AuditAction;
-import com.hcmute.lms.lmsapi.enums.CalculationScope;
 import com.hcmute.lms.lmsapi.enums.CalculationStatus;
 import com.hcmute.lms.lmsapi.enums.EnrollmentStatus;
 import com.hcmute.lms.lmsapi.enums.ResultLevel;
-import com.hcmute.lms.lmsapi.enums.Role;
 import com.hcmute.lms.lmsapi.exception.BusinessRuleViolationException;
 import com.hcmute.lms.lmsapi.exception.ResourceNotFoundException;
 import com.hcmute.lms.lmsapi.repository.AssessmentRepository;
 import com.hcmute.lms.lmsapi.repository.CalculationRunRepository;
 import com.hcmute.lms.lmsapi.repository.CloRepository;
-import com.hcmute.lms.lmsapi.repository.CourseSectionRepository;
 import com.hcmute.lms.lmsapi.repository.EnrollmentRepository;
-import com.hcmute.lms.lmsapi.repository.ProgramCourseRepository;
 import com.hcmute.lms.lmsapi.repository.ScoreRepository;
-import com.hcmute.lms.lmsapi.repository.StudentRepository;
 import com.hcmute.lms.lmsapi.repository.SyllabusRepository;
 import com.hcmute.lms.lmsapi.repository.TermRepository;
 import com.hcmute.lms.lmsapi.service.AuditService;
 import com.hcmute.lms.lmsapi.service.CalculationService;
-import com.hcmute.lms.lmsapi.service.ScopeAuthorizationService;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -56,7 +44,6 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -69,29 +56,28 @@ public class CalculationServiceImpl implements CalculationService {
   private static final int SCORE_LOAD_SECTION_CHUNK_SIZE = 25;
 
   private final CalculationRunRepository calculationRunRepository;
-  private final CourseSectionRepository courseSectionRepository;
   private final SyllabusRepository syllabusRepository;
   private final AssessmentRepository assessmentRepository;
   private final EnrollmentRepository enrollmentRepository;
   private final ScoreRepository scoreRepository;
   private final CloRepository cloRepository;
-  private final StudentRepository studentRepository;
   private final TermRepository termRepository;
-  private final ProgramCourseRepository programCourseRepository;
   private final AuditService auditService;
-  private final ScopeAuthorizationService scopeAuthorizationService;
   private final CourseCloCalculationEngine courseCloCalculationEngine;
   private final ProgramOutcomeCalculationEngine programOutcomeCalculationEngine;
+  private final CalculationPersistenceHelper calculationPersistenceHelper;
+  private final CalculationScopeResolver calculationScopeResolver;
   private final CalculationQueryHelper calculationQueryHelper;
   private final CalculationResponseAssembler responseAssembler;
 
   @Override
   public CalculationRunResponse triggerCalculation(CalculationRunRequest request, String actorId) {
-    List<CourseSection> sections = resolveSections(request);
-    verifyCurrentUserScopeAccess(request, sections);
+    List<CourseSection> sections = calculationScopeResolver.resolveSections(request);
+    calculationScopeResolver.verifyCurrentUserScopeAccess(
+        request, sections, getCurrentUserPrincipal());
 
-    String programVersionId = resolveProgramVersionId(request);
-    String lockKey = buildLockKey(request, programVersionId, sections);
+    String programVersionId = calculationScopeResolver.resolveProgramVersionId(request);
+    String lockKey = calculationScopeResolver.buildLockKey(request, programVersionId, sections);
     if (calculationRunRepository.existsByLockKeyAndStatusIn(
         lockKey, List.of(CalculationStatus.PENDING, CalculationStatus.PROCESSING))) {
       throw new BusinessRuleViolationException(
@@ -129,7 +115,6 @@ public class CalculationServiceImpl implements CalculationService {
     try {
       CourseCloCalculationEngine.CalculationAccumulator acc =
           executeFourLevelCalculation(run, request, sections, programVersionId);
-      run.setDataSnapshot(acc.dataSnapshot);
       run.setStatus(CalculationStatus.SUCCESS);
       run.setFinishedAt(Instant.now());
       CalculationRun savedRun = calculationRunRepository.save(run);
@@ -187,7 +172,7 @@ public class CalculationServiceImpl implements CalculationService {
   }
 
   @Override
-  public com.hcmute.lms.lmsapi.dto.DashboardSummaryResponse getDashboardSummary() {
+  public com.hcmute.lms.lmsapi.dto.calculation.DashboardSummaryResponse getDashboardSummary() {
     return calculationQueryHelper.getDashboardSummary();
   }
 
@@ -201,9 +186,20 @@ public class CalculationServiceImpl implements CalculationService {
     int totalScores = 0;
     Instant lastScoreUpdatedAt = null;
 
+    Set<String> termIds = new LinkedHashSet<>();
+    for (CourseSection section : sections) {
+      if (hasText(section.getTermId())) {
+        termIds.add(section.getTermId());
+      }
+    }
+    if (hasText(request.getTermId())) {
+      termIds.add(request.getTermId());
+    }
     Map<String, Term> termMap =
-        termRepository.findAll().stream()
-            .collect(Collectors.toMap(Term::getId, t -> t, (a, b) -> a));
+        termIds.isEmpty()
+            ? Map.of()
+            : termRepository.findAllById(termIds).stream()
+                .collect(Collectors.toMap(Term::getId, t -> t, (a, b) -> a));
 
     // Lưu tất cả Level 2 CLO results để phục vụ Level 3 (PI)
     List<StudentResult> allSectionCloResults = new ArrayList<>();
@@ -234,7 +230,7 @@ public class CalculationServiceImpl implements CalculationService {
       List<Enrollment> allEnrollments =
           sectionIds.isEmpty()
               ? List.of()
-              : filterEnrollmentsByCohort(
+              : calculationScopeResolver.filterEnrollmentsByCohort(
                   enrollmentRepository.findBySectionIdInAndStatus(
                       sectionIds, EnrollmentStatus.ENROLLED),
                   request.getCohorts());
@@ -323,19 +319,36 @@ public class CalculationServiceImpl implements CalculationService {
     // khác khóa/khoa học chung một lớp vẫn được gán về đúng CTĐT của mình. Nếu người chạy
     // chỉ định programVersionId thì chỉ tính nhóm sinh viên đó; sinh viên chưa được gán
     // version chỉ có kết quả tới cấp CLO, không tự gán PI/PLO của version khác.
+    List<String> cohorts = safeList(request.getCohorts());
+    String cohortLabel = cohorts.isEmpty() ? null : String.join(",", cohorts);
     Map<String, Set<String>> studentIdsByProgramVersionId =
-        groupStudentIdsByProgramVersion(cohortStudentIds, programVersionId);
+        calculationScopeResolver.groupStudentIdsByProgramVersion(
+            cohortStudentIds, programVersionId);
     for (Map.Entry<String, Set<String>> entry : studentIdsByProgramVersionId.entrySet()) {
+      CalculationPersistenceHelper.ProgramCalculationInputs inputs =
+          calculationPersistenceHelper.loadProgramCalculationInputs(
+              entry.getKey(), allSectionCloResults);
       programOutcomeCalculationEngine.computeProgramLevels(
-          run, request, entry.getKey(), entry.getValue(), allSectionCloResults, termMap, acc);
+          run,
+          request.getScope(),
+          request.getTermId(),
+          cohortLabel,
+          entry.getKey(),
+          inputs.pis(),
+          inputs.plos(),
+          inputs.links(),
+          inputs.courseIdByCloId(),
+          entry.getValue(),
+          allSectionCloResults,
+          termMap,
+          acc);
     }
 
     // Ghi hàng loạt theo từng lô lớn sau khi toàn bộ 4 cấp độ đã tính toán hợp lệ
-    programOutcomeCalculationEngine.bulkInsertInBatches(acc.studentResults, StudentResult.class);
-    programOutcomeCalculationEngine.bulkInsertInBatches(
-        acc.aggregateResults, AggregateResult.class);
+    calculationPersistenceHelper.bulkInsertInBatches(acc.studentResults, StudentResult.class);
+    calculationPersistenceHelper.bulkInsertInBatches(acc.aggregateResults, AggregateResult.class);
 
-    acc.dataSnapshot =
+    run.setDataSnapshot(
         CalculationRun.DataSnapshot.builder()
             .totalScores(totalScores)
             .lastScoreUpdatedAt(lastScoreUpdatedAt)
@@ -344,196 +357,8 @@ public class CalculationServiceImpl implements CalculationService {
                     + totalScores
                     + ":"
                     + (lastScoreUpdatedAt != null ? lastScoreUpdatedAt.toEpochMilli() : 0L))
-            .build();
+            .build());
     return acc;
-  }
-
-  private List<CourseSection> resolveSections(CalculationRunRequest request) {
-    if (request.getScope() == CalculationScope.SECTION) {
-      List<String> ids = safeList(request.getSectionIds());
-      if (ids.isEmpty()) {
-        throw new BusinessRuleViolationException(
-            "Phạm vi SECTION bắt buộc cung cấp danh sách sectionIds");
-      }
-      List<CourseSection> sections = courseSectionRepository.findAllById(ids);
-      if (sections.size() != ids.size()) {
-        throw new ResourceNotFoundException("Một hoặc nhiều lớp học phần không tồn tại");
-      }
-      return sections;
-    }
-
-    List<String> explicitIds = safeList(request.getSectionIds());
-    List<CourseSection> candidates;
-    if (!explicitIds.isEmpty()) {
-      candidates = courseSectionRepository.findAllById(explicitIds);
-    } else if (hasText(request.getProgramVersionId())) {
-      List<String> courseIdsInPv =
-          programCourseRepository
-              .findByProgramVersionIdOrderBySemesterAscCourseIdAsc(
-                  request.getProgramVersionId().trim())
-              .stream()
-              .map(ProgramCourse::getCourseId)
-              .filter(Objects::nonNull)
-              .distinct()
-              .toList();
-      candidates =
-          courseIdsInPv.isEmpty()
-              ? List.of()
-              : courseSectionRepository.findByCourseIdIn(courseIdsInPv);
-    } else {
-      candidates = courseSectionRepository.findAll();
-    }
-
-    Set<String> courseFilter = new LinkedHashSet<>(safeList(request.getCourseIds()));
-    return candidates.stream()
-        .filter(s -> request.getTermId() == null || request.getTermId().equals(s.getTermId()))
-        .filter(s -> courseFilter.isEmpty() || courseFilter.contains(s.getCourseId()))
-        .toList();
-  }
-
-  private void verifyCurrentUserScopeAccess(
-      CalculationRunRequest request, List<CourseSection> sections) {
-    UserPrincipal principal = getCurrentUserPrincipal();
-    if (principal == null || principal.getRoles() == null || principal.getRoles().isEmpty()) {
-      return;
-    }
-    // ADMIN có quyền chạy tính toán toàn diện
-    if (principal.isAdmin()) {
-      return;
-    }
-
-    boolean isPm = principal.isFacultyManager();
-    boolean isLecturer = Role.hasRole(principal.getRoles(), Role.LECTURER);
-
-    if (isLecturer && !isPm) {
-      if (request.getScope() != CalculationScope.SECTION) {
-        throw new AccessDeniedException(
-            "Giảng viên chỉ có quyền kích hoạt tính toán phạm vi lớp học phần (SECTION)");
-      }
-      if (hasText(request.getProgramVersionId())) {
-        throw new AccessDeniedException(
-            "Giảng viên không được chỉ định phiên bản CTĐT khi tính toán");
-      }
-      for (CourseSection section : sections) {
-        if (!scopeAuthorizationService.canAccessLoadedSection(principal, section, AccessType.WRITE)
-            && !scopeAuthorizationService.canAccessLoadedSection(
-                principal, section, AccessType.READ)) {
-          throw new AccessDeniedException(
-              "Giảng viên không phụ trách lớp học phần: " + section.getCode());
-        }
-      }
-      return;
-    }
-
-    if (isPm) {
-      if (principal.getFacultyId() == null) {
-        throw new AccessDeniedException("Tài khoản Quản lý CTĐT chưa được gán Khoa");
-      }
-      if (request.getScope() == CalculationScope.SECTION) {
-        for (CourseSection section : sections) {
-          if (!scopeAuthorizationService.canAccessLoadedSection(
-              principal, section, AccessType.READ)) {
-            throw new AccessDeniedException(
-                "Không có quyền chạy tính toán trên lớp: " + section.getCode());
-          }
-        }
-        if (hasText(request.getProgramVersionId())
-            && !scopeAuthorizationService.canAccessProgramVersion(
-                principal, request.getProgramVersionId(), AccessType.READ)) {
-          throw new AccessDeniedException("Không có quyền truy cập phiên bản CTĐT này");
-        }
-      } else {
-        if (!hasText(request.getProgramVersionId())) {
-          throw new BusinessRuleViolationException(
-              "Phạm vi " + request.getScope() + " bắt buộc chỉ định programVersionId");
-        }
-        if (!scopeAuthorizationService.canAccessProgramVersion(
-            principal, request.getProgramVersionId(), AccessType.READ)) {
-          throw new AccessDeniedException(
-              "Không có quyền kích hoạt tính toán cho phiên bản CTĐT này");
-        }
-      }
-    }
-  }
-
-  private Map<String, Set<String>> groupStudentIdsByProgramVersion(
-      Set<String> cohortStudentIds, String requestedProgramVersionId) {
-    if (cohortStudentIds == null || cohortStudentIds.isEmpty()) {
-      return Map.of();
-    }
-    Map<String, Student> studentsById = new HashMap<>();
-    for (Student student : studentRepository.findAllById(cohortStudentIds)) {
-      if (student.getId() != null) {
-        studentsById.put(student.getId(), student);
-      }
-    }
-    Map<String, Set<String>> grouped = new LinkedHashMap<>();
-    for (String studentId : cohortStudentIds) {
-      String pvId =
-          studentsById.containsKey(studentId)
-              ? studentsById.get(studentId).getProgramVersionId()
-              : null;
-      if (pvId == null || pvId.isBlank()) {
-        continue;
-      }
-      if (requestedProgramVersionId != null
-          && !requestedProgramVersionId.isBlank()
-          && !pvId.equals(requestedProgramVersionId.trim())) {
-        continue;
-      }
-      grouped.computeIfAbsent(pvId, k -> new LinkedHashSet<>()).add(studentId);
-    }
-    return grouped;
-  }
-
-  private String resolveProgramVersionId(CalculationRunRequest request) {
-    if (request.getProgramVersionId() != null && !request.getProgramVersionId().isBlank()) {
-      return request.getProgramVersionId();
-    }
-    return null;
-  }
-
-  private List<Enrollment> filterEnrollmentsByCohort(
-      List<Enrollment> enrollments, List<String> cohorts) {
-    if (enrollments == null || enrollments.isEmpty() || cohorts == null || cohorts.isEmpty()) {
-      return enrollments != null ? enrollments : List.of();
-    }
-    Set<String> cohortSet = new LinkedHashSet<>(cohorts);
-    List<String> studentIds =
-        enrollments.stream()
-            .map(Enrollment::getStudentId)
-            .filter(Objects::nonNull)
-            .distinct()
-            .toList();
-    if (studentIds.isEmpty()) {
-      return List.of();
-    }
-    Map<String, Student> students =
-        studentRepository.findAllById(studentIds).stream()
-            .collect(Collectors.toMap(Student::getId, s -> s));
-    return enrollments.stream()
-        .filter(
-            e -> {
-              Student s = students.get(e.getStudentId());
-              return s != null && s.getCohort() != null && cohortSet.contains(s.getCohort());
-            })
-        .toList();
-  }
-
-  private String buildLockKey(
-      CalculationRunRequest request, String programVersionId, List<CourseSection> sections) {
-    List<String> secIds =
-        sections.stream().map(CourseSection::getId).sorted(Comparator.naturalOrder()).toList();
-    List<String> cohorts = safeList(request.getCohorts()).stream().sorted().toList();
-    return request.getScope().name()
-        + ":"
-        + (programVersionId != null ? programVersionId : "NONE")
-        + ":"
-        + String.join(",", secIds)
-        + ":"
-        + String.join(",", cohorts)
-        + ":"
-        + (request.getTermId() != null ? request.getTermId() : "NONE");
   }
 
   static UserPrincipal getCurrentUserPrincipal() {

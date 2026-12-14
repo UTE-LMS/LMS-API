@@ -9,11 +9,11 @@ import static org.mockito.Mockito.when;
 
 import com.hcmute.lms.lmsapi.document.Course;
 import com.hcmute.lms.lmsapi.document.User;
-import com.hcmute.lms.lmsapi.dto.CourseImportResultResponse;
-import com.hcmute.lms.lmsapi.dto.CourseRequest;
-import com.hcmute.lms.lmsapi.dto.CourseResponse;
-import com.hcmute.lms.lmsapi.dto.CourseUpdateRequest;
-import com.hcmute.lms.lmsapi.dto.PageResponse;
+import com.hcmute.lms.lmsapi.dto.common.PageResponse;
+import com.hcmute.lms.lmsapi.dto.syllabus.CourseImportResultResponse;
+import com.hcmute.lms.lmsapi.dto.syllabus.CourseRequest;
+import com.hcmute.lms.lmsapi.dto.syllabus.CourseResponse;
+import com.hcmute.lms.lmsapi.dto.syllabus.CourseUpdateRequest;
 import com.hcmute.lms.lmsapi.enums.Role;
 import com.hcmute.lms.lmsapi.enums.UserStatus;
 import com.hcmute.lms.lmsapi.exception.AppException;

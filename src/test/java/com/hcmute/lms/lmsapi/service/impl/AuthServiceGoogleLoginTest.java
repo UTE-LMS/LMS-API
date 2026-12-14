@@ -10,8 +10,8 @@ import static org.mockito.Mockito.when;
 
 import com.hcmute.lms.lmsapi.config.JwtConfig;
 import com.hcmute.lms.lmsapi.document.User;
-import com.hcmute.lms.lmsapi.dto.GoogleLoginRequest;
-import com.hcmute.lms.lmsapi.dto.LoginResponse;
+import com.hcmute.lms.lmsapi.dto.auth.GoogleLoginRequest;
+import com.hcmute.lms.lmsapi.dto.auth.LoginResponse;
 import com.hcmute.lms.lmsapi.enums.AuditAction;
 import com.hcmute.lms.lmsapi.enums.Role;
 import com.hcmute.lms.lmsapi.enums.UserStatus;

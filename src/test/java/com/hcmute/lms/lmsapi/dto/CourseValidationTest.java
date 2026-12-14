@@ -2,6 +2,8 @@ package com.hcmute.lms.lmsapi.dto;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.hcmute.lms.lmsapi.dto.program.ProgramCourseRequest;
+import com.hcmute.lms.lmsapi.dto.syllabus.CourseRequest;
 import com.hcmute.lms.lmsapi.enums.CourseCategory;
 import com.hcmute.lms.lmsapi.enums.CourseType;
 import jakarta.validation.ConstraintViolation;

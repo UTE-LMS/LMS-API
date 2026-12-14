@@ -12,7 +12,7 @@ import com.hcmute.lms.lmsapi.document.Plo;
 import com.hcmute.lms.lmsapi.document.Program;
 import com.hcmute.lms.lmsapi.document.ProgramVersion;
 import com.hcmute.lms.lmsapi.document.Syllabus;
-import com.hcmute.lms.lmsapi.dto.SyllabusDetailResponse;
+import com.hcmute.lms.lmsapi.dto.syllabus.SyllabusDetailResponse;
 import com.hcmute.lms.lmsapi.mapper.SyllabusMapper;
 import com.hcmute.lms.lmsapi.mapper.impl.CloMapperImpl;
 import com.hcmute.lms.lmsapi.mapper.impl.CloPiLinkMapperImpl;
@@ -71,14 +71,9 @@ class SyllabusDetailEnrichmentTest {
 
   @BeforeEach
   void setUp() {
-    service =
-        new SyllabusServiceImpl(
-            syllabusRepository,
-            courseRepository,
+    SyllabusDetailAssembler detailAssembler =
+        new SyllabusDetailAssembler(
             programVersionRepository,
-            programCourseRepository,
-            termRepository,
-            syllabusMapper,
             cloRepository,
             chapterRepository,
             cloPiLinkRepository,
@@ -90,6 +85,15 @@ class SyllabusDetailEnrichmentTest {
             new PloMapperImpl(),
             new CloPiLinkMapperImpl(),
             new ProgramVersionMapperImpl());
+    service =
+        new SyllabusServiceImpl(
+            syllabusRepository,
+            courseRepository,
+            programVersionRepository,
+            programCourseRepository,
+            termRepository,
+            syllabusMapper,
+            detailAssembler);
   }
 
   private void stubCatalog() {
@@ -97,7 +101,7 @@ class SyllabusDetailEnrichmentTest {
     when(syllabusRepository.findById(SYLLABUS)).thenReturn(Optional.of(syllabus));
     when(syllabusMapper.toResponse(any(), any(), any(), any()))
         .thenReturn(
-            com.hcmute.lms.lmsapi.dto.SyllabusResponse.builder()
+            com.hcmute.lms.lmsapi.dto.syllabus.SyllabusResponse.builder()
                 .id(SYLLABUS)
                 .courseId(COURSE)
                 .courseCode("TEST101")

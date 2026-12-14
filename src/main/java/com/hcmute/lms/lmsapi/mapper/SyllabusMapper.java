@@ -3,8 +3,8 @@ package com.hcmute.lms.lmsapi.mapper;
 import com.hcmute.lms.lmsapi.document.Course;
 import com.hcmute.lms.lmsapi.document.Syllabus;
 import com.hcmute.lms.lmsapi.document.Term;
-import com.hcmute.lms.lmsapi.dto.SyllabusRequest;
-import com.hcmute.lms.lmsapi.dto.SyllabusResponse;
+import com.hcmute.lms.lmsapi.dto.syllabus.SyllabusRequest;
+import com.hcmute.lms.lmsapi.dto.syllabus.SyllabusResponse;
 import java.util.List;
 
 public interface SyllabusMapper {

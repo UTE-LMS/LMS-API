@@ -6,11 +6,8 @@ trường; README, hướng dẫn cài đặt, sơ đồ triển khai; danh mụ
 
 ## Cấu trúc mã (Spring Boot)
 
-- Package theo chức năng, bám 8 nhóm trong thiết kế: người dùng, CTĐT, học phần/CLO, ngân hàng câu hỏi/bài
-  đánh giá, học kỳ/lớp/sinh viên, nhập điểm, đo lường, báo cáo/cải tiến. Trong mỗi nhóm:
-  `controller` → `service` → `repository`, cùng `dto`, `mapper`, `document` (entity Mongo).
-- Controller chỉ nhận/trả DTO và gọi service; **không** chứa logic nghiệp vụ, không trả `document` ra ngoài.
-  Logic đo lường nằm ở service riêng, thuần (pure) và dễ test, không phụ thuộc HTTP.
+- Package theo tầng (**Package-by-Layer** ở cấp gốc: `controller`, `service`/`service.impl`, `repository`/`repository.impl`, `document`, `dto` chia sub-package theo miền `common`/`auth`/`program`/`syllabus`/`section`/`assessment`/`score`/`calculation`/`analytics`, `enums`, `mapper`/`mapper.impl`, `exporter`, `validator`, `filter`, `exception`, `config`, `util`), thống nhất với `doc/coding-convention.md`.
+- Controller chỉ nhận/trả DTO và gọi service; **không** chứa logic nghiệp vụ hay kiểm tra dữ liệu khoa/phạm vi, không trả `document` ra ngoài. DTO **không** import `document`. Logic đo lường nằm ở service/engine riêng, thuần (pure) và dễ test, không phụ thuộc HTTP hay truy cập DB trực tiếp.
 - Không trộn logic nghiệp vụ với truy cập dữ liệu hoặc giao diện (lỗi bị trừ ở Mức 3).
 - Validate đầu vào bằng Bean Validation; xử lý lỗi tập trung (`@RestControllerAdvice`) với mã lỗi nhất quán.
   Đã có sẵn `spring-boot-starter-validation`, dùng nó thay vì tự viết.

@@ -4,11 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.hcmute.lms.lmsapi.document.AuditEntity;
 import com.hcmute.lms.lmsapi.document.AuditLog;
-import com.hcmute.lms.lmsapi.dto.AuditLogResponse;
+import com.hcmute.lms.lmsapi.dto.common.AuditLogResponse;
 import com.hcmute.lms.lmsapi.enums.AuditAction;
 import com.hcmute.lms.lmsapi.mapper.impl.AuditLogMapperImpl;
 import java.time.Instant;
 import java.util.Map;
+import org.assertj.core.api.InstanceOfAssertFactories;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -50,16 +51,14 @@ public class AuditLogMapperUnitTest {
     assertThat(log.getIp()).isEqualTo("192.168.1.1");
     assertThat(log.getAt()).isNotNull();
 
-    assertThat(log.getBefore()).isInstanceOf(Map.class);
-    @SuppressWarnings("unchecked")
-    Map<String, Object> sanitizedBefore = (Map<String, Object>) log.getBefore();
-    assertThat(sanitizedBefore.get("score")).isEqualTo(8.5);
-    assertThat(sanitizedBefore.get("password")).isEqualTo("[PROTECTED]");
+    assertThat(log.getBefore())
+        .asInstanceOf(InstanceOfAssertFactories.map(String.class, Object.class))
+        .containsEntry("score", 8.5)
+        .containsEntry("password", "[PROTECTED]");
 
-    assertThat(log.getAfter()).isInstanceOf(Map.class);
-    @SuppressWarnings("unchecked")
-    Map<String, Object> sanitizedAfter = (Map<String, Object>) log.getAfter();
-    assertThat(sanitizedAfter.get("score")).isEqualTo(9.0);
+    assertThat(log.getAfter())
+        .asInstanceOf(InstanceOfAssertFactories.map(String.class, Object.class))
+        .containsEntry("score", 9.0);
   }
 
   @Test
@@ -75,13 +74,11 @@ public class AuditLogMapperUnitTest {
     SampleUser user = new SampleUser("teacher_minh", "jwt-token-val", 35);
 
     Object sanitized = mapper.sanitize(user);
-    assertThat(sanitized).isInstanceOf(Map.class);
-
-    @SuppressWarnings("unchecked")
-    Map<String, Object> map = (Map<String, Object>) sanitized;
-    assertThat(map.get("username")).isEqualTo("teacher_minh");
-    assertThat(map.get("accessToken")).isEqualTo("[PROTECTED]");
-    assertThat(map.get("age")).isEqualTo(35);
+    assertThat(sanitized)
+        .asInstanceOf(InstanceOfAssertFactories.map(String.class, Object.class))
+        .containsEntry("username", "teacher_minh")
+        .containsEntry("accessToken", "[PROTECTED]")
+        .containsEntry("age", 35);
   }
 
   @Test
@@ -108,12 +105,12 @@ public class AuditLogMapperUnitTest {
     assertThat(response.getAt()).isEqualTo(at);
     assertThat(response.getUserId()).isEqualTo("507f1f77bcf86cd799439012");
     assertThat(response.getAction()).isEqualTo(AuditAction.LOGIN);
-    assertThat(response.getEntity()).isEqualTo(entity);
+    assertThat(response.getEntity())
+        .isEqualTo(new AuditLogResponse.EntityDto("users", "507f1f77bcf86cd799439012"));
     assertThat(response.getIp()).isEqualTo("203.0.113.7");
     assertThat(response.getAfter()).isNull();
-    @SuppressWarnings("unchecked")
-    Map<String, Object> before = (Map<String, Object>) response.getBefore();
-    assertThat(before)
+    assertThat(response.getBefore())
+        .asInstanceOf(InstanceOfAssertFactories.map(String.class, Object.class))
         .containsEntry("username", "alice")
         .containsEntry("passwordHash", "[PROTECTED]");
   }

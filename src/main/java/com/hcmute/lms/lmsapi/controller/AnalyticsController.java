@@ -1,8 +1,8 @@
 package com.hcmute.lms.lmsapi.controller;
 
-import com.hcmute.lms.lmsapi.dto.UserPrincipal;
 import com.hcmute.lms.lmsapi.dto.analytics.AnalyticsMatrixResponse;
 import com.hcmute.lms.lmsapi.dto.analytics.AnalyticsQueryRequest;
+import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
 import com.hcmute.lms.lmsapi.enums.AnalyticsMetric;
 import com.hcmute.lms.lmsapi.exporter.ExcelExportSupport;
 import com.hcmute.lms.lmsapi.service.AnalyticsService;

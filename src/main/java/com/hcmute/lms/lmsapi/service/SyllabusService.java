@@ -1,8 +1,8 @@
 package com.hcmute.lms.lmsapi.service;
 
-import com.hcmute.lms.lmsapi.dto.SyllabusDetailResponse;
-import com.hcmute.lms.lmsapi.dto.SyllabusRequest;
-import com.hcmute.lms.lmsapi.dto.SyllabusResponse;
+import com.hcmute.lms.lmsapi.dto.syllabus.SyllabusDetailResponse;
+import com.hcmute.lms.lmsapi.dto.syllabus.SyllabusRequest;
+import com.hcmute.lms.lmsapi.dto.syllabus.SyllabusResponse;
 import com.hcmute.lms.lmsapi.enums.SyllabusStatus;
 import java.util.Collection;
 import java.util.List;

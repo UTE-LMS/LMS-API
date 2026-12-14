@@ -1,13 +1,13 @@
 package com.hcmute.lms.lmsapi.controller;
 
-import com.hcmute.lms.lmsapi.dto.AssessmentScoreTemplate;
-import com.hcmute.lms.lmsapi.dto.CsvImportResultResponse;
-import com.hcmute.lms.lmsapi.dto.PageResponse;
-import com.hcmute.lms.lmsapi.dto.StudentBatchStatusUpdateRequest;
-import com.hcmute.lms.lmsapi.dto.StudentBatchStatusUpdateResponse;
-import com.hcmute.lms.lmsapi.dto.StudentResponse;
-import com.hcmute.lms.lmsapi.dto.StudentStatusUpdateRequest;
-import com.hcmute.lms.lmsapi.dto.UserPrincipal;
+import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
+import com.hcmute.lms.lmsapi.dto.common.CsvImportResultResponse;
+import com.hcmute.lms.lmsapi.dto.common.PageResponse;
+import com.hcmute.lms.lmsapi.dto.score.AssessmentScoreTemplate;
+import com.hcmute.lms.lmsapi.dto.section.StudentBatchStatusUpdateRequest;
+import com.hcmute.lms.lmsapi.dto.section.StudentBatchStatusUpdateResponse;
+import com.hcmute.lms.lmsapi.dto.section.StudentResponse;
+import com.hcmute.lms.lmsapi.dto.section.StudentStatusUpdateRequest;
 import com.hcmute.lms.lmsapi.enums.StudentStatus;
 import com.hcmute.lms.lmsapi.service.StudentService;
 import com.hcmute.lms.lmsapi.util.ImportTemplateResponses;

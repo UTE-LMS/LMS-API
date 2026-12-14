@@ -3,6 +3,7 @@ package com.hcmute.lms.lmsapi.dto;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.hcmute.lms.lmsapi.dto.common.PageResponse;
 import com.hcmute.lms.lmsapi.exception.PageableValidationException;
 import java.util.List;
 import java.util.stream.IntStream;

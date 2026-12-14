@@ -13,12 +13,12 @@ import com.hcmute.lms.lmsapi.document.Faculty;
 import com.hcmute.lms.lmsapi.document.Syllabus;
 import com.hcmute.lms.lmsapi.document.Term;
 import com.hcmute.lms.lmsapi.document.User;
-import com.hcmute.lms.lmsapi.dto.PageResponse;
-import com.hcmute.lms.lmsapi.dto.SectionRequest;
-import com.hcmute.lms.lmsapi.dto.SectionResponse;
-import com.hcmute.lms.lmsapi.dto.SectionStatusUpdateRequest;
-import com.hcmute.lms.lmsapi.dto.UserPrincipal;
-import com.hcmute.lms.lmsapi.dto.UserResponse;
+import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
+import com.hcmute.lms.lmsapi.dto.auth.UserResponse;
+import com.hcmute.lms.lmsapi.dto.common.PageResponse;
+import com.hcmute.lms.lmsapi.dto.section.SectionRequest;
+import com.hcmute.lms.lmsapi.dto.section.SectionResponse;
+import com.hcmute.lms.lmsapi.dto.section.SectionStatusUpdateRequest;
 import com.hcmute.lms.lmsapi.enums.AccessType;
 import com.hcmute.lms.lmsapi.enums.Role;
 import com.hcmute.lms.lmsapi.enums.SectionStatus;
@@ -88,8 +88,8 @@ class SectionServiceImplTest {
             termRepository,
             userRepository,
             scopeAuthorizationService);
-    service =
-        new SectionServiceImpl(
+    SectionQueryAssembler queryAssembler =
+        new SectionQueryAssembler(
             sectionRepository,
             courseRepository,
             syllabusRepository,
@@ -99,11 +99,20 @@ class SectionServiceImplTest {
             scopeAuthorizationService,
             new SectionMapperImpl(),
             new UserMapperImpl(),
-            sectionImportHelper,
             assessmentService,
             cloService,
             syllabusChapterService,
             courseService);
+    service =
+        new SectionServiceImpl(
+            sectionRepository,
+            courseRepository,
+            syllabusRepository,
+            termRepository,
+            userRepository,
+            new SectionMapperImpl(),
+            sectionImportHelper,
+            queryAssembler);
   }
 
   private SectionRequest request() {
@@ -761,7 +770,7 @@ class SectionServiceImplTest {
     when(assessmentService.getTemplates(SYLLABUS_ID))
         .thenReturn(
             List.of(
-                com.hcmute.lms.lmsapi.dto.AssessmentResponse.builder()
+                com.hcmute.lms.lmsapi.dto.assessment.AssessmentResponse.builder()
                     .id("671dcba5f123456789abc601")
                     .code("T1")
                     .build()));
@@ -769,13 +778,16 @@ class SectionServiceImplTest {
     when(cloService.getClos(SYLLABUS_ID))
         .thenReturn(
             List.of(
-                com.hcmute.lms.lmsapi.dto.CloResponse.builder()
+                com.hcmute.lms.lmsapi.dto.syllabus.CloResponse.builder()
                     .id("671dcba5f123456789abc001")
                     .code("CLO1")
                     .build()));
     when(courseService.getCourseById(COURSE_ID))
         .thenReturn(
-            com.hcmute.lms.lmsapi.dto.CourseResponse.builder().id(COURSE_ID).code("CS101").build());
+            com.hcmute.lms.lmsapi.dto.syllabus.CourseResponse.builder()
+                .id(COURSE_ID)
+                .code("CS101")
+                .build());
 
     var workspace = service.getAssessmentsWorkspace(SECTION_ID, principal);
 
@@ -798,7 +810,10 @@ class SectionServiceImplTest {
     when(cloService.getClos(SYLLABUS_ID)).thenReturn(List.of());
     when(courseService.getCourseById(COURSE_ID))
         .thenReturn(
-            com.hcmute.lms.lmsapi.dto.CourseResponse.builder().id(COURSE_ID).code("CS101").build());
+            com.hcmute.lms.lmsapi.dto.syllabus.CourseResponse.builder()
+                .id(COURSE_ID)
+                .code("CS101")
+                .build());
 
     var workspace = service.getAssessmentsWorkspace(SECTION_ID, principal);
 

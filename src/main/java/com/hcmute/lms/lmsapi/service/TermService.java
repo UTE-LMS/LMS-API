@@ -1,10 +1,10 @@
 package com.hcmute.lms.lmsapi.service;
 
-import com.hcmute.lms.lmsapi.dto.AcademicYearCreateRequest;
-import com.hcmute.lms.lmsapi.dto.AcademicYearGroupResponse;
-import com.hcmute.lms.lmsapi.dto.PageResponse;
-import com.hcmute.lms.lmsapi.dto.TermResponse;
-import com.hcmute.lms.lmsapi.dto.TermStatusUpdateRequest;
+import com.hcmute.lms.lmsapi.dto.common.PageResponse;
+import com.hcmute.lms.lmsapi.dto.section.AcademicYearCreateRequest;
+import com.hcmute.lms.lmsapi.dto.section.AcademicYearGroupResponse;
+import com.hcmute.lms.lmsapi.dto.section.TermResponse;
+import com.hcmute.lms.lmsapi.dto.section.TermStatusUpdateRequest;
 import com.hcmute.lms.lmsapi.enums.TermStatus;
 import java.util.List;
 

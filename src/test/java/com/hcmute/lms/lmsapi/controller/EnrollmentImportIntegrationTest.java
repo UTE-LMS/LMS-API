@@ -382,7 +382,7 @@ class EnrollmentImportIntegrationTest extends IntegrationTestBase {
             putAs(
                 lecturerToken,
                 "/api/v1/enrollments/{id}/status",
-                com.hcmute.lms.lmsapi.dto.EnrollmentStatusUpdateRequest.builder()
+                com.hcmute.lms.lmsapi.dto.section.EnrollmentStatusUpdateRequest.builder()
                     .status(EnrollmentStatus.WITHDRAWN)
                     .build(),
                 enrollmentId))
@@ -504,7 +504,7 @@ class EnrollmentImportIntegrationTest extends IntegrationTestBase {
             putAs(
                 adminToken,
                 "/api/v1/students/{id}/status",
-                com.hcmute.lms.lmsapi.dto.StudentStatusUpdateRequest.builder()
+                com.hcmute.lms.lmsapi.dto.section.StudentStatusUpdateRequest.builder()
                     .status(com.hcmute.lms.lmsapi.enums.StudentStatus.SUSPENDED)
                     .build(),
                 suspended.getId()))
@@ -572,7 +572,7 @@ class EnrollmentImportIntegrationTest extends IntegrationTestBase {
             putAs(
                 adminToken,
                 "/api/v1/students/{id}/status",
-                com.hcmute.lms.lmsapi.dto.StudentStatusUpdateRequest.builder()
+                com.hcmute.lms.lmsapi.dto.section.StudentStatusUpdateRequest.builder()
                     .status(com.hcmute.lms.lmsapi.enums.StudentStatus.DROPPED_OUT)
                     .build(),
                 dropped.getId()))
@@ -583,7 +583,7 @@ class EnrollmentImportIntegrationTest extends IntegrationTestBase {
             putAs(
                 lecturerToken,
                 "/api/v1/enrollments/{id}/status",
-                com.hcmute.lms.lmsapi.dto.EnrollmentStatusUpdateRequest.builder()
+                com.hcmute.lms.lmsapi.dto.section.EnrollmentStatusUpdateRequest.builder()
                     .status(EnrollmentStatus.ENROLLED)
                     .build(),
                 withdrawn.getId()))

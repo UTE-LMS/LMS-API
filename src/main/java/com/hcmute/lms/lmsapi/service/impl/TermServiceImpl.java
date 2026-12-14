@@ -1,11 +1,11 @@
 package com.hcmute.lms.lmsapi.service.impl;
 
 import com.hcmute.lms.lmsapi.document.Term;
-import com.hcmute.lms.lmsapi.dto.AcademicYearCreateRequest;
-import com.hcmute.lms.lmsapi.dto.AcademicYearGroupResponse;
-import com.hcmute.lms.lmsapi.dto.PageResponse;
-import com.hcmute.lms.lmsapi.dto.TermResponse;
-import com.hcmute.lms.lmsapi.dto.TermStatusUpdateRequest;
+import com.hcmute.lms.lmsapi.dto.common.PageResponse;
+import com.hcmute.lms.lmsapi.dto.section.AcademicYearCreateRequest;
+import com.hcmute.lms.lmsapi.dto.section.AcademicYearGroupResponse;
+import com.hcmute.lms.lmsapi.dto.section.TermResponse;
+import com.hcmute.lms.lmsapi.dto.section.TermStatusUpdateRequest;
 import com.hcmute.lms.lmsapi.enums.AuditAction;
 import com.hcmute.lms.lmsapi.enums.TermStatus;
 import com.hcmute.lms.lmsapi.exception.AppException;

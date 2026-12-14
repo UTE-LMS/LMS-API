@@ -1,8 +1,8 @@
 package com.hcmute.lms.lmsapi.service;
 
-import com.hcmute.lms.lmsapi.dto.CloRequest;
-import com.hcmute.lms.lmsapi.dto.CloResponse;
-import com.hcmute.lms.lmsapi.dto.CloUpdateRequest;
+import com.hcmute.lms.lmsapi.dto.syllabus.CloRequest;
+import com.hcmute.lms.lmsapi.dto.syllabus.CloResponse;
+import com.hcmute.lms.lmsapi.dto.syllabus.CloUpdateRequest;
 import java.util.List;
 
 public interface CloService {

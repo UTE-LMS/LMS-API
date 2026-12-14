@@ -6,10 +6,10 @@ import com.hcmute.lms.lmsapi.document.Enrollment;
 import com.hcmute.lms.lmsapi.document.OutcomeMapping;
 import com.hcmute.lms.lmsapi.document.Score;
 import com.hcmute.lms.lmsapi.document.Student;
-import com.hcmute.lms.lmsapi.dto.AssessmentScoreItemResponse;
-import com.hcmute.lms.lmsapi.dto.AssessmentScorePageResponse;
-import com.hcmute.lms.lmsapi.dto.AssessmentScoreTemplate;
-import com.hcmute.lms.lmsapi.dto.PageResponse;
+import com.hcmute.lms.lmsapi.dto.common.PageResponse;
+import com.hcmute.lms.lmsapi.dto.score.AssessmentScoreItemResponse;
+import com.hcmute.lms.lmsapi.dto.score.AssessmentScorePageResponse;
+import com.hcmute.lms.lmsapi.dto.score.AssessmentScoreTemplate;
 import com.hcmute.lms.lmsapi.enums.AssessmentScope;
 import com.hcmute.lms.lmsapi.enums.AssessmentStatus;
 import com.hcmute.lms.lmsapi.enums.EnrollmentStatus;
@@ -333,12 +333,28 @@ class AssessmentScoreQueryHelper {
 
     return scores.stream()
         .map(
-            score ->
-                AssessmentScoreItemResponse.from(
-                    score,
-                    studentMap.get(score.getStudentId()),
-                    itemMap.get(score.getItemId()),
-                    cloCodeMap.get(score.getCloId())))
+            score -> {
+              Student student = studentMap.get(score.getStudentId());
+              AssessmentItem item = itemMap.get(score.getItemId());
+              return AssessmentScoreItemResponse.builder()
+                  .id(score.getId())
+                  .sectionId(score.getSectionId())
+                  .assessmentId(score.getAssessmentId())
+                  .studentId(score.getStudentId())
+                  .studentCode(student != null ? student.getStudentCode() : null)
+                  .studentName(student != null ? student.getFullName() : null)
+                  .itemId(score.getItemId())
+                  .itemCode(item != null ? item.getCode() : null)
+                  .bloomLevel(item != null ? item.getBloomLevel() : null)
+                  .cloId(score.getCloId())
+                  .cloCode(cloCodeMap.get(score.getCloId()))
+                  .rawScore(score.getRawScore())
+                  .maxScore(score.getMaxScore())
+                  .importBatchId(score.getImportBatchId())
+                  .sourceRow(score.getSourceRow())
+                  .updatedAt(score.getUpdatedAt())
+                  .build();
+            })
         .sorted(
             Comparator.comparing(
                     AssessmentScoreItemResponse::getStudentCode,

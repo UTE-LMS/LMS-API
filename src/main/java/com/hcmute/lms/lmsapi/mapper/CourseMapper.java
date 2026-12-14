@@ -1,7 +1,7 @@
 package com.hcmute.lms.lmsapi.mapper;
 
 import com.hcmute.lms.lmsapi.document.Course;
-import com.hcmute.lms.lmsapi.dto.CourseResponse;
+import com.hcmute.lms.lmsapi.dto.syllabus.CourseResponse;
 import java.util.List;
 
 public interface CourseMapper {

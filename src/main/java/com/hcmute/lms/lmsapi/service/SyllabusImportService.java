@@ -1,7 +1,7 @@
 package com.hcmute.lms.lmsapi.service;
 
-import com.hcmute.lms.lmsapi.dto.AssessmentScoreTemplate;
-import com.hcmute.lms.lmsapi.dto.SyllabusCsvImportResponse;
+import com.hcmute.lms.lmsapi.dto.score.AssessmentScoreTemplate;
+import com.hcmute.lms.lmsapi.dto.syllabus.SyllabusCsvImportResponse;
 import org.springframework.web.multipart.MultipartFile;
 
 public interface SyllabusImportService {

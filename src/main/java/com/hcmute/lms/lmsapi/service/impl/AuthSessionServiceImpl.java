@@ -1,7 +1,7 @@
 package com.hcmute.lms.lmsapi.service.impl;
 
 import com.hcmute.lms.lmsapi.document.User;
-import com.hcmute.lms.lmsapi.dto.UserPrincipal;
+import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
 import com.hcmute.lms.lmsapi.enums.UserStatus;
 import com.hcmute.lms.lmsapi.repository.UserRepository;
 import com.hcmute.lms.lmsapi.service.AuthSessionService;
@@ -60,7 +60,20 @@ public class AuthSessionServiceImpl implements AuthSessionService {
           "Session has been revoked due to tokenVersion mismatch");
     }
 
-    return UserPrincipal.from(user);
+    return UserPrincipal.builder()
+        .id(user.getId())
+        .username(user.getUsername())
+        .email(user.getEmail())
+        .fullName(user.getFullName())
+        .status(user.getStatus())
+        .tokenVersion(user.getTokenVersion())
+        .facultyId(user.getFacultyId())
+        .mustChangePassword(user.isMustChangePassword())
+        .roles(
+            user.getRoles() != null
+                ? new java.util.ArrayList<>(user.getRoles())
+                : new java.util.ArrayList<>())
+        .build();
   }
 
   @Override

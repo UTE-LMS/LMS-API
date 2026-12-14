@@ -1,11 +1,11 @@
 package com.hcmute.lms.lmsapi.service;
 
-import com.hcmute.lms.lmsapi.dto.AggregateResultResponse;
-import com.hcmute.lms.lmsapi.dto.CalculationRunRequest;
-import com.hcmute.lms.lmsapi.dto.CalculationRunResponse;
-import com.hcmute.lms.lmsapi.dto.DashboardSummaryResponse;
-import com.hcmute.lms.lmsapi.dto.PageResponse;
-import com.hcmute.lms.lmsapi.dto.StudentResultResponse;
+import com.hcmute.lms.lmsapi.dto.calculation.AggregateResultResponse;
+import com.hcmute.lms.lmsapi.dto.calculation.CalculationRunRequest;
+import com.hcmute.lms.lmsapi.dto.calculation.CalculationRunResponse;
+import com.hcmute.lms.lmsapi.dto.calculation.DashboardSummaryResponse;
+import com.hcmute.lms.lmsapi.dto.calculation.StudentResultResponse;
+import com.hcmute.lms.lmsapi.dto.common.PageResponse;
 import com.hcmute.lms.lmsapi.enums.ResultLevel;
 
 /**

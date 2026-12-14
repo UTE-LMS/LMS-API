@@ -29,8 +29,7 @@ public class JwtConfig {
 
   public static final int MIN_SECRET_BYTES = 32;
 
-  @Value(
-      "${app.security.jwt.secret:0123456789012345678901234567890123456789012345678901234567890123}")
+  @Value("${app.security.jwt.secret:}")
   private String secret;
 
   @Value("${app.security.jwt.ttl:60m}")

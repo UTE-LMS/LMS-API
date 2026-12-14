@@ -1,10 +1,10 @@
 package com.hcmute.lms.lmsapi.service;
 
-import com.hcmute.lms.lmsapi.dto.PageResponse;
-import com.hcmute.lms.lmsapi.dto.ProgramVersionRequest;
-import com.hcmute.lms.lmsapi.dto.ProgramVersionResponse;
-import com.hcmute.lms.lmsapi.dto.ProgramVersionStatusUpdateRequest;
-import com.hcmute.lms.lmsapi.dto.ProgramVersionUpdateRequest;
+import com.hcmute.lms.lmsapi.dto.common.PageResponse;
+import com.hcmute.lms.lmsapi.dto.program.ProgramVersionRequest;
+import com.hcmute.lms.lmsapi.dto.program.ProgramVersionResponse;
+import com.hcmute.lms.lmsapi.dto.program.ProgramVersionStatusUpdateRequest;
+import com.hcmute.lms.lmsapi.dto.program.ProgramVersionUpdateRequest;
 import com.hcmute.lms.lmsapi.enums.ProgramVersionStatus;
 
 public interface ProgramVersionService {

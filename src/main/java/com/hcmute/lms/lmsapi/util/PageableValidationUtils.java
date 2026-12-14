@@ -1,6 +1,6 @@
 package com.hcmute.lms.lmsapi.util;
 
-import com.hcmute.lms.lmsapi.dto.FieldErrorDetail;
+import com.hcmute.lms.lmsapi.dto.common.FieldErrorDetail;
 import com.hcmute.lms.lmsapi.exception.PageableValidationException;
 import java.util.ArrayList;
 import java.util.List;

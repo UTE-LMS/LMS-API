@@ -2,9 +2,9 @@ package com.hcmute.lms.lmsapi.service.impl;
 
 import com.hcmute.lms.lmsapi.document.CalculationRun;
 import com.hcmute.lms.lmsapi.document.Clo;
-import com.hcmute.lms.lmsapi.dto.UserPrincipal;
 import com.hcmute.lms.lmsapi.dto.analytics.AnalyticsMatrixResponse;
 import com.hcmute.lms.lmsapi.dto.analytics.AnalyticsQueryRequest;
+import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
 import com.hcmute.lms.lmsapi.enums.AnalyticsDimension;
 import com.hcmute.lms.lmsapi.enums.AnalyticsMetric;
 import com.hcmute.lms.lmsapi.exporter.MatrixCsvExporter;
@@ -38,8 +38,7 @@ public class AnalyticsServiceImpl implements AnalyticsService {
 
   private final AnalyticsScopeResolver scopeResolver;
   private final AnalyticsMatrixSupport matrixSupport;
-  private final ProgramAnalyticsMatrixBuilder programMatrixBuilder;
-  private final CourseAnalyticsMatrixBuilder courseMatrixBuilder;
+  private final List<AnalyticsDimensionBuilder> dimensionBuilders;
   private final MatrixCsvExporter matrixCsvExporter;
   private final MatrixExcelExporter matrixExcelExporter;
 
@@ -72,22 +71,16 @@ public class AnalyticsServiceImpl implements AnalyticsService {
     // 2. Xác định lượt tính toán nguồn (Source of Truth - chỉ lấy lượt tính SUCCESS)
     CalculationRun targetRun = scopeResolver.resolveCalculationRun(request, principal);
 
-    // 3. Phân luồng tổng hợp theo các chiều phân tích
-    AnalyticsMatrixResponse response =
-        switch (request.getDimension()) {
-          case TIME_TERM -> programMatrixBuilder.buildTimeTermMatrix(request, targetRun, principal);
-          case COURSE_SECTIONS ->
-              courseMatrixBuilder.buildCourseSectionsMatrix(request, targetRun, principal);
-          case COHORT -> programMatrixBuilder.buildCohortMatrix(request, targetRun);
-          case ASSESSMENT_COMPONENT ->
-              courseMatrixBuilder.buildAssessmentComponentMatrix(request, targetRun, principal);
-          case CURRICULUM_CLASSIFICATION ->
-              programMatrixBuilder.buildCurriculumClassificationMatrix(
-                  request, targetRun, principal);
-          case COURSE_LECTURER ->
-              courseMatrixBuilder.buildCourseLecturerMatrix(request, targetRun, principal);
-          case STUDENT -> courseMatrixBuilder.buildStudentMatrix(request, targetRun, principal);
-        };
+    // 3. Phân luồng tổng hợp theo các chiều phân tích (Strategy Pattern)
+    AnalyticsDimensionBuilder builder =
+        dimensionBuilders.stream()
+            .filter(b -> b.dimension() == request.getDimension())
+            .findFirst()
+            .orElseThrow(
+                () ->
+                    new IllegalArgumentException(
+                        "Không hỗ trợ chiều phân tích: " + request.getDimension()));
+    AnalyticsMatrixResponse response = builder.build(request, targetRun, principal);
 
     // 4. Lọc theo chuẩn đích danh và theo Đạt / Chưa đạt (sau khi đã tổng hợp)
     return applyResultFilters(response, request);

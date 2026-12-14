@@ -1,9 +1,9 @@
 package com.hcmute.lms.lmsapi.service;
 
-import com.hcmute.lms.lmsapi.dto.AssessmentImportMetadata;
-import com.hcmute.lms.lmsapi.dto.AssessmentImportPreviewResponse;
-import com.hcmute.lms.lmsapi.dto.AssessmentResponse;
-import com.hcmute.lms.lmsapi.dto.AssessmentScoreTemplate;
+import com.hcmute.lms.lmsapi.dto.assessment.AssessmentImportMetadata;
+import com.hcmute.lms.lmsapi.dto.assessment.AssessmentImportPreviewResponse;
+import com.hcmute.lms.lmsapi.dto.assessment.AssessmentResponse;
+import com.hcmute.lms.lmsapi.dto.score.AssessmentScoreTemplate;
 import java.util.List;
 import org.springframework.web.multipart.MultipartFile;
 

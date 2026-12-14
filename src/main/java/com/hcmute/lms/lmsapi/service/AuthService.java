@@ -1,12 +1,12 @@
 package com.hcmute.lms.lmsapi.service;
 
-import com.hcmute.lms.lmsapi.dto.ChangePasswordRequest;
-import com.hcmute.lms.lmsapi.dto.GoogleLoginRequest;
-import com.hcmute.lms.lmsapi.dto.LoginRequest;
-import com.hcmute.lms.lmsapi.dto.LoginResponse;
-import com.hcmute.lms.lmsapi.dto.UpdateProfileRequest;
-import com.hcmute.lms.lmsapi.dto.UserPrincipal;
-import com.hcmute.lms.lmsapi.dto.UserProfileResponse;
+import com.hcmute.lms.lmsapi.dto.auth.ChangePasswordRequest;
+import com.hcmute.lms.lmsapi.dto.auth.GoogleLoginRequest;
+import com.hcmute.lms.lmsapi.dto.auth.LoginRequest;
+import com.hcmute.lms.lmsapi.dto.auth.LoginResponse;
+import com.hcmute.lms.lmsapi.dto.auth.UpdateProfileRequest;
+import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
+import com.hcmute.lms.lmsapi.dto.auth.UserProfileResponse;
 import jakarta.servlet.http.HttpServletRequest;
 
 /**

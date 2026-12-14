@@ -1,12 +1,12 @@
 package com.hcmute.lms.lmsapi.service;
 
-import com.hcmute.lms.lmsapi.dto.AssessmentScoreTemplate;
-import com.hcmute.lms.lmsapi.dto.CreateUserRequest;
-import com.hcmute.lms.lmsapi.dto.CsvImportResultResponse;
-import com.hcmute.lms.lmsapi.dto.PageResponse;
-import com.hcmute.lms.lmsapi.dto.UpdateUserRequest;
-import com.hcmute.lms.lmsapi.dto.UpdateUserStatusRequest;
-import com.hcmute.lms.lmsapi.dto.UserResponse;
+import com.hcmute.lms.lmsapi.dto.auth.CreateUserRequest;
+import com.hcmute.lms.lmsapi.dto.auth.UpdateUserRequest;
+import com.hcmute.lms.lmsapi.dto.auth.UpdateUserStatusRequest;
+import com.hcmute.lms.lmsapi.dto.auth.UserResponse;
+import com.hcmute.lms.lmsapi.dto.common.CsvImportResultResponse;
+import com.hcmute.lms.lmsapi.dto.common.PageResponse;
+import com.hcmute.lms.lmsapi.dto.score.AssessmentScoreTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
 /**

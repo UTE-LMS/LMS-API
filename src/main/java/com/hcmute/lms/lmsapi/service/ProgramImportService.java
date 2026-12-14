@@ -1,7 +1,7 @@
 package com.hcmute.lms.lmsapi.service;
 
-import com.hcmute.lms.lmsapi.dto.AssessmentScoreTemplate;
-import com.hcmute.lms.lmsapi.dto.ProgramCsvImportResponse;
+import com.hcmute.lms.lmsapi.dto.program.ProgramCsvImportResponse;
+import com.hcmute.lms.lmsapi.dto.score.AssessmentScoreTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
 public interface ProgramImportService {

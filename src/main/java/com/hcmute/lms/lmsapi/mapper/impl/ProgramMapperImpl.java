@@ -1,7 +1,7 @@
 package com.hcmute.lms.lmsapi.mapper.impl;
 
 import com.hcmute.lms.lmsapi.document.Program;
-import com.hcmute.lms.lmsapi.dto.ProgramResponse;
+import com.hcmute.lms.lmsapi.dto.program.ProgramResponse;
 import com.hcmute.lms.lmsapi.mapper.ProgramMapper;
 import java.util.ArrayList;
 import java.util.List;

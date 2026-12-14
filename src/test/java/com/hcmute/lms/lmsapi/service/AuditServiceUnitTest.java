@@ -6,7 +6,7 @@ import static org.mockito.Mockito.*;
 
 import com.hcmute.lms.lmsapi.document.AuditEntity;
 import com.hcmute.lms.lmsapi.document.AuditLog;
-import com.hcmute.lms.lmsapi.dto.UserPrincipal;
+import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
 import com.hcmute.lms.lmsapi.enums.AuditAction;
 import com.hcmute.lms.lmsapi.enums.Role;
 import com.hcmute.lms.lmsapi.mapper.AuditLogMapper;
@@ -14,6 +14,7 @@ import com.hcmute.lms.lmsapi.mapper.impl.AuditLogMapperImpl;
 import com.hcmute.lms.lmsapi.repository.AuditLogRepository;
 import com.hcmute.lms.lmsapi.service.impl.AuditServiceImpl;
 import java.util.*;
+import org.assertj.core.api.InstanceOfAssertFactories;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -144,10 +145,10 @@ public class AuditServiceUnitTest {
     verify(auditLogRepository).save(captor.capture());
 
     AuditLog savedLog = captor.getValue();
-    assertThat(savedLog.getBefore()).isInstanceOf(Map.class);
-
-    @SuppressWarnings("unchecked")
-    Map<String, Object> sanitized = (Map<String, Object>) savedLog.getBefore();
+    Map<String, Object> sanitized =
+        assertThat(savedLog.getBefore())
+            .asInstanceOf(InstanceOfAssertFactories.map(String.class, Object.class))
+            .actual();
 
     // Plaintext safe field preserved
     assertThat(sanitized.get("username")).isEqualTo("student01");
@@ -159,12 +160,11 @@ public class AuditServiceUnitTest {
     assertThat(sanitized.get("secret")).isEqualTo("[PROTECTED]");
 
     // Nested sensitive fields masked
-    assertThat(sanitized.get("nestedConfig")).isInstanceOf(Map.class);
-    @SuppressWarnings("unchecked")
-    Map<String, Object> sanitizedNested = (Map<String, Object>) sanitized.get("nestedConfig");
-    assertThat(sanitizedNested.get("rawPassword")).isEqualTo("[PROTECTED]");
-    assertThat(sanitizedNested.get("secretKey")).isEqualTo("[PROTECTED]");
-    assertThat(sanitizedNested.get("safeNestedField")).isEqualTo("safeValue");
+    assertThat(sanitized.get("nestedConfig"))
+        .asInstanceOf(InstanceOfAssertFactories.map(String.class, Object.class))
+        .containsEntry("rawPassword", "[PROTECTED]")
+        .containsEntry("secretKey", "[PROTECTED]")
+        .containsEntry("safeNestedField", "safeValue");
   }
 
   @Test
@@ -188,18 +188,16 @@ public class AuditServiceUnitTest {
     verify(auditLogRepository).save(captor.capture());
 
     AuditLog savedLog = captor.getValue();
-    @SuppressWarnings("unchecked")
-    Map<String, Object> sanitized = (Map<String, Object>) savedLog.getBefore();
-
-    assertThat(sanitized.get("USER_PASSWORD")).isEqualTo("[PROTECTED]");
-    assertThat(sanitized.get("x-access-token")).isEqualTo("[PROTECTED]");
-    assertThat(sanitized.get("Authorization_Header")).isEqualTo("[PROTECTED]");
-    assertThat(sanitized.get("Client_Secret")).isEqualTo("[PROTECTED]");
-    assertThat(sanitized.get("salt_value")).isEqualTo("[PROTECTED]");
-    // key has 'password', value null -> masked to [PROTECTED]
-    assertThat(sanitized.get("null_password_field")).isEqualTo("[PROTECTED]");
-    assertThat(sanitized.get("normal_null_field")).isNull();
-    assertThat(sanitized.get("normal_field")).isEqualTo("value");
+    assertThat(savedLog.getBefore())
+        .asInstanceOf(InstanceOfAssertFactories.map(String.class, Object.class))
+        .containsEntry("USER_PASSWORD", "[PROTECTED]")
+        .containsEntry("x-access-token", "[PROTECTED]")
+        .containsEntry("Authorization_Header", "[PROTECTED]")
+        .containsEntry("Client_Secret", "[PROTECTED]")
+        .containsEntry("salt_value", "[PROTECTED]")
+        .containsEntry("null_password_field", "[PROTECTED]")
+        .containsEntry("normal_null_field", null)
+        .containsEntry("normal_field", "value");
   }
 
   @Test
@@ -254,23 +252,23 @@ public class AuditServiceUnitTest {
     verify(auditLogRepository).save(captor.capture());
 
     AuditLog saved = captor.getValue();
-    assertThat(saved.getBefore()).isInstanceOf(Map.class);
-    @SuppressWarnings("unchecked")
-    Map<String, Object> beforeMap = (Map<String, Object>) saved.getBefore();
-    assertThat(beforeMap).containsKey("items");
+    Map<String, Object> beforeMap =
+        assertThat(saved.getBefore())
+            .asInstanceOf(InstanceOfAssertFactories.map(String.class, Object.class))
+            .containsKey("items")
+            .actual();
 
-    @SuppressWarnings("unchecked")
-    List<Object> items = (List<Object>) beforeMap.get("items");
-    @SuppressWarnings("unchecked")
-    Map<String, Object> firstItem = (Map<String, Object>) items.get(0);
-    assertThat(firstItem.get("password")).isEqualTo("[PROTECTED]");
-    assertThat(firstItem.get("id")).isEqualTo("123");
+    List<?> items =
+        assertThat(beforeMap.get("items")).asInstanceOf(InstanceOfAssertFactories.LIST).actual();
+    assertThat(items.get(0))
+        .asInstanceOf(InstanceOfAssertFactories.map(String.class, Object.class))
+        .containsEntry("password", "[PROTECTED]")
+        .containsEntry("id", "123");
 
     // Scalar after is converted to Map.of("value", input)
-    assertThat(saved.getAfter()).isInstanceOf(Map.class);
-    @SuppressWarnings("unchecked")
-    Map<String, Object> afterMap = (Map<String, Object>) saved.getAfter();
-    assertThat(afterMap.get("value")).isEqualTo("scalarString");
+    assertThat(saved.getAfter())
+        .asInstanceOf(InstanceOfAssertFactories.map(String.class, Object.class))
+        .containsEntry("value", "scalarString");
   }
 
   @Test

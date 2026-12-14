@@ -1,15 +1,15 @@
 package com.hcmute.lms.lmsapi.service;
 
-import com.hcmute.lms.lmsapi.dto.AssessmentScoreTemplate;
-import com.hcmute.lms.lmsapi.dto.CsvImportResultResponse;
-import com.hcmute.lms.lmsapi.dto.PageResponse;
-import com.hcmute.lms.lmsapi.dto.SectionAssessmentsWorkspaceResponse;
-import com.hcmute.lms.lmsapi.dto.SectionRequest;
-import com.hcmute.lms.lmsapi.dto.SectionResponse;
-import com.hcmute.lms.lmsapi.dto.SectionStatusUpdateRequest;
-import com.hcmute.lms.lmsapi.dto.SectionUpdateRequest;
-import com.hcmute.lms.lmsapi.dto.UserPrincipal;
-import com.hcmute.lms.lmsapi.dto.UserResponse;
+import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
+import com.hcmute.lms.lmsapi.dto.auth.UserResponse;
+import com.hcmute.lms.lmsapi.dto.common.CsvImportResultResponse;
+import com.hcmute.lms.lmsapi.dto.common.PageResponse;
+import com.hcmute.lms.lmsapi.dto.score.AssessmentScoreTemplate;
+import com.hcmute.lms.lmsapi.dto.section.SectionAssessmentsWorkspaceResponse;
+import com.hcmute.lms.lmsapi.dto.section.SectionRequest;
+import com.hcmute.lms.lmsapi.dto.section.SectionResponse;
+import com.hcmute.lms.lmsapi.dto.section.SectionStatusUpdateRequest;
+import com.hcmute.lms.lmsapi.dto.section.SectionUpdateRequest;
 import java.util.List;
 import org.springframework.web.multipart.MultipartFile;
 

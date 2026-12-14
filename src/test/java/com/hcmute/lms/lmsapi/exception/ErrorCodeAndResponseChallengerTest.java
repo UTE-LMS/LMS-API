@@ -2,8 +2,8 @@ package com.hcmute.lms.lmsapi.exception;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.hcmute.lms.lmsapi.dto.ErrorResponse;
-import com.hcmute.lms.lmsapi.dto.FieldErrorDetail;
+import com.hcmute.lms.lmsapi.dto.common.ErrorResponse;
+import com.hcmute.lms.lmsapi.dto.common.FieldErrorDetail;
 import java.time.Instant;
 import java.util.Collections;
 import java.util.List;

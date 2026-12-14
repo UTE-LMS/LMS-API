@@ -2,8 +2,8 @@ package com.hcmute.lms.lmsapi.mapper;
 
 import com.hcmute.lms.lmsapi.document.Faculty;
 import com.hcmute.lms.lmsapi.document.User;
-import com.hcmute.lms.lmsapi.dto.CreateUserRequest;
-import com.hcmute.lms.lmsapi.dto.UserResponse;
+import com.hcmute.lms.lmsapi.dto.auth.CreateUserRequest;
+import com.hcmute.lms.lmsapi.dto.auth.UserResponse;
 import java.util.List;
 import java.util.Map;
 

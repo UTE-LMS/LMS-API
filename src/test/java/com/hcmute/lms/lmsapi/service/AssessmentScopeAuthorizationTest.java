@@ -8,7 +8,7 @@ import com.hcmute.lms.lmsapi.document.Assessment;
 import com.hcmute.lms.lmsapi.document.Course;
 import com.hcmute.lms.lmsapi.document.CourseSection;
 import com.hcmute.lms.lmsapi.document.Syllabus;
-import com.hcmute.lms.lmsapi.dto.UserPrincipal;
+import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
 import com.hcmute.lms.lmsapi.enums.AccessType;
 import com.hcmute.lms.lmsapi.enums.AssessmentScope;
 import com.hcmute.lms.lmsapi.enums.Role;
@@ -21,7 +21,9 @@ import com.hcmute.lms.lmsapi.repository.EnrollmentRepository;
 import com.hcmute.lms.lmsapi.repository.ProgramCourseRepository;
 import com.hcmute.lms.lmsapi.repository.ProgramVersionRepository;
 import com.hcmute.lms.lmsapi.repository.SyllabusRepository;
+import com.hcmute.lms.lmsapi.service.impl.CatalogScopeChecker;
 import com.hcmute.lms.lmsapi.service.impl.ScopeAuthorizationServiceImpl;
+import com.hcmute.lms.lmsapi.service.impl.TeachingScopeChecker;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -29,7 +31,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -54,10 +55,29 @@ class AssessmentScopeAuthorizationTest {
   @Mock private EnrollmentRepository enrollmentRepository;
   @Mock private AssessmentRepository assessmentRepository;
 
-  @InjectMocks private ScopeAuthorizationServiceImpl service;
+  private ScopeAuthorizationServiceImpl service;
 
   @BeforeEach
   void stubData() {
+    CatalogScopeChecker catalogScopeChecker =
+        new CatalogScopeChecker(
+            courseSectionRepository,
+            courseRepository,
+            programVersionRepository,
+            null,
+            syllabusRepository,
+            cloRepository,
+            cloPiLinkRepository);
+    TeachingScopeChecker teachingScopeChecker =
+        new TeachingScopeChecker(
+            catalogScopeChecker,
+            courseSectionRepository,
+            courseRepository,
+            enrollmentRepository,
+            assessmentRepository,
+            null,
+            null);
+    service = new ScopeAuthorizationServiceImpl(catalogScopeChecker, teachingScopeChecker);
     lenient()
         .when(assessmentRepository.findById(TEMPLATE_ID))
         .thenReturn(

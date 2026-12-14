@@ -8,8 +8,8 @@ import static org.mockito.Mockito.when;
 import com.hcmute.lms.lmsapi.document.AggregateResult;
 import com.hcmute.lms.lmsapi.document.CalculationRun;
 import com.hcmute.lms.lmsapi.document.CourseSection;
-import com.hcmute.lms.lmsapi.dto.DashboardSummaryResponse;
-import com.hcmute.lms.lmsapi.dto.UserPrincipal;
+import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
+import com.hcmute.lms.lmsapi.dto.calculation.DashboardSummaryResponse;
 import com.hcmute.lms.lmsapi.enums.CalculationScope;
 import com.hcmute.lms.lmsapi.enums.CalculationStatus;
 import com.hcmute.lms.lmsapi.enums.ResultLevel;
@@ -108,7 +108,7 @@ class DashboardSummaryTest {
     when(responseAssembler.toRunResponses(any(), any(), any()))
         .thenReturn(
             List.of(
-                com.hcmute.lms.lmsapi.dto.CalculationRunResponse.builder()
+                com.hcmute.lms.lmsapi.dto.calculation.CalculationRunResponse.builder()
                     .id(RUN_NEW)
                     .status(CalculationStatus.SUCCESS)
                     .build()));
@@ -119,7 +119,7 @@ class DashboardSummaryTest {
               return in.stream()
                   .map(
                       r ->
-                          com.hcmute.lms.lmsapi.dto.AggregateResultResponse.builder()
+                          com.hcmute.lms.lmsapi.dto.calculation.AggregateResultResponse.builder()
                               .id(r.getId())
                               .level(r.getLevel())
                               .build())

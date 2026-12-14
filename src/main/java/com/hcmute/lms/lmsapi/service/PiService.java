@@ -1,7 +1,7 @@
 package com.hcmute.lms.lmsapi.service;
 
-import com.hcmute.lms.lmsapi.dto.PiRequest;
-import com.hcmute.lms.lmsapi.dto.PiResponse;
+import com.hcmute.lms.lmsapi.dto.program.PiRequest;
+import com.hcmute.lms.lmsapi.dto.program.PiResponse;
 import java.util.List;
 
 public interface PiService {

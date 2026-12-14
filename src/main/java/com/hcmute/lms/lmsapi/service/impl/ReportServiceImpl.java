@@ -4,10 +4,10 @@ import com.hcmute.lms.lmsapi.document.AggregateResult;
 import com.hcmute.lms.lmsapi.document.CalculationRun;
 import com.hcmute.lms.lmsapi.document.CourseSection;
 import com.hcmute.lms.lmsapi.document.Report;
-import com.hcmute.lms.lmsapi.dto.PageResponse;
-import com.hcmute.lms.lmsapi.dto.ReportCreateRequest;
-import com.hcmute.lms.lmsapi.dto.ReportResponse;
-import com.hcmute.lms.lmsapi.dto.UserPrincipal;
+import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
+import com.hcmute.lms.lmsapi.dto.calculation.ReportCreateRequest;
+import com.hcmute.lms.lmsapi.dto.calculation.ReportResponse;
+import com.hcmute.lms.lmsapi.dto.common.PageResponse;
 import com.hcmute.lms.lmsapi.enums.AccessType;
 import com.hcmute.lms.lmsapi.enums.CalculationScope;
 import com.hcmute.lms.lmsapi.enums.CalculationStatus;
@@ -478,7 +478,18 @@ public class ReportServiceImpl implements ReportService {
         .programVersionId(report.getProgramVersionId())
         .summary(report.getSummary())
         .limitations(report.getLimitations())
-        .exports(report.getExports())
+        .exports(
+            report.getExports() != null
+                ? report.getExports().stream()
+                    .map(
+                        e ->
+                            ReportResponse.ReportExportDto.builder()
+                                .format(e.getFormat())
+                                .fileRef(e.getFileRef())
+                                .generatedAt(e.getGeneratedAt())
+                                .build())
+                    .toList()
+                : null)
         .generatedBy(report.getGeneratedBy())
         .createdAt(report.getCreatedAt())
         .build();
