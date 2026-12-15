@@ -25,6 +25,7 @@ import com.hcmute.lms.lmsapi.enums.SectionStatus;
 import com.hcmute.lms.lmsapi.exception.AppException;
 import com.hcmute.lms.lmsapi.mapper.ImportBatchMapper;
 import com.hcmute.lms.lmsapi.repository.AssessmentRepository;
+import com.hcmute.lms.lmsapi.repository.CloRepository;
 import com.hcmute.lms.lmsapi.repository.CourseSectionRepository;
 import com.hcmute.lms.lmsapi.repository.EnrollmentRepository;
 import com.hcmute.lms.lmsapi.repository.ImportBatchRepository;
@@ -57,6 +58,7 @@ class ImportBatchServiceImplTest {
   @Mock private AssessmentRepository assessmentRepository;
   @Mock private EnrollmentRepository enrollmentRepository;
   @Mock private StudentRepository studentRepository;
+  @Mock private CloRepository cloRepository;
   @Mock private ImportBatchRepository batchRepository;
   @Mock private ImportRowErrorRepository rowErrorRepository;
   @Mock private ScoreRepository scoreRepository;
@@ -85,6 +87,9 @@ class ImportBatchServiceImplTest {
             batchRepository,
             scoreRepository,
             assessmentRepository,
+            studentRepository,
+            cloRepository,
+            userRepository,
             batchMapper,
             auditService,
             mongoTemplate);

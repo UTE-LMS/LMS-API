@@ -1493,6 +1493,17 @@ epository/ProgramRepository.java, service/impl/StudentImportHelper.java, Student
 - **Sinh vien da sua/ra soat:** _cho sinh vien ra soat (IBS/IT cho dien)_
 - **Commit / PR:** chua commit.
 
+### Phien 2026-12-15 (5) - Lam giau du lieu before/after de doc cua audit SCORE_UPDATE
+
+- **Nguoi yeu cau:** minhat5 (yeu cau khi sua diem thi luu `before`/`after` bang cac truong de doc thay vi chi co ObjectId de day len giao dien).
+- **Sua:**
+  - Cap nhat `ImportBatchConfirmProcessor.java`: inject them `StudentRepository`, `CloRepository`, `UserRepository`; loc chi dua cac o thuc su doi diem (`modified == true`) vao `pendingChanges` (toi da 200 o); nap batch 1 luot (khong N+1) va bo sung ngu canh chung (`sectionCode`, `assessmentCode`, `assessmentName`, `fileName`) cung cac truong de doc cho tung dong trong `changes[]` (`studentCode`, `studentName`, `itemCode`, `cloCode`, `rawScore`, `maxScore`, `updatedByName`) ben canh cac `*Id` truy vet ky thuat.
+  - Tao unit test `ImportBatchConfirmProcessorTest.java` (2 ca: ghi dung 1 dong thuc su doi diem kem truong de doc; va bo qua truy van Student/Clo/User khi khong co o nao doi diem).
+  - Cap nhat `ImportBatchServiceImplTest.java` (bo sung mock `CloRepository` va truyen 3 repository moi vao `ImportBatchConfirmProcessor`).
+  - Cap nhat `ImportBatchOverwriteIntegrationTest.java` (kiem tra `before` chua `sectionCode`, `assessmentCode` va `changes[0]` chua `studentCode`, `itemCode`).
+- **Kiem chung:** `./mvnw.cmd spotless:apply spotless:check` dat `BUILD SUCCESS` (539 files clean); `./mvnw.cmd clean test "-Dtest=ImportBatchConfirmProcessorTest,ImportBatchServiceImplTest"` dat `BUILD SUCCESS` (11/11 pass, 0 failures, 0 errors, 0 skipped); `./mvnw.cmd pmd:cpd-check` dat `BUILD SUCCESS`. Chua chay `ImportBatchOverwriteIntegrationTest` vi can MongoDB replica set.
+- **Sinh vien da sua/ra soat:** _cho sinh vien ra soat (IBS/IT cho dien)_
+- **Commit / PR:** chua commit (nhanh `feat/human-readable-score-audit-log`).
 ### Phien 2026-12-15 (4) - Bo trang thai TermStatus.SCORE_LOCKED, chi giu OPEN/CLOSED de chan mo lop va ghi danh
 
 - **Nguoi yeu cau:** minhat5 (ban dau yeu cau cho phep sua diem khi `term` da `CLOSED`, sau do yeu cau bo luon `SCORE_LOCKED` cua `term`, chi dung `OPEN`/`CLOSED` de chan ghi danh va mo lop).
