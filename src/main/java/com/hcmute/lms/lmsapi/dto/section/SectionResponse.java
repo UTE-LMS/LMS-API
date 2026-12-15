@@ -27,7 +27,7 @@ public class SectionResponse {
   private String termId;
   private String termCode;
 
-  /** Trạng thái học kỳ của lớp (OPEN/SCORE_LOCKED/CLOSED); null khi không tra được học kỳ. */
+  /** Trạng thái học kỳ của lớp (OPEN/CLOSED); null khi không tra được học kỳ. */
   private TermStatus termStatus;
 
   private List<String> lecturerIds;

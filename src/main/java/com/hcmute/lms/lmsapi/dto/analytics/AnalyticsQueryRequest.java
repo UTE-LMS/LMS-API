@@ -1,8 +1,6 @@
 package com.hcmute.lms.lmsapi.dto.analytics;
 
 import com.hcmute.lms.lmsapi.enums.AnalyticsDimension;
-import com.hcmute.lms.lmsapi.enums.AssessmentType;
-import com.hcmute.lms.lmsapi.enums.CurriculumClassificationType;
 import com.hcmute.lms.lmsapi.enums.ResultLevel;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
@@ -22,10 +20,7 @@ public class AnalyticsQueryRequest {
   @NotNull(message = "Chiều phân tích (dimension) không được để trống")
   private AnalyticsDimension dimension;
 
-  /**
-   * Định danh phiên bản chương trình đào tạo (bắt buộc với chiều COHORT,
-   * CURRICULUM_CLASSIFICATION).
-   */
+  /** Định danh phiên bản chương trình đào tạo. */
   private String programVersionId;
 
   /** Định danh học phần (bắt buộc với chiều COURSE_SECTIONS). */
@@ -40,16 +35,8 @@ public class AnalyticsQueryRequest {
   /** Danh sách khóa tuyển sinh cần phân tích. */
   private List<String> cohorts;
 
-  /** Danh sách các loại bài đánh giá (QUIZ, MIDTERM, FINAL...). */
-  private List<AssessmentType> assessmentTypes;
-
   /** Cấp độ kết quả đo lường (ASSESSMENT_CLO, CLO, PI, PLO). Mặc định tự động theo từng chiều. */
   private ResultLevel level;
-
-  /**
-   * Kiểu phân loại khi phân tích theo khung chương trình (PLO_CATEGORY, COURSE_TYPE, BLOOM_LEVEL).
-   */
-  private CurriculumClassificationType classificationType;
 
   /**
    * Định danh lượt tính toán cụ thể. Nếu không truyền, hệ thống tự lấy lượt tính SUCCESS mới nhất.
@@ -68,10 +55,7 @@ public class AnalyticsQueryRequest {
   /** Danh sách định danh sinh viên cần phân tích (tùy chọn, dùng cho chiều STUDENT). */
   private List<String> studentIds;
 
-  /**
-   * Chỉ giữ các dòng là CLO/PI/PLO có id hoặc mã nằm trong danh sách này (ví dụ PLO1, PI1.2). Không
-   * áp dụng cho chiều CURRICULUM_CLASSIFICATION (dòng là nhóm phân loại).
-   */
+  /** Chỉ giữ các dòng là CLO/PI/PLO có id hoặc mã nằm trong danh sách này (ví dụ PLO1, PI1.2). */
   private List<String> subjectIds;
 
   /**

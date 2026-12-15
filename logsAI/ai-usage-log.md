@@ -1504,3 +1504,56 @@ epository/ProgramRepository.java, service/impl/StudentImportHelper.java, Student
 - **Kiem chung:** `./mvnw.cmd spotless:apply spotless:check` dat `BUILD SUCCESS` (539 files clean); `./mvnw.cmd clean test "-Dtest=ImportBatchConfirmProcessorTest,ImportBatchServiceImplTest"` dat `BUILD SUCCESS` (11/11 pass, 0 failures, 0 errors, 0 skipped); `./mvnw.cmd pmd:cpd-check` dat `BUILD SUCCESS`. Chua chay `ImportBatchOverwriteIntegrationTest` vi can MongoDB replica set.
 - **Sinh vien da sua/ra soat:** _cho sinh vien ra soat (IBS/IT cho dien)_
 - **Commit / PR:** chua commit (nhanh `feat/human-readable-score-audit-log`).
+### Phien 2026-12-15 (4) - Bo trang thai TermStatus.SCORE_LOCKED, chi giu OPEN/CLOSED de chan mo lop va ghi danh
+
+- **Nguoi yeu cau:** minhat5 (ban dau yeu cau cho phep sua diem khi `term` da `CLOSED`, sau do yeu cau bo luon `SCORE_LOCKED` cua `term`, chi dung `OPEN`/`CLOSED` de chan ghi danh va mo lop).
+- **Sua:**
+  - Go `SCORE_LOCKED` khoi `TermStatus.java` (chi con `OPEN`, `CLOSED`); cap nhat Javadoc o `Term.java`, `SectionResponse.java`, `TermStatusUpdateRequest.java`.
+  - Cap nhat `TermServiceImpl.java`: bo dieu kien bat buoc `reason` khi chuyen `SCORE_LOCKED -> OPEN`.
+  - Cap nhat `ScoreModificationGuard.java` va `ImportBatchServiceImpl.java`: bo kiem tra trang thai hoc ky va bo phu thuoc `TermRepository` khi nhap/sua diem (van giu chan theo `SectionStatus.LOCKED` va `AssessmentStatus`).
+  - Tao unit test `ScoreModificationGuardTest.java` (4 ca) va cap nhat `ImportBatchServiceImplTest`, `TermServiceImplTest`, `EnrollmentServiceImplTest`, `SectionServiceImplTest`, `TermValidationTest`.
+  - Cap nhat 8 integration test: `EnrollmentImportIntegrationTest`, `EnrollmentIntegrationTest`, `SectionIntegrationTest`, `TermIntegrationTest`, `ImportBatchConfirmIntegrationTest`, `ImportBatchValidateIntegrationTest`, `ImportBatchOverwriteIntegrationTest`, `ImportBatchUploadIntegrationTest`.
+  - Dong bo `doc/database_import.js`, `doc/GiaiThich_CoSoDuLieu.md`, `doc/plan/F05a-hoc-ky-lop-sinh-vien.md`, `doc/plan/F05b-nhap-diem.md`, `doc/ban-cam-ket-buoc-3-metric.md`.
+- **Kiem chung:** `git grep -n "SCORE_LOCKED" -- src/` chi con `SECTION_SCORE_LOCKED`; `./mvnw.cmd spotless:apply spotless:check test-compile test "-Dtest=ScoreModificationGuardTest,ImportBatchServiceImplTest,TermServiceImplTest,EnrollmentServiceImplTest,SectionServiceImplTest,TermValidationTest"` dat `BUILD SUCCESS` (Spotless 539 files clean, 66/66 pass, 0 failures, 0 errors, 0 skipped); `spotbugs:check` khong co loi nao trong file vua sua (chi bao 3 `URF_UNREAD_PUBLIC_OR_PROTECTED_FIELD` co san tai `ScoreImportIntegrationBase.java`: `adminToken`, `otherLecturerToken`, `withdrawn`). Chua chay integration test vi can MongoDB replica set.
+- **Sinh vien da sua/ra soat:** _cho sinh vien ra soat (IBS/IT cho dien)_
+- **Commit / PR:** chua commit (nhanh `feat/allow-score-entry-on-closed-term`).
+### Phien 2026-12-15 (1) - Bo chieu phan tich da chieu theo khoa (AnalyticsDimension.COHORT)
+
+- **Nguoi yeu cau:** minhat5 (yeu cau bo phan tich da chieu theo khoa).
+- **Sua:**
+  - Go gia tri `COHORT` khoi `AnalyticsDimension.java`, cap nhat Javadoc tu 7 chieu con 6 chieu.
+  - Xoa `CohortAnalyticsBuilder.java`; giu lai `CohortAnalyticsSupport.java` (cap nhat Javadoc) va `AnalyticsQueryRequest.cohorts` (cap nhat Javadoc `programVersionId`) do van phuc vu `CURRICULUM_CLASSIFICATION` (`PLO_CATEGORY`) va `STUDENT`.
+  - Cap nhat `AnalyticsScopeResolver.java`: bo nhanh chan `LECTURER` cho `AnalyticsDimension.COHORT` va don gian hoa `selectBestRunForRequest` chi con kiem tra `CURRICULUM_CLASSIFICATION` + `PLO_CATEGORY`.
+  - Cap nhat `AnalyticsServiceImplTest.java` va `AnalyticsControllerIntegrationTest.java`: chuyen cac test pham vi/chon run dung chung sang `CURRICULUM_CLASSIFICATION` + `PLO_CATEGORY`, xoa cac test rieng cua chieu `COHORT`, bo sung test xac nhan `dimension=COHORT` bi tu choi `400 Bad Request`.
+  - Dong bo tai lieu `doc/plan/F07-bao-cao-truy-vet.md`, `doc/de-van-dap/f07-bao-cao-phan-tich-da-chieu.md`, `doc/phan-quyen.md` (tu 7 chieu sang 6 chieu, bo chieu `COHORT`).
+- **Kiem chung:** Grep `src/` khong con tham chieu `AnalyticsDimension.COHORT` hay `CohortAnalyticsBuilder`; `./mvnw.cmd spotless:apply` va `spotless:check` (537 files) dat BUILD SUCCESS; `./mvnw.cmd test "-Dtest=AnalyticsServiceImplTest,AnalyticsResultFilterTest,ExcelExportersTest"` dat 50/50 pass (0 failures, 0 errors, 0 skipped); `./mvnw.cmd test-compile` dat BUILD SUCCESS. Chua chay integration test (`AnalyticsControllerIntegrationTest`) vi can MongoDB replica set tai `localhost:27018`.
+- **Sinh vien da sua/ra soat:** _cho sinh vien ra soat (IBS/IT cho dien)_
+- **Commit / PR:** chua commit.
+
+
+### Phien 2026-12-15 (2) - Bo 2 chieu phan tich ASSESSMENT_COMPONENT va CURRICULUM_CLASSIFICATION
+
+- **Nguoi yeu cau:** minhat5 (yeu cau bo tinh toan theo thanh phan danh gia va theo phan loai CTDT).
+- **Sua:**
+  - Go `ASSESSMENT_COMPONENT` va `CURRICULUM_CLASSIFICATION` khoi `AnalyticsDimension.java`, cap nhat Javadoc tu 6 chieu con 4 chieu (`TIME_TERM`, `COURSE_SECTIONS`, `COURSE_LECTURER`, `STUDENT`).
+  - Xoa 4 class khong con dung: `CurriculumClassificationType.java`, `AssessmentComponentAnalyticsBuilder.java`, `CurriculumClassificationAnalyticsBuilder.java`, `CohortAnalyticsSupport.java`.
+  - Cap nhat `AnalyticsQueryRequest.java`: go `assessmentTypes` va `classificationType` (giu lai `cohorts` cho `STUDENT`).
+  - Don dep `AnalyticsMatrixSupport.java`: bo dieu kien loai tru `CURRICULUM_CLASSIFICATION`, xoa 3 helper (`buildCloToCourseMapByIds`, `buildStudentToCohortMapByIds`, `buildAssessmentTypeMapByIds`) va 3 repository khong con dung (`cloRepository`, `assessmentRepository`, `studentRepository`).
+  - Don dep `AnalyticsScopeResolver.java`: bo nhanh kiem tra `ASSESSMENT_COMPONENT`, `CURRICULUM_CLASSIFICATION` va bo `selectBestRunForRequest` / `coversRequestedCohorts`.
+  - Cap nhat `AnalyticsServiceImplTest.java`, `AnalyticsResultFilterTest.java`, `AnalyticsControllerIntegrationTest.java`: chuyen cac test pham vi chung sang `TIME_TERM`, xoa test rieng cua 2 chieu da go, mo rong test kiem tra 3 chieu da bo (`COHORT`, `ASSESSMENT_COMPONENT`, `CURRICULUM_CLASSIFICATION`) deu tra `400 Bad Request`.
+  - Dong bo `doc/plan/F07-bao-cao-truy-vet.md`, `doc/de-van-dap/f07-bao-cao-phan-tich-da-chieu.md`, `doc/phan-quyen.md` (6 chieu -> 4 chieu).
+- **Kiem chung:** Grep `src/` chi con duy nhat 2 dong trong `testRemovedDimensionsReturnBadRequest` cua `AnalyticsControllerIntegrationTest.java`; `./mvnw.cmd spotless:apply` va `spotless:check` (533 files) dat BUILD SUCCESS; `./mvnw.cmd test "-Dtest=AnalyticsServiceImplTest,AnalyticsResultFilterTest,ExcelExportersTest"` dat 38/38 pass (0 failures, 0 errors, 0 skipped); `./mvnw.cmd test-compile` dat BUILD SUCCESS. Chua chay `AnalyticsControllerIntegrationTest` vi can MongoDB replica set tai `localhost:27018`.
+- **Sinh vien da sua/ra soat:** _cho sinh vien ra soat (IBS/IT cho dien)_
+- **Commit / PR:** chua commit.
+
+### Phien 2026-12-15 (3) - Hoan tat dong bo Javadoc, tai lieu, ADR 0023 va kiem tra tinh sau khi bo 3 chieu phan tich
+
+- **Nguoi yeu cau:** minhat5 (tiep tuc hoan tat viec bo 2 chieu phan tich theo CTDT `CURRICULUM_CLASSIFICATION` va bai danh gia `ASSESSMENT_COMPONENT`).
+- **Sua:**
+  - Cap nhat Javadoc so chieu trong `AnalyticsController.java` (5 -> 4), `AnalyticsService.java` (5 -> 4), `AnalyticsMatrixResponse.java` (bo nhac "cac khoa" / "nhom danh muc") va `@DisplayName` trong `AnalyticsServiceImplTest.java` (5 -> 4).
+  - Go truong `plo1` va import `Plo` khong con duoc doc trong `AnalyticsControllerIntegrationTest.java` (phat hien qua SpotBugs `URF_UNREAD_FIELD`, van giu `fixtures.plo(programVersion, "PLO1");`).
+  - Dong bo `doc/sdd/02-component.md` (so file `service/service.impl` `33 / 77` -> `33 / 73`, `enums` `31` -> `30`, 7 Strategy builders -> 4 Strategy builders, bo `CohortAnalyticsSupport`) va `doc/ban-cam-ket-buoc-3-metric.md` (mo ta thong ke ma tran da chieu tu 7 chieu -> 4 chieu).
+  - Tao `doc/adr/0023-bo-ba-chieu-phan-tich-da-chieu.md` ghi lai quyet dinh bo `COHORT`, `ASSESSMENT_COMPONENT`, `CURRICULUM_CLASSIFICATION`.
+- **Kiem chung:** Grep `src/` chi con 2 dong trong `testRemovedDimensionsReturnBadRequest` cua `AnalyticsControllerIntegrationTest.java`; `./mvnw.cmd spotless:apply spotless:check test-compile test "-Dtest=AnalyticsServiceImplTest,AnalyticsResultFilterTest,ExcelExportersTest"` dat `BUILD SUCCESS` (38/38 pass, 0 failures, 0 errors, 0 skipped); `./mvnw.cmd spotless:check spotbugs:check pmd:cpd-check` dat `BUILD SUCCESS` (Spotless 533 files clean, SpotBugs 0 bugs / 0 errors, PMD CPD pass). Chua chay `AnalyticsControllerIntegrationTest` vi can MongoDB replica set.
+- **Sinh vien da sua/ra soat:** _cho sinh vien ra soat (IBS/IT cho dien)_
+- **Commit / PR:** chua commit.

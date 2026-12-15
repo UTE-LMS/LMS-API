@@ -1,10 +1,8 @@
 package com.hcmute.lms.lmsapi.service.impl;
 
 import com.hcmute.lms.lmsapi.document.AggregateResult;
-import com.hcmute.lms.lmsapi.document.Assessment;
 import com.hcmute.lms.lmsapi.document.Clo;
 import com.hcmute.lms.lmsapi.document.CourseSection;
-import com.hcmute.lms.lmsapi.document.Student;
 import com.hcmute.lms.lmsapi.document.Term;
 import com.hcmute.lms.lmsapi.dto.analytics.AnalyticsMatrixResponse;
 import com.hcmute.lms.lmsapi.dto.analytics.AnalyticsQueryRequest;
@@ -12,14 +10,9 @@ import com.hcmute.lms.lmsapi.dto.analytics.MatrixHeader;
 import com.hcmute.lms.lmsapi.dto.analytics.MatrixMetricCell;
 import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
 import com.hcmute.lms.lmsapi.enums.AccessType;
-import com.hcmute.lms.lmsapi.enums.AnalyticsDimension;
-import com.hcmute.lms.lmsapi.enums.AssessmentType;
-import com.hcmute.lms.lmsapi.repository.AssessmentRepository;
-import com.hcmute.lms.lmsapi.repository.CloRepository;
 import com.hcmute.lms.lmsapi.repository.CourseSectionRepository;
 import com.hcmute.lms.lmsapi.repository.PiRepository;
 import com.hcmute.lms.lmsapi.repository.PloRepository;
-import com.hcmute.lms.lmsapi.repository.StudentRepository;
 import com.hcmute.lms.lmsapi.service.ScopeAuthorizationService;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -43,11 +36,8 @@ public class AnalyticsMatrixSupport {
 
   private final MongoTemplate mongoTemplate;
   private final CourseSectionRepository courseSectionRepository;
-  private final CloRepository cloRepository;
   private final PiRepository piRepository;
   private final PloRepository ploRepository;
-  private final AssessmentRepository assessmentRepository;
-  private final StudentRepository studentRepository;
   private final ScopeAuthorizationService scopeAuthorizationService;
   private final AnalyticsScopeResolver scopeResolver;
 
@@ -87,10 +77,7 @@ public class AnalyticsMatrixSupport {
    */
   public static AnalyticsMatrixResponse applyResultFilters(
       AnalyticsMatrixResponse response, AnalyticsQueryRequest request) {
-    boolean filterSubjects =
-        request.getSubjectIds() != null
-            && !request.getSubjectIds().isEmpty()
-            && request.getDimension() != AnalyticsDimension.CURRICULUM_CLASSIFICATION;
+    boolean filterSubjects = request.getSubjectIds() != null && !request.getSubjectIds().isEmpty();
     Boolean passed = request.getPassed();
     if (!filterSubjects && passed == null) {
       return response;
@@ -352,52 +339,6 @@ public class AnalyticsMatrixSupport {
     for (CourseSection s : courseSectionRepository.findAllById(validIds)) {
       if (s.getId() != null && s.getTermId() != null) {
         map.put(s.getId(), s.getTermId());
-      }
-    }
-    return map;
-  }
-
-  public Map<String, String> buildCloToCourseMapByIds(Collection<String> cloIds) {
-    List<String> validIds = distinctValidIds(cloIds);
-    if (validIds.isEmpty()) {
-      return Collections.emptyMap();
-    }
-    Map<String, String> map = new LinkedHashMap<>();
-    for (Clo c : cloRepository.findAllById(validIds)) {
-      if (c.getId() != null && c.getCourseId() != null) {
-        map.put(c.getId(), c.getCourseId());
-      }
-    }
-    return map;
-  }
-
-  public Map<String, String> buildStudentToCohortMapByIds(Collection<String> studentIds) {
-    if (studentIds == null || studentIds.isEmpty()) {
-      return Collections.emptyMap();
-    }
-    List<String> validIds =
-        studentIds.stream().filter(id -> id != null && !id.isBlank()).distinct().toList();
-    if (validIds.isEmpty()) {
-      return Collections.emptyMap();
-    }
-    Map<String, String> map = new LinkedHashMap<>();
-    for (Student s : studentRepository.findAllById(validIds)) {
-      if (s.getId() != null && s.getCohort() != null && !s.getCohort().isBlank()) {
-        map.put(s.getId(), s.getCohort().trim());
-      }
-    }
-    return map;
-  }
-
-  public Map<String, AssessmentType> buildAssessmentTypeMapByIds(Collection<String> assessmentIds) {
-    List<String> validIds = distinctValidIds(assessmentIds);
-    if (validIds.isEmpty()) {
-      return Collections.emptyMap();
-    }
-    Map<String, AssessmentType> map = new LinkedHashMap<>();
-    for (Assessment a : assessmentRepository.findAllById(validIds)) {
-      if (a.getId() != null && a.getType() != null) {
-        map.put(a.getId(), a.getType());
       }
     }
     return map;

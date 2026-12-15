@@ -28,8 +28,6 @@ import org.bson.types.ObjectId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.test.web.servlet.MvcResult;
@@ -238,27 +236,20 @@ class ImportBatchOverwriteIntegrationTest extends ScoreImportIntegrationBase {
         .andExpect(jsonPath("$.message").value(containsString("SECTION_SCORE_LOCKED")));
   }
 
-  @ParameterizedTest
-  @EnumSource(
-      value = TermStatus.class,
-      names = {"SCORE_LOCKED", "CLOSED"})
-  @DisplayName("Học kỳ SCORE_LOCKED hoặc CLOSED chặn import OVERWRITE -> 422")
-  void overwrite_termLockedOrClosed_returns422(TermStatus status) throws Exception {
-    term.setStatus(status);
+  @Test
+  @DisplayName("Học kỳ trạng thái CLOSED vẫn cho phép import/ghi đè điểm")
+  void overwrite_whenTermClosed_isAllowed() throws Exception {
+    term.setStatus(TermStatus.CLOSED);
     mongo().save(term);
 
-    mockMvc
-        .perform(
-            rawUpload(
-                    lecturerToken,
-                    section.getId(),
-                    assessment.getId(),
-                    csv(s1.getStudentCode() + ",4,6"))
-                .param("reimportPolicy", "OVERWRITE")
-                .param("reason", "Phúc khảo")
-                .param("columnMapping", defaultMapping()))
-        .andExpect(status().isUnprocessableEntity())
-        .andExpect(jsonPath("$.message").value(containsString(status.name())));
+    overwriteValidateAndConfirm(csv(s1.getStudentCode() + ",3.5,5.5"), "Phúc khảo sau khi đóng kỳ");
+
+    List<Double> s1Scores =
+        scoresOfSection().stream()
+            .filter(d -> s1.getId().equals(d.getObjectId("studentId").toHexString()))
+            .map(d -> d.getDouble("rawScore"))
+            .toList();
+    assertThat(s1Scores).containsExactlyInAnyOrder(3.5, 5.5);
   }
 
   @Test

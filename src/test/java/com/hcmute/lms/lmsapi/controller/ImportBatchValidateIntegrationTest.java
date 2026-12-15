@@ -9,7 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.hcmute.lms.lmsapi.document.Student;
 import com.hcmute.lms.lmsapi.enums.EnrollmentStatus;
 import com.hcmute.lms.lmsapi.enums.Role;
-import com.hcmute.lms.lmsapi.enums.TermStatus;
+import com.hcmute.lms.lmsapi.enums.SectionStatus;
 import com.hcmute.lms.lmsapi.testsupport.ApiTestFixtures;
 import com.hcmute.lms.lmsapi.testsupport.ScoreImportIntegrationBase;
 import java.util.List;
@@ -206,11 +206,11 @@ class ImportBatchValidateIntegrationTest extends ScoreImportIntegrationBase {
         .andExpect(status().isUnprocessableEntity());
 
     String open = uploadOk(csv(s3.getStudentCode() + ",3,6"), "BLANK");
-    setTermStatus(TermStatus.SCORE_LOCKED);
+    setSectionStatus(SectionStatus.LOCKED);
     mockMvc
         .perform(postAction(lecturerToken, open, "validate"))
         .andExpect(status().isUnprocessableEntity())
-        .andExpect(jsonPath("$.message").value(containsString("SCORE_LOCKED")));
+        .andExpect(jsonPath("$.message").value(containsString("SECTION_SCORE_LOCKED")));
   }
 
   @Test
