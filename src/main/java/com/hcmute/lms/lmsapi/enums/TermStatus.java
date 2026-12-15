@@ -5,6 +5,5 @@ package com.hcmute.lms.lmsapi.enums;
  */
 public enum TermStatus {
   OPEN,
-  SCORE_LOCKED,
   CLOSED
 }

@@ -273,11 +273,10 @@ class SectionServiceImplTest {
         .hasMessageContaining("Học kỳ không tồn tại");
 
     when(termRepository.findById(TERM_ID))
-        .thenReturn(
-            Optional.of(Term.builder().code("2026-HK1").status(TermStatus.SCORE_LOCKED).build()));
+        .thenReturn(Optional.of(Term.builder().code("2026-HK1").status(TermStatus.CLOSED).build()));
     assertThatThrownBy(() -> service.createSection(request()))
         .isInstanceOf(BusinessRuleViolationException.class)
-        .hasMessageContaining("SCORE_LOCKED");
+        .hasMessageContaining("CLOSED");
   }
 
   @Test

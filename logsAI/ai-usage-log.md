@@ -1492,3 +1492,17 @@ epository/ProgramRepository.java, service/impl/StudentImportHelper.java, Student
 - **Kiem chung:** Chay script Python kiem tra toan bo 53 file `.xlsx` de cuong (du 2 sheet, 0 CLO trung/chua gan chuong/vuot do dai), 51 file `.xlsx` + 2 `.csv` lien ket CLO-PI, `program_version_fintech.xlsx` (9 PLO, 27 PI, tong `piWeight = 1.0`), `sections_fintech_2026_hk1` (`termCode = 2026-2027-HK1`). Khong chay Maven vi chi sua du lieu mau trong `doc/data/`.
 - **Sinh vien da sua/ra soat:** _cho sinh vien ra soat (IBS/IT cho dien)_
 - **Commit / PR:** chua commit.
+
+### Phien 2026-12-15 (4) - Bo trang thai TermStatus.SCORE_LOCKED, chi giu OPEN/CLOSED de chan mo lop va ghi danh
+
+- **Nguoi yeu cau:** minhat5 (ban dau yeu cau cho phep sua diem khi `term` da `CLOSED`, sau do yeu cau bo luon `SCORE_LOCKED` cua `term`, chi dung `OPEN`/`CLOSED` de chan ghi danh va mo lop).
+- **Sua:**
+  - Go `SCORE_LOCKED` khoi `TermStatus.java` (chi con `OPEN`, `CLOSED`); cap nhat Javadoc o `Term.java`, `SectionResponse.java`, `TermStatusUpdateRequest.java`.
+  - Cap nhat `TermServiceImpl.java`: bo dieu kien bat buoc `reason` khi chuyen `SCORE_LOCKED -> OPEN`.
+  - Cap nhat `ScoreModificationGuard.java` va `ImportBatchServiceImpl.java`: bo kiem tra trang thai hoc ky va bo phu thuoc `TermRepository` khi nhap/sua diem (van giu chan theo `SectionStatus.LOCKED` va `AssessmentStatus`).
+  - Tao unit test `ScoreModificationGuardTest.java` (4 ca) va cap nhat `ImportBatchServiceImplTest`, `TermServiceImplTest`, `EnrollmentServiceImplTest`, `SectionServiceImplTest`, `TermValidationTest`.
+  - Cap nhat 8 integration test: `EnrollmentImportIntegrationTest`, `EnrollmentIntegrationTest`, `SectionIntegrationTest`, `TermIntegrationTest`, `ImportBatchConfirmIntegrationTest`, `ImportBatchValidateIntegrationTest`, `ImportBatchOverwriteIntegrationTest`, `ImportBatchUploadIntegrationTest`.
+  - Dong bo `doc/database_import.js`, `doc/GiaiThich_CoSoDuLieu.md`, `doc/plan/F05a-hoc-ky-lop-sinh-vien.md`, `doc/plan/F05b-nhap-diem.md`, `doc/ban-cam-ket-buoc-3-metric.md`.
+- **Kiem chung:** `git grep -n "SCORE_LOCKED" -- src/` chi con `SECTION_SCORE_LOCKED`; `./mvnw.cmd spotless:apply spotless:check test-compile test "-Dtest=ScoreModificationGuardTest,ImportBatchServiceImplTest,TermServiceImplTest,EnrollmentServiceImplTest,SectionServiceImplTest,TermValidationTest"` dat `BUILD SUCCESS` (Spotless 539 files clean, 66/66 pass, 0 failures, 0 errors, 0 skipped); `spotbugs:check` khong co loi nao trong file vua sua (chi bao 3 `URF_UNREAD_PUBLIC_OR_PROTECTED_FIELD` co san tai `ScoreImportIntegrationBase.java`: `adminToken`, `otherLecturerToken`, `withdrawn`). Chua chay integration test vi can MongoDB replica set.
+- **Sinh vien da sua/ra soat:** _cho sinh vien ra soat (IBS/IT cho dien)_
+- **Commit / PR:** chua commit (nhanh `feat/allow-score-entry-on-closed-term`).

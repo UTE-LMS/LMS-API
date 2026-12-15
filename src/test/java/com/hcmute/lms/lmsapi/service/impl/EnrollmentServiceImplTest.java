@@ -195,15 +195,11 @@ class EnrollmentServiceImplTest {
     when(termRepository.findById(TERM_ID))
         .thenReturn(
             Optional.of(
-                Term.builder()
-                    .id(TERM_ID)
-                    .code("2026-HK1")
-                    .status(TermStatus.SCORE_LOCKED)
-                    .build()));
+                Term.builder().id(TERM_ID).code("2026-HK1").status(TermStatus.CLOSED).build()));
     assertThatThrownBy(
             () -> service.updateStatus(ENROLLMENT_ID, request(EnrollmentStatus.WITHDRAWN), "a"))
         .isInstanceOf(BusinessRuleViolationException.class)
-        .hasMessageContaining("SCORE_LOCKED");
+        .hasMessageContaining("CLOSED");
 
     when(termRepository.findById(TERM_ID)).thenReturn(Optional.empty());
     assertThatThrownBy(

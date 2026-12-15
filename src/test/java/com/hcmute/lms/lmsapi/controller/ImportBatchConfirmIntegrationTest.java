@@ -6,7 +6,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.hcmute.lms.lmsapi.document.Student;
-import com.hcmute.lms.lmsapi.enums.TermStatus;
+import com.hcmute.lms.lmsapi.enums.SectionStatus;
 import com.hcmute.lms.lmsapi.testsupport.ScoreImportIntegrationBase;
 import java.util.ArrayList;
 import java.util.Date;
@@ -214,15 +214,15 @@ class ImportBatchConfirmIntegrationTest extends ScoreImportIntegrationBase {
 
   @Test
   @DisplayName(
-      "US-24 & US-18/AC-2: học kỳ bị khóa điểm sau khi kiểm tra -> không xác nhận được, không ghi gì")
-  void us24_confirmRechecksTermLock() throws Exception {
+      "US-24: lớp học phần bị khóa điểm sau khi kiểm tra -> không xác nhận được, không ghi gì")
+  void us24_confirmRechecksSectionLock() throws Exception {
     String id = uploadAndValidate(threeStudentsCsv(), "BLANK");
-    setTermStatus(TermStatus.SCORE_LOCKED);
+    setSectionStatus(SectionStatus.LOCKED);
 
     mockMvc
         .perform(postAction(lecturerToken, id, "confirm"))
         .andExpect(status().isUnprocessableEntity())
-        .andExpect(jsonPath("$.message").value(containsString("SCORE_LOCKED")));
+        .andExpect(jsonPath("$.message").value(containsString("SECTION_SCORE_LOCKED")));
 
     assertThat(scoresOfSection()).isEmpty();
     assertThat(assessmentStatus()).isEqualTo("LOCKED");

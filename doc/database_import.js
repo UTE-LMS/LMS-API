@@ -282,7 +282,7 @@ const COLLECTIONS = {
   terms: {
     validator: schema(['code', 'status'], {
       code: STR, academicYear: STR_N, semester: INT_N, sortOrder: INT_N,
-      status: en('OPEN', 'SCORE_LOCKED', 'CLOSED'),
+      status: en('OPEN', 'CLOSED'),
       createdAt: DATE_N, updatedAt: DATE_N
     }),
     indexes: [

@@ -115,8 +115,8 @@ class TermServiceImplTest {
   }
 
   @Test
-  @DisplayName("US-18/AC-2: Đổi trạng thái sang SCORE_LOCKED thành công")
-  void updateStatus_toScoreLocked_success() {
+  @DisplayName("Đổi trạng thái sang CLOSED thành công")
+  void updateStatus_toClosed_success() {
     Term term =
         Term.builder()
             .id("507f1f77bcf86cd799439011")
@@ -127,22 +127,21 @@ class TermServiceImplTest {
     when(termRepository.save(any(Term.class))).thenAnswer(i -> i.getArgument(0));
 
     TermStatusUpdateRequest request =
-        TermStatusUpdateRequest.builder().status(TermStatus.SCORE_LOCKED).build();
+        TermStatusUpdateRequest.builder().status(TermStatus.CLOSED).build();
 
     TermResponse response = termService.updateStatus("507f1f77bcf86cd799439011", request, "admin");
 
-    assertThat(response.getStatus()).isEqualTo(TermStatus.SCORE_LOCKED);
+    assertThat(response.getStatus()).isEqualTo(TermStatus.CLOSED);
   }
 
   @Test
-  @DisplayName(
-      "US-18/AC-3: Mở lại học kỳ SCORE_LOCKED -> OPEN khi có lý do giải trình -> thành công")
+  @DisplayName("Mở lại học kỳ CLOSED -> OPEN khi có lý do -> thành công")
   void updateStatus_reopenWithReason_success() {
     Term term =
         Term.builder()
             .id("507f1f77bcf86cd799439011")
             .code("2025-2026-HK1")
-            .status(TermStatus.SCORE_LOCKED)
+            .status(TermStatus.CLOSED)
             .build();
     when(termRepository.findById("507f1f77bcf86cd799439011")).thenReturn(Optional.of(term));
     when(termRepository.save(any(Term.class))).thenAnswer(i -> i.getArgument(0));
@@ -150,7 +149,7 @@ class TermServiceImplTest {
     TermStatusUpdateRequest request =
         TermStatusUpdateRequest.builder()
             .status(TermStatus.OPEN)
-            .reason("Phúc khảo điểm theo quyết định số 123/QĐ-ĐHSPKT")
+            .reason("Mở lại học kỳ để điều chỉnh ghi danh")
             .build();
 
     TermResponse response = termService.updateStatus("507f1f77bcf86cd799439011", request, "admin");
@@ -159,22 +158,23 @@ class TermServiceImplTest {
   }
 
   @Test
-  @DisplayName("US-18/AC-3: Mở lại học kỳ SCORE_LOCKED -> OPEN thiếu lý do -> ném ngoại lệ 422")
-  void updateStatus_reopenWithoutReason_throwsException() {
+  @DisplayName("Mở lại học kỳ CLOSED -> OPEN không cần lý do -> thành công")
+  void updateStatus_reopenWithoutReason_success() {
     Term term =
         Term.builder()
             .id("507f1f77bcf86cd799439011")
             .code("2025-2026-HK1")
-            .status(TermStatus.SCORE_LOCKED)
+            .status(TermStatus.CLOSED)
             .build();
     when(termRepository.findById("507f1f77bcf86cd799439011")).thenReturn(Optional.of(term));
+    when(termRepository.save(any(Term.class))).thenAnswer(i -> i.getArgument(0));
 
     TermStatusUpdateRequest request =
         TermStatusUpdateRequest.builder().status(TermStatus.OPEN).reason("   ").build();
 
-    assertThatThrownBy(() -> termService.updateStatus("507f1f77bcf86cd799439011", request, "admin"))
-        .isInstanceOf(BusinessRuleViolationException.class)
-        .hasMessageContaining("Cần nêu rõ lý do giải trình");
+    TermResponse response = termService.updateStatus("507f1f77bcf86cd799439011", request, "admin");
+
+    assertThat(response.getStatus()).isEqualTo(TermStatus.OPEN);
   }
 
   @Test

@@ -22,8 +22,6 @@ import java.util.List;
 import org.bson.Document;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.test.web.servlet.MvcResult;
@@ -205,21 +203,15 @@ class ImportBatchUploadIntegrationTest extends ScoreImportIntegrationBase {
         .andExpect(status().isCreated());
   }
 
-  @ParameterizedTest
-  @EnumSource(
-      value = TermStatus.class,
-      names = {"SCORE_LOCKED", "CLOSED"})
-  @DisplayName(
-      "US-21/AC-4 & US-18/AC-2: học kỳ SCORE_LOCKED/CLOSED chặn nhập điểm -> 422, không tạo lô")
-  void us21_ac4_termLockedBlocksImport(TermStatus status) throws Exception {
-    setTermStatus(status);
-
+  @Test
+  @DisplayName("US-21/AC-4: học kỳ đã đóng (CLOSED) vẫn cho phép nhập điểm -> 201")
+  void us21_ac4_termClosedStillAllowsImport() throws Exception {
+    setTermStatus(TermStatus.CLOSED);
     mockMvc
         .perform(upload(lecturerToken, goodCsv(), "MISSING", defaultMapping()))
-        .andExpect(status().isUnprocessableEntity())
-        .andExpect(jsonPath("$.message").value(containsString(status.name())));
+        .andExpect(status().isCreated());
 
-    assertThat(countBatches()).isZero();
+    assertThat(countBatches()).isEqualTo(1);
   }
 
   @Test

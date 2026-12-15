@@ -254,7 +254,7 @@ class EnrollmentIntegrationTest extends IntegrationTestBase {
 
     section.setStatus(SectionStatus.OPEN);
     section = mongo().save(section);
-    for (TermStatus termStatus : List.of(TermStatus.SCORE_LOCKED, TermStatus.CLOSED)) {
+    for (TermStatus termStatus : List.of(TermStatus.CLOSED)) {
       term.setStatus(termStatus);
       term = mongo().save(term);
       mockMvc

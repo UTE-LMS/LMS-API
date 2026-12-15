@@ -67,7 +67,7 @@ class TermValidationTest {
   @DisplayName("US-18: TermStatusUpdateRequest hợp lệ")
   void validStatusUpdate_Success() {
     TermStatusUpdateRequest req =
-        TermStatusUpdateRequest.builder().status(TermStatus.SCORE_LOCKED).build();
+        TermStatusUpdateRequest.builder().status(TermStatus.CLOSED).build();
     Set<ConstraintViolation<TermStatusUpdateRequest>> violations = validator.validate(req);
     assertThat(violations).isEmpty();
   }
