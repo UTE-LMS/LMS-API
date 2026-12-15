@@ -80,7 +80,7 @@ truy vết: kết quả không có `inputs`, `refId` mồ côi, sinh viên ngoà
 Vì sao báo cáo không tự tính lại (một nguồn sự thật duy nhất là engine ở F06, tránh hai con số khác nhau); vì sao `limitations` (kết quả nháp/thiếu dữ liệu không được đọc như kết luận chính thức);
 vì sao truy vết đi từng cấp (mỗi kết quả tự chứng minh bằng đầu vào cấp liền kề); bỏ mẫu số thì "80% đạt" có thể là 32/40 hay 32/45.
 
-## 11. Hiện thực Báo cáo phân tích đa chiều 7 chiều & Xuất CSV/Excel ma trận (US-36 / US-35)
+## 11. Hiện thực Báo cáo phân tích đa chiều 4 chiều & Xuất CSV/Excel ma trận (US-36 / US-35)
 
 Mở rộng tầng đọc báo cáo/dashboard của F07 bằng động cơ tổng hợp ma trận 2D đa chiều (**không tạo mới collection hay thay đổi `$jsonSchema` của 25 collections MongoDB v0.7**):
 
@@ -88,21 +88,15 @@ Mở rộng tầng đọc báo cáo/dashboard của F07 bằng động cơ tổn
   - `POST /api/v1/reports/{id}/export?format=csv|xlsx`: Xuất bản chụp báo cáo (`SECTION_CLO`, `COURSE_PI`, `PROGRAM_PLO`) ra CSV UTF-8 BOM (mặc định `format=csv`) hoặc Excel `.xlsx` (`ReportExcelExporter`), đồng thời ghi nhận `{ format, fileRef, generatedAt }` vào `reports.exports[]`.
   - `GET /api/v1/reports/analytics`: Trả về cấu trúc ma trận 2D `AnalyticsMatrixResponse` (`dimension`, `level`, `runId`, `isOfficial`, `isStale`, `columns[]`, `rows[]`, `matrix[][]`).
   - `GET /api/v1/reports/analytics/export?format=csv|xlsx`: Xuất ma trận và bảng bản ghi chi tiết ra tệp CSV chuẩn RFC 4180 kèm UTF-8 BOM (`\uFEFF`) (mặc định `format=csv`) hoặc tệp Excel `.xlsx` 2 sheet (`MaTranPhanTich` và `DuLieuChiTiet` qua `MatrixExcelExporter`), có cơ chế chống CSV/Excel Formula Injection (CWE-1236: tiền tố `'` khi giá trị sau trim bắt đầu bằng `=`, `+`, `-`, `@` hoặc bắt đầu bằng `\t`, `\r`). Tham số `format` ngoài `{csv, xlsx}` bị từ chối `400 BAD_REQUEST`.
-- **7 chiều phân tích (`AnalyticsDimension`):**
+- **4 chiều phân tích (`AnalyticsDimension`):**
   1. `TIME_TERM`: Xu hướng mức đạt CLO / PI / PLO qua các học kỳ (`terms`).
   2. `COURSE_SECTIONS`: Đối sánh các lớp học phần song song (`course_sections`) của cùng một học phần trên từng CLO.
-  3. `COHORT`: Đối sánh mức đạt PI / PLO giữa các khóa tuyển sinh (`students.cohort` / `aggregate_results.scope.cohort`) trong một `programVersionId`.
-  4. `ASSESSMENT_COMPONENT`: Phân rã mức đạt CLO theo loại thành phần đánh giá (`AssessmentType`: `QUIZ`, `PRACTICAL`, `PROJECT`, `MIDTERM`, `FINAL`, `OTHER`) từ kết quả cấp `ASSESSMENT_CLO`.
-  5. `CURRICULUM_CLASSIFICATION`: Gom nhóm kết quả theo phân loại khung chương trình (`CurriculumClassificationType`):
-     - `PLO_CATEGORY`: Nhóm chuẩn đầu ra chung (`GENERAL`), chuyên ngành (`SPECIALIZED`), chưa phân loại (`UNSPECIFIED`).
-     - `COURSE_TYPE`: Nhóm học phần bắt buộc (`COMPULSORY`) và tự chọn (`ELECTIVE`) trong `program_courses`.
-     - `BLOOM_LEVEL`: Gom nhóm CLO theo 6 mức nhận thức Bloom (`1..6`) — tuân thủ bất biến miền: `bloomLevel` **chỉ dùng để gom nhóm/thống kê độ phủ, tuyệt đối không nhân trọng số hay biến đổi điểm số**.
-  6. `COURSE_LECTURER`: Đánh giá hiệu quả giảng dạy học phần theo giảng viên (`courseId` × `lecturerId`/`lecturerIds`; Dòng = `CLO` của học phần, Cột = Giảng viên phụ trách các lớp học phần).
-  7. `STUDENT`: Phân tích kết quả chuẩn đầu ra chi tiết theo từng sinh viên (`studentId`/`studentIds`; Dòng = `CLO` khi lọc theo học phần/lớp hoặc `PI`/`PLO` khi lọc theo `programVersionId`, Cột = Sinh viên hiển thị theo `studentRef`, đọc từ `student_results`).
+  3. `COURSE_LECTURER`: Đánh giá hiệu quả giảng dạy học phần theo giảng viên (`courseId` × `lecturerId`/`lecturerIds`; Dòng = `CLO` của học phần, Cột = Giảng viên phụ trách các lớp học phần).
+  4. `STUDENT`: Phân tích kết quả chuẩn đầu ra chi tiết theo từng sinh viên (`studentId`/`studentIds`; Dòng = `CLO` khi lọc theo học phần/lớp hoặc `PI`/`PLO` khi lọc theo `programVersionId`, Cột = Sinh viên hiển thị theo `studentRef`, đọc từ `student_results`).
 - **Bất biến dữ liệu & Phân quyền fail-closed:**
   - Chỉ đọc từ lượt tính `calculation_runs` có `status = SUCCESS` (từ chối `422` nếu chỉ định `runId` ở trạng thái `RUNNING`/`FAILED`).
   - Mỗi ô `MatrixMetricCell` luôn mang đủ 10 trường chỉ số (`enrolled`, `evaluated`, `passed`, `failed`, `insufficientData`, `mean`, `passRate`, `passRateOfEnrolled`, `isOfficial`, `isStale`); khi `evaluated == 0` thì `passRate = null` và `mean = null`, khi `enrolled == 0` thì `passRateOfEnrolled = null` (không bao giờ trả `0.0` giả tạo).
-  - Kiểm soát phạm vi 4 vai trò qua `ScopeAuthorizationService`: `ADMIN` và `QA` (strict empty scope) đọc toàn hệ thống; `PROGRAM_MANAGER` bắt buộc truyền `programVersionId` hoặc `courseId` thuộc phạm vi quản lý; `LECTURER` chỉ xem chiều cấp lớp/môn mình phụ trách và bị chặn `403` ở chiều cấp CTĐT (`COHORT`, `PLO_CATEGORY`) hoặc lớp/lượt tính ngoài phân công.
+  - Kiểm soát phạm vi 4 vai trò qua `ScopeAuthorizationService`: `ADMIN` và `QA` (strict empty scope) đọc toàn hệ thống; `PROGRAM_MANAGER` bắt buộc truyền `programVersionId` hoặc `courseId` thuộc phạm vi quản lý; `LECTURER` chỉ xem chiều cấp lớp/môn mình phụ trách hoặc lớp/lượt tính thuộc phân công.
 
 ## 12. Phân quyền và Kiểm soát Phạm vi Báo cáo & Phân tích Đa chiều
 
@@ -125,8 +119,7 @@ Theo nguyên tắc fail-closed và phân quyền RBAC:
 ### 12.3 Phân tích Đa chiều (`AnalyticsController`)
 - `resolveCalculationRun`: Luôn lọc các lượt tính SUCCESS qua kiểm tra `canAccessCalculationRun(principal, run)`.
 - Giảng viên:
-  - Bị cấm truy cập chiều `COHORT` và phân loại `PLO_CATEGORY`.
-  - Ở các chiều `TIME_TERM`, `ASSESSMENT_COMPONENT`, `BLOOM_LEVEL`: dữ liệu ma trận được lọc nghiêm ngặt chỉ gom các kết quả của lớp học phần mà giảng viên trực tiếp phụ trách.
+  - Ở chiều `TIME_TERM`: dữ liệu ma trận được lọc nghiêm ngặt chỉ gom các kết quả của lớp học phần mà giảng viên trực tiếp phụ trách.
   - Ở chiều `STUDENT`: Chỉ được xem kết quả của sinh viên trong các lớp mình phụ trách; bất kỳ tham số `studentIds`/`studentId` nào ngoài danh sách lớp phụ trách đều bị lọc bỏ.
   - Ở chiều `COURSE_LECTURER`: Chỉ được xem cột hiệu quả giảng dạy của chính mình (`principal.getId()`).
 
