@@ -152,14 +152,6 @@ public class TermServiceImpl implements TermService {
       return termMapper.toResponse(term);
     }
 
-    // US-18/AC-3: Mở lại học kỳ SCORE_LOCKED -> OPEN cần có lý do
-    if (currentStatus == TermStatus.SCORE_LOCKED && newStatus == TermStatus.OPEN) {
-      if (request.getReason() == null || request.getReason().trim().isEmpty()) {
-        throw new BusinessRuleViolationException(
-            "Cần nêu rõ lý do giải trình khi mở lại học kỳ đã khóa sổ điểm");
-      }
-    }
-
     term.setStatus(newStatus);
     Term saved = termRepository.save(term);
     log.info(

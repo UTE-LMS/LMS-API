@@ -344,7 +344,7 @@ class EnrollmentImportIntegrationTest extends IntegrationTestBase {
     }
     section.setStatus(SectionStatus.OPEN);
     section = mongo().save(section);
-    term.setStatus(TermStatus.SCORE_LOCKED);
+    term.setStatus(TermStatus.CLOSED);
     term = mongo().save(term);
     mockMvc
         .perform(importAs(lecturerToken, section.getId(), csv))

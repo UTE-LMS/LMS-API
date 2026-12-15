@@ -109,7 +109,7 @@ class TermIntegrationTest extends IntegrationTestBase {
   }
 
   @Test
-  @DisplayName("US-18/AC-2 & AC-3: Khóa sổ điểm (SCORE_LOCKED) và mở lại cần lý do giải trình")
+  @DisplayName("Đóng học kỳ (CLOSED) và mở lại (OPEN) thành công")
   void us18_ac2_ac3_statusTransitions() throws Exception {
     AcademicYearCreateRequest req =
         AcademicYearCreateRequest.builder().academicYear("2092-2093").build();
@@ -122,18 +122,18 @@ class TermIntegrationTest extends IntegrationTestBase {
 
     String termId = read(result, "$.terms[0].id");
 
-    // US-18/AC-2: Khóa sổ điểm SCORE_LOCKED
+    // Đóng học kỳ CLOSED
     mockMvc
         .perform(
             putAs(
                 adminToken,
                 "/api/v1/terms/{id}/status",
-                TermStatusUpdateRequest.builder().status(TermStatus.SCORE_LOCKED).build(),
+                TermStatusUpdateRequest.builder().status(TermStatus.CLOSED).build(),
                 termId))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.status").value("SCORE_LOCKED"));
+        .andExpect(jsonPath("$.status").value("CLOSED"));
 
-    // US-18/AC-3: Mở lại SCORE_LOCKED -> OPEN mà không có lý do -> 422
+    // Mở lại CLOSED -> OPEN không cần lý do -> 200 OK
     mockMvc
         .perform(
             putAs(
@@ -141,22 +141,22 @@ class TermIntegrationTest extends IntegrationTestBase {
                 "/api/v1/terms/{id}/status",
                 TermStatusUpdateRequest.builder().status(TermStatus.OPEN).build(),
                 termId))
-        .andExpect(status().isUnprocessableEntity())
-        .andExpect(jsonPath("$.code").value("BUSINESS_RULE_VIOLATION"));
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value("OPEN"));
 
-    // US-18/AC-3: Mở lại kèm lý do giải trình -> 200 OK
+    // Đóng lại kèm lý do -> 200 OK
     mockMvc
         .perform(
             putAs(
                 adminToken,
                 "/api/v1/terms/{id}/status",
                 TermStatusUpdateRequest.builder()
-                    .status(TermStatus.OPEN)
-                    .reason("Phúc khảo điểm theo quyết định của Hội đồng")
+                    .status(TermStatus.CLOSED)
+                    .reason("Kết thúc đợt mở lớp và ghi danh")
                     .build(),
                 termId))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.status").value("OPEN"));
+        .andExpect(jsonPath("$.status").value("CLOSED"));
   }
 
   @Test

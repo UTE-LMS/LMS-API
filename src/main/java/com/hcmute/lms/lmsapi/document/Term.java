@@ -50,7 +50,7 @@ public class Term {
   @Field("sortOrder")
   private Integer sortOrder;
 
-  /** Trạng thái học kỳ (OPEN, SCORE_LOCKED, CLOSED). */
+  /** Trạng thái học kỳ (OPEN, CLOSED). */
   @Builder.Default
   @Field("status")
   private TermStatus status = TermStatus.OPEN;

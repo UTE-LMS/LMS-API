@@ -14,7 +14,6 @@ import com.hcmute.lms.lmsapi.document.CourseSection;
 import com.hcmute.lms.lmsapi.document.ImportBatch;
 import com.hcmute.lms.lmsapi.document.ImportColumnMapping;
 import com.hcmute.lms.lmsapi.document.OutcomeMapping;
-import com.hcmute.lms.lmsapi.document.Term;
 import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
 import com.hcmute.lms.lmsapi.dto.score.ImportBatchCreateRequest;
 import com.hcmute.lms.lmsapi.dto.score.ImportColumnMappingDto;
@@ -23,7 +22,6 @@ import com.hcmute.lms.lmsapi.enums.AssessmentStatus;
 import com.hcmute.lms.lmsapi.enums.ImportBatchStatus;
 import com.hcmute.lms.lmsapi.enums.ReimportPolicy;
 import com.hcmute.lms.lmsapi.enums.SectionStatus;
-import com.hcmute.lms.lmsapi.enums.TermStatus;
 import com.hcmute.lms.lmsapi.exception.AppException;
 import com.hcmute.lms.lmsapi.mapper.ImportBatchMapper;
 import com.hcmute.lms.lmsapi.repository.AssessmentRepository;
@@ -33,7 +31,6 @@ import com.hcmute.lms.lmsapi.repository.ImportBatchRepository;
 import com.hcmute.lms.lmsapi.repository.ImportRowErrorRepository;
 import com.hcmute.lms.lmsapi.repository.ScoreRepository;
 import com.hcmute.lms.lmsapi.repository.StudentRepository;
-import com.hcmute.lms.lmsapi.repository.TermRepository;
 import com.hcmute.lms.lmsapi.repository.UserRepository;
 import com.hcmute.lms.lmsapi.service.AuditService;
 import com.hcmute.lms.lmsapi.service.ImportFileStorage;
@@ -58,7 +55,6 @@ class ImportBatchServiceImplTest {
 
   @Mock private CourseSectionRepository sectionRepository;
   @Mock private AssessmentRepository assessmentRepository;
-  @Mock private TermRepository termRepository;
   @Mock private EnrollmentRepository enrollmentRepository;
   @Mock private StudentRepository studentRepository;
   @Mock private ImportBatchRepository batchRepository;
@@ -96,7 +92,6 @@ class ImportBatchServiceImplTest {
         new ImportBatchServiceImpl(
             sectionRepository,
             assessmentRepository,
-            termRepository,
             enrollmentRepository,
             studentRepository,
             batchRepository,
@@ -127,9 +122,6 @@ class ImportBatchServiceImplTest {
                     .termId(termId)
                     .status(SectionStatus.OPEN)
                     .build()));
-    when(termRepository.findById(termId))
-        .thenReturn(
-            Optional.of(Term.builder().id(termId).code("HK1").status(TermStatus.OPEN).build()));
     when(assessmentRepository.findById(assessmentId))
         .thenReturn(
             Optional.of(

@@ -18,7 +18,7 @@ Biết **ai học lớp nào, học kỳ nào, đề cương nào**. Số ghi da
 
 | Collection | Trường chính |
 |---|---|
-| `terms` | `code` (duy nhất, vd `2026-HK1`), `academicYear`, `startDate`, `endDate`, `status` (`OPEN`/`SCORE_LOCKED`/`CLOSED`) |
+| `terms` | `code` (duy nhất, vd `2026-HK1`), `academicYear`, `startDate`, `endDate`, `status` (`OPEN`/`CLOSED`) |
 | `course_sections` | `code` (duy nhất), `courseId`, `syllabusId`, `termId`, `lecturerIds[]`, `enrolledCount`, `status` (`OPEN`/`CLOSED`/`LOCKED`) |
 | `students` | `studentRef` (duy nhất, **mã thay thế**), `userId` (null được; nối `users` cho NEW-03), `cohort`, `majorCode`, `programVersionId`, `status` (`ACTIVE`/`SUSPENDED`/`GRADUATED`/`DROPPED_OUT`), `fullName`, `email` (tùy chọn, chỉ khi Khoa cho phép) |
 | `enrollments` | `sectionId`, `studentId`, `status` (`ENROLLED`/`WITHDRAWN`), `enrolledAt`. Duy nhất `(sectionId, studentId)` |
@@ -27,7 +27,7 @@ Biết **ai học lớp nào, học kỳ nào, đề cương nào**. Số ghi da
 
 1. **Mẫu số = ghi danh.** `counts.enrolled` của F06 là số `enrollments` có `status = ENROLLED` của lớp. `WITHDRAWN` **không** thuộc mẫu số
    nhưng giữ bản ghi (không xóa). Cách tính `enrolledCount` trong `course_sections`: dẫn xuất từ `enrollments`, cập nhật cùng lúc, hoặc tính khi đọc **[ĐỀ XUẤT]** — chọn một, ghi lại.
-2. **Khóa sổ điểm:** `terms.status = SCORE_LOCKED` hoặc `CLOSED` ⇒ không nhập điểm mới, không sửa điểm (F05b kiểm tra). `course_sections.status = LOCKED` có tác dụng tương tự cho lớp đó.
+2. **Đóng học kỳ & Khóa sổ điểm:** `terms.status` chỉ gồm `OPEN`/`CLOSED` để chặn mở lớp học phần mới và chặn thay đổi danh sách ghi danh (không chặn nhập/sửa điểm). Khóa nhập/sửa điểm do `course_sections.status = LOCKED` kiểm soát.
 3. `course_sections.syllabusId` phải là đề cương của đúng `courseId`; **[ĐỀ XUẤT]** chỉ cho đề cương `CONFIRMED` khi mở lớp. Một lớp gắn đúng một đề cương (bài đánh giá và CLO của lớp bám theo).
 4. `lecturerIds` chỉ chứa `users` có vai trò `LECTURER`; phạm vi giảng viên ở F01 phải tương thích (lớp mình).
 5. **Riêng tư:** dùng `studentRef` (mã thay thế) cho tới khi Khoa cho phép mã thật (Q09). `fullName`, `email` chỉ lưu khi được phép. Không đưa dữ liệu sinh viên thật vào seed/test/ảnh chụp/commit. Không lưu bài làm của sinh viên.

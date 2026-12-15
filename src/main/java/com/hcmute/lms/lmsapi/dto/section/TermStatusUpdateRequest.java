@@ -16,9 +16,6 @@ public class TermStatusUpdateRequest {
   @NotNull(message = "Trạng thái học kỳ không được để trống")
   private TermStatus status;
 
-  /**
-   * Lý do giải trình bắt buộc khi mở lại học kỳ đã bị khóa sổ điểm (SCORE_LOCKED -> OPEN) per
-   * US-18/AC-3.
-   */
+  /** Lý do tùy chọn ghi audit log khi đổi trạng thái học kỳ (OPEN ↔ CLOSED). */
   private String reason;
 }

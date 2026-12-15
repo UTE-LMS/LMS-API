@@ -215,10 +215,9 @@ class SectionIntegrationTest extends IntegrationTestBase {
   }
 
   @Test
-  @DisplayName(
-      "US-19/AC-2: học kỳ không còn OPEN (SCORE_LOCKED/CLOSED) không mở được lớp mới -> 422")
+  @DisplayName("US-19/AC-2: học kỳ đã đóng (CLOSED) không mở được lớp mới -> 422")
   void us19_ac2_termMustBeOpen() throws Exception {
-    for (TermStatus termStatus : List.of(TermStatus.SCORE_LOCKED, TermStatus.CLOSED)) {
+    for (TermStatus termStatus : List.of(TermStatus.CLOSED)) {
       Term term = fixtures.term(termStatus);
       mockMvc
           .perform(
