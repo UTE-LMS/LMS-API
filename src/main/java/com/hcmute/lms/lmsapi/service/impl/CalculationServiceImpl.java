@@ -2,12 +2,12 @@ package com.hcmute.lms.lmsapi.service.impl;
 
 import com.hcmute.lms.lmsapi.document.AggregateResult;
 import com.hcmute.lms.lmsapi.document.Assessment;
+import com.hcmute.lms.lmsapi.document.AssessmentCloResult;
 import com.hcmute.lms.lmsapi.document.AuditEntity;
 import com.hcmute.lms.lmsapi.document.CalculationRun;
 import com.hcmute.lms.lmsapi.document.Clo;
 import com.hcmute.lms.lmsapi.document.CourseSection;
 import com.hcmute.lms.lmsapi.document.Enrollment;
-import com.hcmute.lms.lmsapi.document.Score;
 import com.hcmute.lms.lmsapi.document.StudentResult;
 import com.hcmute.lms.lmsapi.document.Syllabus;
 import com.hcmute.lms.lmsapi.document.Term;
@@ -22,13 +22,14 @@ import com.hcmute.lms.lmsapi.enums.AuditAction;
 import com.hcmute.lms.lmsapi.enums.CalculationStatus;
 import com.hcmute.lms.lmsapi.enums.EnrollmentStatus;
 import com.hcmute.lms.lmsapi.enums.ResultLevel;
+import com.hcmute.lms.lmsapi.enums.ResultStatus;
 import com.hcmute.lms.lmsapi.exception.BusinessRuleViolationException;
 import com.hcmute.lms.lmsapi.exception.ResourceNotFoundException;
+import com.hcmute.lms.lmsapi.repository.AssessmentCloResultRepository;
 import com.hcmute.lms.lmsapi.repository.AssessmentRepository;
 import com.hcmute.lms.lmsapi.repository.CalculationRunRepository;
 import com.hcmute.lms.lmsapi.repository.CloRepository;
 import com.hcmute.lms.lmsapi.repository.EnrollmentRepository;
-import com.hcmute.lms.lmsapi.repository.ScoreRepository;
 import com.hcmute.lms.lmsapi.repository.SyllabusRepository;
 import com.hcmute.lms.lmsapi.repository.TermRepository;
 import com.hcmute.lms.lmsapi.service.AuditService;
@@ -36,6 +37,8 @@ import com.hcmute.lms.lmsapi.service.CalculationService;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -48,7 +51,9 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
-/** Triển khai engine đo lường chuẩn đầu ra 4 cấp độ (F06: ASSESSMENT_CLO -> CLO -> PI -> PLO). */
+/**
+ * Triển khai engine đo lường chuẩn đầu ra 3 cấp độ chính thức (F06: CLO -> PI -> PLO, ADR 0024).
+ */
 @Service
 @RequiredArgsConstructor
 public class CalculationServiceImpl implements CalculationService {
@@ -58,8 +63,9 @@ public class CalculationServiceImpl implements CalculationService {
   private final CalculationRunRepository calculationRunRepository;
   private final SyllabusRepository syllabusRepository;
   private final AssessmentRepository assessmentRepository;
+  private final AssessmentCloResultRepository assessmentCloResultRepository;
+  private final AssessmentAttainmentProcessor assessmentAttainmentProcessor;
   private final EnrollmentRepository enrollmentRepository;
-  private final ScoreRepository scoreRepository;
   private final CloRepository cloRepository;
   private final TermRepository termRepository;
   private final AuditService auditService;
@@ -123,7 +129,7 @@ public class CalculationServiceImpl implements CalculationService {
           new AuditEntity("calculation_runs", savedRun.getId()),
           null,
           Map.of("scope", savedRun.getScope().name(), "status", savedRun.getStatus().name()),
-          "Chạy đo lường chuẩn đầu ra 4 cấp độ");
+          "Chạy đo lường chuẩn đầu ra 3 cấp độ (CLO -> PI -> PLO)");
       return responseAssembler
           .toRunResponses(
               List.of(savedRun),
@@ -252,11 +258,11 @@ public class CalculationServiceImpl implements CalculationService {
         List<CourseSection> chunkSections = sections.subList(i, end);
         List<String> chunkSectionIds =
             chunkSections.stream().map(CourseSection::getId).filter(Objects::nonNull).toList();
-        Map<String, List<Score>> scoresBySectionId =
+        Map<String, List<AssessmentCloResult>> precomputedBySectionId =
             chunkSectionIds.isEmpty()
                 ? Map.of()
-                : scoreRepository.findBySectionIdIn(chunkSectionIds).stream()
-                    .collect(Collectors.groupingBy(Score::getSectionId));
+                : assessmentCloResultRepository.findBySectionIdIn(chunkSectionIds).stream()
+                    .collect(Collectors.groupingBy(AssessmentCloResult::getSectionId));
 
         for (CourseSection section : chunkSections) {
           Syllabus syllabus =
@@ -266,7 +272,6 @@ public class CalculationServiceImpl implements CalculationService {
                 "Không tìm thấy đề cương của lớp: " + section.getCode());
           }
           List<Clo> clos = closBySyllabusId.getOrDefault(syllabus.getId(), List.of());
-          Map<String, Clo> cloMap = clos.stream().collect(Collectors.toMap(Clo::getId, c -> c));
 
           List<Enrollment> enrollments =
               enrollmentsBySectionId.getOrDefault(section.getId(), List.of());
@@ -276,29 +281,55 @@ public class CalculationServiceImpl implements CalculationService {
           List<Assessment> assessments =
               assessmentsBySectionId.getOrDefault(section.getId(), List.of());
 
-          List<Score> sectionScores = scoresBySectionId.getOrDefault(section.getId(), List.of());
-          totalScores += sectionScores.size();
-          for (Score s : sectionScores) {
-            if (s.getUpdatedAt() != null
-                && (lastScoreUpdatedAt == null || s.getUpdatedAt().isAfter(lastScoreUpdatedAt))) {
-              lastScoreUpdatedAt = s.getUpdatedAt();
+          List<AssessmentCloResult> sectionAcr =
+              new ArrayList<>(precomputedBySectionId.getOrDefault(section.getId(), List.of()));
+          Set<String> assessmentsWithAcr = new HashSet<>();
+          for (AssessmentCloResult acr : sectionAcr) {
+            if (acr.getAssessmentId() != null) {
+              assessmentsWithAcr.add(acr.getAssessmentId());
             }
           }
 
-          // Cấp độ 1: ASSESSMENT_CLO
-          Map<String, Map<String, StudentResult>> level1ByAssessmentClo =
-              courseCloCalculationEngine.computeLevel1AssessmentClo(
-                  run,
-                  section,
-                  syllabus,
-                  programVersionId,
-                  cloMap,
-                  assessments,
-                  studentIds,
-                  sectionScores,
-                  acc);
+          // Tương thích ngược: bài kiểm tra đã SCORE_ENTERED từ trước khi áp dụng ADR 0024 chưa có
+          // bản ghi assessment_clo_results thì tính và lưu 1 lần tại đây.
+          for (Assessment assessment : assessments) {
+            if (assessment.getStatus() == AssessmentStatus.SCORE_ENTERED
+                && !assessmentsWithAcr.contains(assessment.getId())) {
+              Instant fallbackAt = Instant.now();
+              CourseCloCalculationEngine.AssessmentAttainmentComputeResult computed =
+                  assessmentAttainmentProcessor.recalculateAndSave(section, assessment, fallbackAt);
+              sectionAcr.addAll(computed.studentResults());
+              assessmentsWithAcr.add(assessment.getId());
+            }
+          }
 
-          // Cấp độ 2: CLO toàn học phần
+          Map<String, Map<String, AssessmentCloResult>> level1ByAssessmentClo = new HashMap<>();
+          for (AssessmentCloResult acr : sectionAcr) {
+            if (acr.getAssessmentId() == null
+                || acr.getCloId() == null
+                || acr.getStudentId() == null) {
+              continue;
+            }
+            if (acr.getStatus() == ResultStatus.COMPUTED && acr.getInputs() != null) {
+              totalScores += acr.getInputs().size();
+            }
+            level1ByAssessmentClo
+                .computeIfAbsent(acr.getAssessmentId() + ":" + acr.getCloId(), k -> new HashMap<>())
+                .put(acr.getStudentId(), acr);
+          }
+
+          for (Assessment assessment : assessments) {
+            Instant calculatedAt =
+                assessment.getAttainmentSummary() != null
+                    ? assessment.getAttainmentSummary().getCalculatedAt()
+                    : null;
+            if (calculatedAt != null
+                && (lastScoreUpdatedAt == null || calculatedAt.isAfter(lastScoreUpdatedAt))) {
+              lastScoreUpdatedAt = calculatedAt;
+            }
+          }
+
+          // Cấp độ CLO toàn học phần: tái sử dụng kết quả assessment_clo_results đã tính sẵn
           List<StudentResult> sectionCloResults =
               courseCloCalculationEngine.computeLevel2CourseClo(
                   run,

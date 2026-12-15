@@ -1,5 +1,6 @@
 package com.hcmute.lms.lmsapi.service;
 
+import com.hcmute.lms.lmsapi.dto.calculation.AssessmentCloResultTraceResponse;
 import com.hcmute.lms.lmsapi.dto.calculation.ScoreTraceResponse;
 import com.hcmute.lms.lmsapi.dto.calculation.StudentResultTraceResponse;
 
@@ -7,6 +8,8 @@ import com.hcmute.lms.lmsapi.dto.calculation.StudentResultTraceResponse;
 public interface TraceService {
 
   StudentResultTraceResponse traceStudentResult(String studentResultId);
+
+  AssessmentCloResultTraceResponse traceAssessmentCloResult(String assessmentCloResultId);
 
   ScoreTraceResponse traceScore(String scoreId);
 }

@@ -1,9 +1,11 @@
 package com.hcmute.lms.lmsapi.mapper;
 
 import com.hcmute.lms.lmsapi.document.Assessment;
+import com.hcmute.lms.lmsapi.document.AssessmentAttainmentSummary;
 import com.hcmute.lms.lmsapi.document.AssessmentCloWeight;
 import com.hcmute.lms.lmsapi.document.AssessmentItem;
 import com.hcmute.lms.lmsapi.document.CoverageSummary;
+import com.hcmute.lms.lmsapi.dto.assessment.AssessmentAttainmentSummaryResponse;
 import com.hcmute.lms.lmsapi.dto.assessment.AssessmentCloWeightDto;
 import com.hcmute.lms.lmsapi.dto.assessment.AssessmentItemDto;
 import com.hcmute.lms.lmsapi.dto.assessment.AssessmentResponse;
@@ -26,4 +28,7 @@ public interface AssessmentMapper {
   List<AssessmentResponse> toResponseList(List<Assessment> assessments);
 
   CoverageResponse toCoverageResponse(CoverageSummary summary, Map<String, String> cloCodes);
+
+  AssessmentAttainmentSummaryResponse toAttainmentSummaryResponse(
+      AssessmentAttainmentSummary summary, Map<String, String> cloCodes);
 }

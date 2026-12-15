@@ -43,14 +43,14 @@ public class StudentResult {
   @Field("level")
   private ResultLevel level;
 
-  /** ID của CLO (với ASSESSMENT_CLO / CLO), PI (với PI), hoặc PLO (với PLO). */
+  /** ID của CLO (với CLO), PI (với PI), hoặc PLO (với PLO). */
   @Field(name = "subjectId", targetType = FieldType.OBJECT_ID)
   private String subjectId;
 
   @Field(name = "sectionId", targetType = FieldType.OBJECT_ID)
   private String sectionId;
 
-  /** Khác null khi level = ASSESSMENT_CLO; bằng null khi level thuộc CLO | PI | PLO. */
+  /** Giữ null khi level thuộc CLO | PI | PLO (mức đạt bài kiểm tra ở assessment_clo_results). */
   @Field(name = "assessmentId", targetType = FieldType.OBJECT_ID)
   private String assessmentId;
 

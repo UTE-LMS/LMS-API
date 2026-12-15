@@ -3,6 +3,8 @@ package com.hcmute.lms.lmsapi.testsupport;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 
 import com.hcmute.lms.lmsapi.document.Assessment;
+import com.hcmute.lms.lmsapi.document.Clo;
+import com.hcmute.lms.lmsapi.document.CloMeasurement;
 import com.hcmute.lms.lmsapi.document.CourseSection;
 import com.hcmute.lms.lmsapi.document.Student;
 import com.hcmute.lms.lmsapi.document.Syllabus;
@@ -62,6 +64,17 @@ public abstract class ScoreImportIntegrationBase extends IntegrationTestBase {
     section.setTermId(term.getId());
     section = mongo().save(section);
     assessment = fixtures.sectionAssessment(section, AssessmentStatus.LOCKED, 4, 6);
+    String cloId = assessment.getCloWeights().get(0).getCloId();
+    mongo()
+        .save(
+            Clo.builder()
+                .id(cloId)
+                .syllabusId(syllabus.getId())
+                .courseId(syllabus.getCourseId())
+                .code("CLO1")
+                .contentOriginal("DỮ LIỆU THỬ NGHIỆM CLO1")
+                .measurement(CloMeasurement.builder().defaultPassThreshold(0.5).build())
+                .build());
 
     s1 = enroll(EnrollmentStatus.ENROLLED);
     s2 = enroll(EnrollmentStatus.ENROLLED);

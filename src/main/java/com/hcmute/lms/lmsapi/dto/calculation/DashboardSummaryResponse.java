@@ -29,7 +29,6 @@ public class DashboardSummaryResponse {
   @JsonInclude(JsonInclude.Include.NON_NULL)
   private CalculationRunResponse latestSuccessfulRun;
 
-  private List<AggregateResultResponse> aggregatesByAssessmentClo;
   private List<AggregateResultResponse> aggregatesByClo;
   private List<AggregateResultResponse> aggregatesByPi;
   private List<AggregateResultResponse> aggregatesByPlo;

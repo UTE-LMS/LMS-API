@@ -88,6 +88,10 @@ public class Assessment {
   @Field("coverageSummary")
   private CoverageSummary coverageSummary;
 
+  /** Tóm tắt mức độ đạt từng CLO, tự động tính khi xác nhận import điểm (ADR 0024). */
+  @Field("attainmentSummary")
+  private AssessmentAttainmentSummary attainmentSummary;
+
   @Builder.Default
   @Field("items")
   private List<AssessmentItem> items = new ArrayList<>();

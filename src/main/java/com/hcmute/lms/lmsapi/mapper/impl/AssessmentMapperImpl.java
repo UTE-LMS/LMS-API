@@ -1,10 +1,12 @@
 package com.hcmute.lms.lmsapi.mapper.impl;
 
 import com.hcmute.lms.lmsapi.document.Assessment;
+import com.hcmute.lms.lmsapi.document.AssessmentAttainmentSummary;
 import com.hcmute.lms.lmsapi.document.AssessmentCloWeight;
 import com.hcmute.lms.lmsapi.document.AssessmentItem;
 import com.hcmute.lms.lmsapi.document.CoverageSummary;
 import com.hcmute.lms.lmsapi.document.OutcomeMapping;
+import com.hcmute.lms.lmsapi.dto.assessment.AssessmentAttainmentSummaryResponse;
 import com.hcmute.lms.lmsapi.dto.assessment.AssessmentCloWeightDto;
 import com.hcmute.lms.lmsapi.dto.assessment.AssessmentItemDto;
 import com.hcmute.lms.lmsapi.dto.assessment.AssessmentResponse;
@@ -140,6 +142,7 @@ public class AssessmentMapperImpl implements AssessmentMapper {
             a.getChapterIds() == null ? Collections.emptyList() : List.copyOf(a.getChapterIds()))
         .cloWeights(toCloWeightDtos(a.getCloWeights(), cloCodesById))
         .coverageSummary(toCoverageResponse(a.getCoverageSummary(), cloCodesById))
+        .attainmentSummary(toAttainmentSummaryResponse(a.getAttainmentSummary(), cloCodesById))
         .items(
             a.getItems() == null
                 ? Collections.emptyList()
@@ -187,6 +190,36 @@ public class AssessmentMapperImpl implements AssessmentMapper {
                                 .questionCount(b.getQuestionCount())
                                 .points(b.getPoints())
                                 .percentage(b.getPercentage())
+                                .build())
+                    .toList())
+        .build();
+  }
+
+  @Override
+  public AssessmentAttainmentSummaryResponse toAttainmentSummaryResponse(
+      AssessmentAttainmentSummary s, Map<String, String> cloCodes) {
+    if (s == null) {
+      return null;
+    }
+    return AssessmentAttainmentSummaryResponse.builder()
+        .calculatedAt(s.getCalculatedAt())
+        .enrolledCount(s.getEnrolledCount())
+        .byClo(
+            s.getByClo() == null
+                ? Collections.emptyList()
+                : s.getByClo().stream()
+                    .map(
+                        c ->
+                            AssessmentAttainmentSummaryResponse.CloAttainmentDto.builder()
+                                .cloId(c.getCloId())
+                                .cloCode(cloCodes == null ? null : cloCodes.get(c.getCloId()))
+                                .passed(c.getPassed())
+                                .failed(c.getFailed())
+                                .insufficientData(c.getInsufficientData())
+                                .mean(c.getMean())
+                                .passRate(c.getPassRate())
+                                .passThreshold(c.getPassThreshold())
+                                .dataCompleteness(c.getDataCompleteness())
                                 .build())
                     .toList())
         .build();

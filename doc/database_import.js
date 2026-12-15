@@ -3,7 +3,7 @@
  *  KHỞI TẠO CƠ SỞ DỮ LIỆU MONGODB
  *  Hệ thống quản lý, đo lường và phân tích chuẩn đầu ra CTĐT
  *  (Learning Outcomes Management and Analytics System)
- *  Thiết kế: GiaiThich_CoSoDuLieu.md v0.7 (25 collections — cập nhật theo dac-ta-thay-doi-nghiep-vu-va-phuong-an-tinh-clo.md)
+ *  Thiết kế: GiaiThich_CoSoDuLieu.md v0.7 + ADR 0024 (26 collections — thêm assessment_clo_results, tách mức đạt CLO bài kiểm tra khỏi calculation_runs)
  * ============================================================================
  *
  *  CÁCH CHẠY (cần mongosh):
@@ -17,7 +17,7 @@
  *      $env:LOMS_DB = "learning_outcomes"; mongosh --file database_import.js
  *
  *  SCRIPT LÀM GÌ:
- *   1. Tạo 25 collection kèm quy tắc kiểm tra cấu trúc ($jsonSchema) và index.
+ *   1. Tạo 26 collection kèm quy tắc kiểm tra cấu trúc ($jsonSchema) và index.
  *   2. Phần nạp dữ liệu khởi tạo mẫu (mục 4) hiện đã được tắt (comment) để khi chạy Docker
  *      chỉ khởi tạo schema/index sạch, chỉ tự động tạo tài khoản ADMIN qua InitialAdminSeeder.
  *   Lưu ý:
@@ -27,7 +27,9 @@
  *     clos, clo_pi_links và assessments.cloWeights.
  *   - Bảng điểm (scores) lưu trực tiếp rawScore >= 0 theo từng cặp (itemId, cloId) (vắng thi / bỏ trống = 0.0,
  *     bỏ các trạng thái điểm rỗng SCORE_STATUS_VALUES).
- *   - Kết quả đo lường lưu xuyên suốt 4 cấp độ: RESULT_LEVELS = ['ASSESSMENT_CLO', 'CLO', 'PI', 'PLO'].
+ *   - Kết quả đạt CLO theo từng bài kiểm tra được tính tự động khi xác nhận import điểm, lưu tại collection
+ *     assessment_clo_results (9 trường lõi) và tóm tắt nhúng trong assessments.attainmentSummary (ADR 0024).
+ *   - Kết quả đo lường chính thức lưu xuyên suốt 3 cấp độ: RESULT_LEVELS = ['CLO', 'PI', 'PLO'].
  * ============================================================================
  */
 
@@ -83,8 +85,8 @@ const ASSESSMENT_CLO_WEIGHT = {
 const noDuplicateClos = (mappingsPath) => ({ $eq: [ { $size: mappingsPath },
   { $size: { $setUnion: [ { $map: { input: mappingsPath, as: 'm', in: '$$m.cloId' } }, [] ] } } ] });
 
-// 4 cấp độ kết quả chuẩn đầu ra (bỏ COURSE, thêm ASSESSMENT_CLO cho Cấp độ 1)
-const RESULT_LEVELS = ['ASSESSMENT_CLO', 'CLO', 'PI', 'PLO'];
+// 3 cấp độ kết quả chuẩn đầu ra chính thức (ADR 0024: tách mức đạt bài kiểm tra sang assessment_clo_results)
+const RESULT_LEVELS = ['CLO', 'PI', 'PLO'];
 const ASSESSMENT_NEED_ITEMS_STATUSES = ['LOCKED', 'SCORE_ENTERED'];
 
 const COLLECTIONS = {
@@ -252,6 +254,21 @@ const COLLECTIONS = {
                              properties: { bloomLevel: bloom, questionCount: INT_N, points: NUM_N, percentage: NUM_N } })
             }
           },
+          attainmentSummary: {
+            bsonType: ['object', 'null'],
+            properties: {
+              calculatedAt: DATE_N,
+              enrolledCount: INT,
+              byClo: arr({
+                bsonType: 'object',
+                required: ['cloId', 'passed', 'failed', 'insufficientData'],
+                properties: {
+                  cloId: OID, passed: INT, failed: INT, insufficientData: INT,
+                  mean: rate01, passRate: rate01, passThreshold: rate01, dataCompleteness: rate01
+                }
+              })
+            }
+          },
           items: arr({
             bsonType: 'object', required: ['_id', 'code', 'outcomeMappings'],
             properties: {
@@ -388,10 +405,26 @@ const COLLECTIONS = {
     ]
   },
 
+  assessment_clo_results: {
+    validator: schema(['sectionId', 'assessmentId', 'cloId', 'studentId', 'status'], {
+      sectionId: OID, assessmentId: OID, cloId: OID, studentId: OID,
+      status: en('COMPUTED', 'INSUFFICIENT_DATA'),
+      value: rate01, passThreshold: rate01, passed: { bsonType: ['bool', 'null'] },
+      inputs: arr({
+        bsonType: 'object', required: ['refId'],
+        properties: { refId: OID, normalizedValue: NUM_N, weight: NUM_N }
+      })
+    }),
+    indexes: [
+      [{ sectionId: 1, assessmentId: 1, cloId: 1, studentId: 1 }, { unique: true, name: 'uniq_assessment_clo_result' }],
+      [{ sectionId: 1, assessmentId: 1 }, { name: 'acr_section_assessment_idx' }]
+    ]
+  },
+
   student_results: {
     validator: schema(['runId', 'level', 'subjectId', 'studentId', 'status'], {
       runId: OID, level: { enum: RESULT_LEVELS }, subjectId: OID,
-      // assessmentId khác null khi level = 'ASSESSMENT_CLO'; bằng null khi level thuộc 'CLO' | 'PI' | 'PLO'
+      // Bằng null khi level thuộc 'CLO' | 'PI' | 'PLO' (mức đạt bài kiểm tra đã tách sang assessment_clo_results)
       sectionId: OID_N, assessmentId: OID_N, studentId: OID, termId: OID_N,
       status: en('COMPUTED', 'INSUFFICIENT_DATA', 'NOT_APPLICABLE'),
       value: rate01, passThreshold: rate01, passed: { bsonType: ['bool', 'null'] },
@@ -401,7 +434,7 @@ const COLLECTIONS = {
       },
       inputs: arr({
         bsonType: 'object', required: ['sourceType', 'refId'],
-        properties: { sourceType: en('SCORE', 'STUDENT_RESULT'), refId: OID, normalizedValue: NUM_N, weight: NUM_N }
+        properties: { sourceType: en('SCORE', 'STUDENT_RESULT', 'ASSESSMENT_CLO_RESULT'), refId: OID, normalizedValue: NUM_N, weight: NUM_N }
       }),
       programVersionId: OID_N, syllabusId: OID_N
     }),
@@ -417,7 +450,7 @@ const COLLECTIONS = {
       sectionId: OID_N, assessmentId: OID_N,
       scope: {
         bsonType: 'object', required: ['type', 'refId'],
-        properties: { type: en('ASSESSMENT', 'SECTION', 'COHORT', 'PROGRAM'), refId: OID, cohort: STR_N, termId: OID_N }
+        properties: { type: en('SECTION', 'COHORT', 'PROGRAM'), refId: OID, cohort: STR_N, termId: OID_N }
       },
       counts: {
         bsonType: 'object', required: ['enrolled', 'passed', 'failed'],

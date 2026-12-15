@@ -1,5 +1,6 @@
 package com.hcmute.lms.lmsapi.service;
 
+import com.hcmute.lms.lmsapi.dto.assessment.AssessmentAttainmentPageResponse;
 import com.hcmute.lms.lmsapi.dto.assessment.AssessmentItemsRequest;
 import com.hcmute.lms.lmsapi.dto.assessment.AssessmentRequest;
 import com.hcmute.lms.lmsapi.dto.assessment.AssessmentResponse;
@@ -57,4 +58,16 @@ public interface AssessmentService {
 
   AssessmentScoreTemplate exportSectionAssessmentScores(
       String sectionId, String assessmentId, String search);
+
+  AssessmentAttainmentPageResponse getAssessmentAttainment(
+      String id, String cloId, Boolean passed, String search, int page, int size);
+
+  AssessmentAttainmentPageResponse getSectionAssessmentAttainment(
+      String sectionId,
+      String assessmentId,
+      String cloId,
+      Boolean passed,
+      String search,
+      int page,
+      int size);
 }

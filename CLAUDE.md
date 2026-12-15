@@ -10,10 +10,10 @@ Learning Outcomes Management and Analytics System. Tiểu luận chuyên ngành 
   Frontend dùng **Angular hiện đại theo repo `LMS-UI` (Angular 21, TypeScript)**, đã được người dùng xác nhận.
   Không dùng AngularJS 1.x (đã hết hỗ trợ).
 - Tài liệu: `doc/BS.md`, `doc/Misa.md` (kế hoạch, hướng dẫn đọc CTĐT), `doc/dac-ta-thay-doi-nghiep-vu-va-phuong-an-tinh-clo.md`
-  (đặc tả luồng nghiệp vụ và công thức đo lường 4 cấp độ mới), `doc/GiaiThich_CoSoDuLieu.md`
-  (thiết kế CSDL v0.7 — 25 collections), `doc/database_import.js`
-  (script dựng CSDL 25 collections), `docker/mongo/` (image MongoDB replica set nạp script này, xem `README.md`).
-- Chuỗi nghiệp vụ: Điểm từng CLO của từng câu hỏi → `ASSESSMENT_CLO` (Cấp 1: từng bài kiểm tra) → `CLO` (Cấp 2: toàn học phần) → `PI` (Cấp 3) → `PLO` (Cấp 4) → Báo cáo → Hành động cải tiến.
+  (đặc tả luồng nghiệp vụ và công thức đo lường), `doc/GiaiThich_CoSoDuLieu.md`
+  (thiết kế CSDL v0.7 + ADR 0024 — 26 collections), `doc/database_import.js`
+  (script dựng CSDL 26 collections), `docker/mongo/` (image MongoDB replica set nạp script này, xem `README.md`).
+- Chuỗi nghiệp vụ: Điểm từng CLO của từng câu hỏi → `assessment_clo_results` + `assessments.attainmentSummary` (tự tính khi import điểm, ADR 0024) → `CLO` → `PI` → `PLO` → Báo cáo → Hành động cải tiến.
 
 ## Nhóm 2 sinh viên dùng chung repo
 

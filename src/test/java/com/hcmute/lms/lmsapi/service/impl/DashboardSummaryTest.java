@@ -103,8 +103,7 @@ class DashboardSummaryTest {
             List.of(
                 aggregate("a1", RUN_NEW, ResultLevel.CLO),
                 aggregate("a2", RUN_NEW, ResultLevel.PI),
-                aggregate("a3", RUN_NEW, ResultLevel.PLO),
-                aggregate("a4", RUN_NEW, ResultLevel.ASSESSMENT_CLO)));
+                aggregate("a3", RUN_NEW, ResultLevel.PLO)));
     when(responseAssembler.toRunResponses(any(), any(), any()))
         .thenReturn(
             List.of(
@@ -142,7 +141,6 @@ class DashboardSummaryTest {
     assertThat(summary.getAggregatesByClo()).hasSize(1);
     assertThat(summary.getAggregatesByPi()).hasSize(1);
     assertThat(summary.getAggregatesByPlo()).hasSize(1);
-    assertThat(summary.getAggregatesByAssessmentClo()).hasSize(1);
   }
 
   @Test

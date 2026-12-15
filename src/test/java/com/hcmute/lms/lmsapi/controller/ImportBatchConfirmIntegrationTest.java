@@ -112,6 +112,29 @@ class ImportBatchConfirmIntegrationTest extends ScoreImportIntegrationBase {
     assertThat(after.getString("status")).isEqualTo("CONFIRMED");
     assertThat(after.getInteger("scoreCount")).isEqualTo(6);
     assertThat(after.getString("assessmentStatus")).isEqualTo("SCORE_ENTERED");
+
+    // ADR 0024: tự động tính và lưu mức đạt CLO vào assessment_clo_results +
+    // assessments.attainmentSummary
+    List<Document> acrDocs =
+        mongo()
+            .find(
+                Query.query(
+                    Criteria.where("sectionId")
+                        .is(new ObjectId(section.getId()))
+                        .and("assessmentId")
+                        .is(new ObjectId(assessment.getId()))),
+                Document.class,
+                "assessment_clo_results");
+    assertThat(acrDocs).isNotEmpty();
+    Document assessmentDoc =
+        mongo()
+            .findOne(
+                Query.query(Criteria.where("_id").is(new ObjectId(assessment.getId()))),
+                Document.class,
+                "assessments");
+    assertThat(assessmentDoc.get("attainmentSummary", Document.class)).isNotNull();
+    assertThat(assessmentDoc.get("attainmentSummary", Document.class).getInteger("enrolledCount"))
+        .isEqualTo(3);
   }
 
   @Test
