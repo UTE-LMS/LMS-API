@@ -157,6 +157,19 @@ class ImportBatchOverwriteIntegrationTest extends ScoreImportIntegrationBase {
                 AuditLog.class);
     assertThat(scoreAudits).hasSize(1);
     assertThat(scoreAudits.get(0).getReason()).isEqualTo(reason);
+    assertThat(scoreAudits.get(0).getBefore()).isInstanceOf(java.util.Map.class);
+    assertThat(scoreAudits.get(0).getAfter()).isInstanceOf(java.util.Map.class);
+    @SuppressWarnings("unchecked")
+    java.util.Map<String, Object> beforeMap =
+        (java.util.Map<String, Object>) scoreAudits.get(0).getBefore();
+    assertThat(beforeMap)
+        .containsEntry("sectionCode", section.getCode())
+        .containsEntry("assessmentCode", assessment.getCode());
+    @SuppressWarnings("unchecked")
+    List<java.util.Map<String, Object>> beforeChanges =
+        (List<java.util.Map<String, Object>>) beforeMap.get("changes");
+    assertThat(beforeChanges).isNotEmpty();
+    assertThat(beforeChanges.get(0)).containsKey("studentCode").containsKey("itemCode");
 
     CalculationRun updatedRun = mongo().findById(calcRun.getId(), CalculationRun.class);
     assertThat(updatedRun).isNotNull();

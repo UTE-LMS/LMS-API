@@ -1,12 +1,16 @@
 package com.hcmute.lms.lmsapi.service.impl;
 
 import com.hcmute.lms.lmsapi.document.Assessment;
+import com.hcmute.lms.lmsapi.document.AssessmentItem;
 import com.hcmute.lms.lmsapi.document.AuditEntity;
 import com.hcmute.lms.lmsapi.document.CalculationRun;
+import com.hcmute.lms.lmsapi.document.Clo;
 import com.hcmute.lms.lmsapi.document.CourseSection;
 import com.hcmute.lms.lmsapi.document.ImportBatch;
 import com.hcmute.lms.lmsapi.document.ImportStats;
 import com.hcmute.lms.lmsapi.document.Score;
+import com.hcmute.lms.lmsapi.document.Student;
+import com.hcmute.lms.lmsapi.document.User;
 import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
 import com.hcmute.lms.lmsapi.dto.score.ImportBatchResponse;
 import com.hcmute.lms.lmsapi.enums.AssessmentStatus;
@@ -16,15 +20,23 @@ import com.hcmute.lms.lmsapi.enums.ImportBatchStatus;
 import com.hcmute.lms.lmsapi.enums.ReimportPolicy;
 import com.hcmute.lms.lmsapi.mapper.ImportBatchMapper;
 import com.hcmute.lms.lmsapi.repository.AssessmentRepository;
+import com.hcmute.lms.lmsapi.repository.CloRepository;
 import com.hcmute.lms.lmsapi.repository.ImportBatchRepository;
 import com.hcmute.lms.lmsapi.repository.ScoreRepository;
+import com.hcmute.lms.lmsapi.repository.StudentRepository;
+import com.hcmute.lms.lmsapi.repository.UserRepository;
 import com.hcmute.lms.lmsapi.service.AuditService;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.bson.types.ObjectId;
@@ -47,9 +59,15 @@ class ImportBatchConfirmProcessor {
   private final ImportBatchRepository batchRepository;
   private final ScoreRepository scoreRepository;
   private final AssessmentRepository assessmentRepository;
+  private final StudentRepository studentRepository;
+  private final CloRepository cloRepository;
+  private final UserRepository userRepository;
   private final ImportBatchMapper batchMapper;
   private final AuditService auditService;
   private final MongoTemplate mongoTemplate;
+
+  private record PendingScoreChange(
+      String scoreId, ScoreRowValidator.Draft draft, Double oldRawScore, String oldUpdatedBy) {}
 
   ImportBatchResponse confirm(
       ImportBatch batch,
@@ -70,8 +88,7 @@ class ImportBatchConfirmProcessor {
 
     List<Score> toInsert = new ArrayList<>();
     List<Score> toUpdate = new ArrayList<>();
-    List<Map<String, Object>> beforeChanges = new ArrayList<>();
-    List<Map<String, Object>> afterChanges = new ArrayList<>();
+    List<PendingScoreChange> pendingChanges = new ArrayList<>();
     int changedCount = 0;
 
     if (policy == ReimportPolicy.OVERWRITE) {
@@ -94,12 +111,10 @@ class ImportBatchConfirmProcessor {
           boolean modified = oldRaw == null || Double.compare(oldRaw, draft.rawScore()) != 0;
           if (modified) {
             changedCount++;
-          }
-          if (beforeChanges.size() < MAX_AUDIT_SAMPLE_CHANGES) {
-            beforeChanges.add(
-                scoreChangeEntry(existing.getId(), draft, oldRaw, existing.getUpdatedBy()));
-            afterChanges.add(
-                scoreChangeEntry(existing.getId(), draft, draft.rawScore(), actor.getId()));
+            if (pendingChanges.size() < MAX_AUDIT_SAMPLE_CHANGES) {
+              pendingChanges.add(
+                  new PendingScoreChange(existing.getId(), draft, oldRaw, existing.getUpdatedBy()));
+            }
           }
           existing.setRawScore(draft.rawScore());
           existing.setMaxScore(draft.maxScore());
@@ -139,27 +154,16 @@ class ImportBatchConfirmProcessor {
         null);
 
     if (policy == ReimportPolicy.OVERWRITE && !toUpdate.isEmpty()) {
-      Map<String, Object> beforeAudit = new LinkedHashMap<>();
-      beforeAudit.put("batchId", saved.getId());
-      beforeAudit.put("overwrittenCount", toUpdate.size());
-      beforeAudit.put("changedCount", changedCount);
-      beforeAudit.put("changes", beforeChanges);
-
-      Map<String, Object> afterAudit = new LinkedHashMap<>();
-      afterAudit.put("batchId", saved.getId());
-      afterAudit.put("insertedCount", toInsert.size());
-      afterAudit.put("overwrittenCount", toUpdate.size());
-      afterAudit.put("changedCount", changedCount);
-      afterAudit.put("changes", afterChanges);
-
-      auditService.record(
-          AuditAction.SCORE_UPDATE,
-          AuditEntity.builder().collection(SCORES_COLLECTION).id(saved.getId()).build(),
-          beforeAudit,
-          afterAudit,
+      recordScoreUpdateAudit(
+          saved,
+          section,
+          assessment,
+          actor,
           auditReason,
-          actor.getId(),
-          null);
+          toInsert.size(),
+          toUpdate.size(),
+          changedCount,
+          pendingChanges);
     }
 
     if (!toInsert.isEmpty() || !toUpdate.isEmpty()) {
@@ -189,14 +193,152 @@ class ImportBatchConfirmProcessor {
     };
   }
 
+  private void recordScoreUpdateAudit(
+      ImportBatch saved,
+      CourseSection section,
+      Assessment assessment,
+      UserPrincipal actor,
+      String auditReason,
+      int insertedCount,
+      int overwrittenCount,
+      int changedCount,
+      List<PendingScoreChange> pendingChanges) {
+    List<Map<String, Object>> beforeChanges = new ArrayList<>(pendingChanges.size());
+    List<Map<String, Object>> afterChanges = new ArrayList<>(pendingChanges.size());
+
+    if (!pendingChanges.isEmpty()) {
+      Set<String> studentIds = new LinkedHashSet<>();
+      Set<String> cloIds = new LinkedHashSet<>();
+      Set<String> userIds = new LinkedHashSet<>();
+      for (PendingScoreChange change : pendingChanges) {
+        if (change.draft().studentId() != null && !change.draft().studentId().isBlank()) {
+          studentIds.add(change.draft().studentId());
+        }
+        if (change.draft().cloId() != null && !change.draft().cloId().isBlank()) {
+          cloIds.add(change.draft().cloId());
+        }
+        if (change.oldUpdatedBy() != null && !change.oldUpdatedBy().isBlank()) {
+          userIds.add(change.oldUpdatedBy());
+        }
+      }
+      if (actor.getId() != null && !actor.getId().isBlank()) {
+        userIds.add(actor.getId());
+      }
+
+      Map<String, Student> studentsById =
+          studentIds.isEmpty()
+              ? Collections.emptyMap()
+              : studentRepository.findAllById(studentIds).stream()
+                  .collect(Collectors.toMap(Student::getId, Function.identity(), (a, b) -> a));
+      Map<String, Clo> closById =
+          cloIds.isEmpty()
+              ? Collections.emptyMap()
+              : cloRepository.findAllById(cloIds).stream()
+                  .collect(Collectors.toMap(Clo::getId, Function.identity(), (a, b) -> a));
+      Map<String, User> usersById =
+          userIds.isEmpty()
+              ? Collections.emptyMap()
+              : userRepository.findAllById(userIds).stream()
+                  .collect(Collectors.toMap(User::getId, Function.identity(), (a, b) -> a));
+      Map<String, String> itemCodesById = new HashMap<>();
+      if (assessment.getItems() != null) {
+        for (AssessmentItem item : assessment.getItems()) {
+          if (item.getId() != null && item.getCode() != null) {
+            itemCodesById.put(item.getId(), item.getCode());
+          }
+        }
+      }
+
+      for (PendingScoreChange change : pendingChanges) {
+        ScoreRowValidator.Draft draft = change.draft();
+        Student student = studentsById.get(draft.studentId());
+        Clo clo = closById.get(draft.cloId());
+        String itemCode = itemCodesById.get(draft.itemId());
+        beforeChanges.add(
+            scoreChangeEntry(
+                change.scoreId(),
+                draft,
+                student,
+                itemCode,
+                clo,
+                change.oldRawScore(),
+                change.oldUpdatedBy(),
+                resolveDisplayName(usersById.get(change.oldUpdatedBy()))));
+        afterChanges.add(
+            scoreChangeEntry(
+                change.scoreId(),
+                draft,
+                student,
+                itemCode,
+                clo,
+                draft.rawScore(),
+                actor.getId(),
+                resolveDisplayName(usersById.get(actor.getId()))));
+      }
+    }
+
+    Map<String, Object> beforeAudit = new LinkedHashMap<>();
+    putAuditContext(beforeAudit, saved, section, assessment);
+    beforeAudit.put("overwrittenCount", overwrittenCount);
+    beforeAudit.put("changedCount", changedCount);
+    beforeAudit.put("changes", beforeChanges);
+
+    Map<String, Object> afterAudit = new LinkedHashMap<>();
+    putAuditContext(afterAudit, saved, section, assessment);
+    afterAudit.put("insertedCount", insertedCount);
+    afterAudit.put("overwrittenCount", overwrittenCount);
+    afterAudit.put("changedCount", changedCount);
+    afterAudit.put("changes", afterChanges);
+
+    auditService.record(
+        AuditAction.SCORE_UPDATE,
+        AuditEntity.builder().collection(SCORES_COLLECTION).id(saved.getId()).build(),
+        beforeAudit,
+        afterAudit,
+        auditReason,
+        actor.getId(),
+        null);
+  }
+
+  private static void putAuditContext(
+      Map<String, Object> target, ImportBatch saved, CourseSection section, Assessment assessment) {
+    target.put("sectionCode", section.getCode());
+    target.put("assessmentCode", assessment.getCode());
+    target.put("assessmentName", assessment.getName());
+    target.put("fileName", saved.getFileName());
+    target.put("batchId", saved.getId());
+  }
+
+  private static String resolveDisplayName(User user) {
+    if (user == null) {
+      return null;
+    }
+    return user.getFullName() != null && !user.getFullName().isBlank()
+        ? user.getFullName()
+        : user.getUsername();
+  }
+
   private Map<String, Object> scoreChangeEntry(
-      String scoreId, ScoreRowValidator.Draft draft, Double rawScore, String updatedBy) {
+      String scoreId,
+      ScoreRowValidator.Draft draft,
+      Student student,
+      String itemCode,
+      Clo clo,
+      Double rawScore,
+      String updatedBy,
+      String updatedByName) {
     Map<String, Object> entry = new LinkedHashMap<>();
+    entry.put("studentCode", student != null ? student.getStudentCode() : null);
+    entry.put("studentName", student != null ? student.getFullName() : null);
+    entry.put("itemCode", itemCode);
+    entry.put("cloCode", clo != null ? clo.getCode() : null);
+    entry.put("rawScore", rawScore);
+    entry.put("maxScore", draft.maxScore());
+    entry.put("updatedByName", updatedByName);
     entry.put("scoreId", scoreId);
     entry.put("studentId", draft.studentId());
     entry.put("itemId", draft.itemId());
     entry.put("cloId", draft.cloId());
-    entry.put("rawScore", rawScore);
     entry.put("updatedBy", updatedBy);
     return entry;
   }
