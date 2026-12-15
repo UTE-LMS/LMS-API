@@ -6,7 +6,7 @@ import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
 import com.hcmute.lms.lmsapi.enums.AnalyticsMetric;
 
 /**
- * Dịch vụ báo cáo phân tích dữ liệu đa chiều (Milestone 1). Hỗ trợ truy vấn động trên 5 chiều, kiểm
+ * Dịch vụ báo cáo phân tích dữ liệu đa chiều (Milestone 1). Hỗ trợ truy vấn động trên 4 chiều, kiểm
  * soát phạm vi phân quyền, và xuất báo cáo ma trận chuẩn RFC 4180 CSV.
  */
 public interface AnalyticsService {

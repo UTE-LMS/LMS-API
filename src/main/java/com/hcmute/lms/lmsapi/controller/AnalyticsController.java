@@ -43,7 +43,7 @@ public class AnalyticsController {
   private final AnalyticsService analyticsService;
 
   /**
-   * Truy vấn động dữ liệu phân tích chuẩn đầu ra theo 5 chiều cross-tab.
+   * Truy vấn động dữ liệu phân tích chuẩn đầu ra theo 4 chiều cross-tab.
    *
    * @param request tham số truy vấn và lọc
    * @param principal thông tin người dùng trong Security Context

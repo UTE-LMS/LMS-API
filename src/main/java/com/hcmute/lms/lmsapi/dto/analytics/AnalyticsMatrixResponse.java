@@ -37,10 +37,12 @@ public class AnalyticsMatrixResponse {
   @Builder.Default
   private Boolean isStale = false;
 
-  /** Danh sách tiêu đề các cột của ma trận (ví dụ: các lớp song song, các học kỳ, các khóa). */
+  /**
+   * Danh sách tiêu đề các cột của ma trận (ví dụ: các học kỳ, lớp học phần, giảng viên, sinh viên).
+   */
   @Builder.Default private List<MatrixHeader> columns = new ArrayList<>();
 
-  /** Danh sách tiêu đề các dòng của ma trận (ví dụ: các CLO, PI, PLO, hoặc nhóm danh mục). */
+  /** Danh sách tiêu đề các dòng của ma trận (ví dụ: các CLO, PI, PLO). */
   @Builder.Default private List<MatrixHeader> rows = new ArrayList<>();
 
   /**

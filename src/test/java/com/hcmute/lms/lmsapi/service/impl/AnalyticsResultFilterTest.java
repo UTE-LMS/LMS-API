@@ -100,16 +100,4 @@ class AnalyticsResultFilterTest {
     assertThat(result.getRows()).isEmpty();
     assertThat(result.getMatrix()).isEmpty();
   }
-
-  @Test
-  @DisplayName("chiều CURRICULUM_CLASSIFICATION bỏ qua subjectIds")
-  void classificationIgnoresSubjectIds() {
-    AnalyticsQueryRequest req =
-        AnalyticsQueryRequest.builder()
-            .dimension(AnalyticsDimension.CURRICULUM_CLASSIFICATION)
-            .subjectIds(List.of("PLO9"))
-            .build();
-    AnalyticsMatrixResponse result = AnalyticsServiceImpl.applyResultFilters(sample(), req);
-    assertThat(result.getRows()).hasSize(2);
-  }
 }

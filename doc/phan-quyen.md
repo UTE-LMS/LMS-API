@@ -45,7 +45,7 @@
 |14. Truy vết ngược (Trace)|Truy vết kết quả đo lường \& bản ghi điểm nguồn|X|X (Theo khoa)|X (Theo khoa)|X (Theo lớp)|
 |15. Báo cáo \& Phân tích|Sinh báo cáo CĐX (SECTION\_CLO, COUXSE\_PI, PXOGXAM\_PLO)|X|X (Theo khoa)|X (Theo khoa)|X (SECTION\_CLO)|
 ||Xem \& xuất báo cáo CĐX (CSV/XLSX)|X|X (Theo khoa)|X (Theo khoa)|X (SECTION\_CLO)|
-||Truy vấn \& xuất Phân tích ma trận 7 chiều|X|X (Theo khoa)|X (Theo khoa)|X (Phạm vi lớp)|
+||Truy vấn \& xuất Phân tích ma trận 4 chiều|X|X (Theo khoa)|X (Theo khoa)|X (Phạm vi lớp)|
 |16. Nhật ký kiểm toán|Tra cứu nhật ký kiểm toán (Audit Logs)|X|X (Theo khoa)|X (Theo khoa)|-|
 
 

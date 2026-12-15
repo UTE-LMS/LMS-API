@@ -6,9 +6,7 @@ import com.hcmute.lms.lmsapi.dto.analytics.AnalyticsQueryRequest;
 import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
 import com.hcmute.lms.lmsapi.enums.AccessType;
 import com.hcmute.lms.lmsapi.enums.AnalyticsDimension;
-import com.hcmute.lms.lmsapi.enums.CalculationScope;
 import com.hcmute.lms.lmsapi.enums.CalculationStatus;
-import com.hcmute.lms.lmsapi.enums.CurriculumClassificationType;
 import com.hcmute.lms.lmsapi.enums.Role;
 import com.hcmute.lms.lmsapi.exception.BusinessRuleViolationException;
 import com.hcmute.lms.lmsapi.repository.CalculationRunRepository;
@@ -16,9 +14,6 @@ import com.hcmute.lms.lmsapi.repository.CourseSectionRepository;
 import com.hcmute.lms.lmsapi.repository.ProgramCourseRepository;
 import com.hcmute.lms.lmsapi.service.ScopeAuthorizationService;
 import java.util.List;
-import java.util.Objects;
-import java.util.Set;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Component;
@@ -72,52 +67,14 @@ public class AnalyticsScopeResolver {
         throw new AccessDeniedException(
             "Quản lý CTĐT phải chỉ định phiên bản CTĐT hoặc học phần thuộc phạm vi quản lý");
       }
-      if (request.getDimension() == AnalyticsDimension.ASSESSMENT_COMPONENT) {
-        boolean validCourse =
-            hasCourse
-                && scopeAuthorizationService.canAccessCourse(
-                    principal, request.getCourseId(), AccessType.READ);
-        boolean validPv =
-            hasProgramVersion
-                && scopeAuthorizationService.canAccessProgramVersion(
-                    principal, request.getProgramVersionId(), AccessType.READ);
-        if (!validCourse && !validPv) {
-          throw new AccessDeniedException(
-              "Quản lý CTĐT phải chỉ định phiên bản CTĐT hoặc học phần thuộc phạm vi quản lý khi xem phân rã thành phần đánh giá");
-        }
-      }
     }
 
     // Ràng buộc cho LECTURER: Không cho phép truy cập báo cáo ngoài phạm vi phân công giảng dạy
     if (isLecturer && !isPm && !isQa) {
-      if (request.getDimension() == AnalyticsDimension.COHORT) {
-        throw new AccessDeniedException(
-            "Giảng viên không có quyền truy cập báo cáo chuẩn đầu ra theo khóa");
-      }
-
       if (request.getDimension() == AnalyticsDimension.TIME_TERM) {
         if (!hasCourse && !hasSections) {
           throw new AccessDeniedException(
               "Giảng viên phải chỉ định học phần hoặc lớp học phần phụ trách khi xem xu hướng thời gian");
-        }
-      }
-
-      if (request.getDimension() == AnalyticsDimension.ASSESSMENT_COMPONENT) {
-        if (!hasCourse || !isLecturerTaughtCourse(principal, request.getCourseId())) {
-          throw new AccessDeniedException(
-              "Giảng viên phải chỉ định học phần phụ trách khi xem phân rã thành phần đánh giá");
-        }
-      }
-
-      if (request.getDimension() == AnalyticsDimension.CURRICULUM_CLASSIFICATION) {
-        if (request.getClassificationType() == null
-            || request.getClassificationType() == CurriculumClassificationType.PLO_CATEGORY) {
-          throw new AccessDeniedException(
-              "Giảng viên không có quyền truy cập báo cáo phân loại PLO");
-        }
-        if (!hasCourse) {
-          throw new AccessDeniedException(
-              "Giảng viên chỉ được xem phân loại chương trình trong phạm vi học phần phụ trách");
         }
       }
 
@@ -219,7 +176,7 @@ public class AnalyticsScopeResolver {
               .filter(r -> scopeAuthorizationService.canAccessCalculationRun(principal, r))
               .toList();
       if (!accessibleSuccessRuns.isEmpty()) {
-        return selectBestRunForRequest(accessibleSuccessRuns, request);
+        return accessibleSuccessRuns.get(0);
       }
     }
 
@@ -230,57 +187,6 @@ public class AnalyticsScopeResolver {
         .filter(r -> scopeAuthorizationService.canAccessCalculationRun(principal, r))
         .findFirst()
         .orElse(null);
-  }
-
-  private CalculationRun selectBestRunForRequest(
-      List<CalculationRun> runs, AnalyticsQueryRequest request) {
-    boolean isCohortLevelAnalytics =
-        request.getDimension() == AnalyticsDimension.COHORT
-            || (request.getDimension() == AnalyticsDimension.CURRICULUM_CLASSIFICATION
-                && request.getClassificationType() == CurriculumClassificationType.PLO_CATEGORY);
-    if (!isCohortLevelAnalytics) {
-      return runs.get(0);
-    }
-
-    List<String> requestedCohorts =
-        request.getCohorts() == null
-            ? List.of()
-            : request.getCohorts().stream()
-                .filter(Objects::nonNull)
-                .map(String::trim)
-                .filter(s -> !s.isEmpty())
-                .distinct()
-                .toList();
-
-    return runs.stream()
-        .filter(
-            r ->
-                (r.getScope() == CalculationScope.PROGRAM
-                        || r.getScope() == CalculationScope.COHORT)
-                    && coversRequestedCohorts(r, requestedCohorts))
-        .findFirst()
-        .or(
-            () ->
-                runs.stream().filter(r -> coversRequestedCohorts(r, requestedCohorts)).findFirst())
-        .orElse(runs.get(0));
-  }
-
-  private boolean coversRequestedCohorts(CalculationRun run, List<String> requestedCohorts) {
-    if (requestedCohorts.isEmpty()) {
-      return true;
-    }
-    if (run.getScopeRef() == null
-        || run.getScopeRef().getCohorts() == null
-        || run.getScopeRef().getCohorts().isEmpty()) {
-      return true;
-    }
-    Set<String> runCohorts =
-        run.getScopeRef().getCohorts().stream()
-            .filter(Objects::nonNull)
-            .map(String::trim)
-            .filter(s -> !s.isEmpty())
-            .collect(Collectors.toSet());
-    return runCohorts.isEmpty() || runCohorts.containsAll(requestedCohorts);
   }
 
   private boolean isLecturerTaughtCourse(UserPrincipal principal, String courseId) {
