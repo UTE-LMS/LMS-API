@@ -3,6 +3,7 @@ package com.hcmute.lms.lmsapi.dto.score;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.hcmute.lms.lmsapi.dto.common.PageResponse;
 import java.util.List;
+import java.util.Map;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -29,10 +30,26 @@ public class AssessmentScorePageResponse extends PageResponse<AssessmentScoreIte
   /** Các cột điểm của bài (câu hỏi × CLO) theo thứ tự hiển thị; rỗng khi bài chưa có ma trận. */
   private List<ItemColumn> itemColumns;
 
+  /**
+   * Trạng thái đạt/chưa đạt của từng sinh viên trên trang hiện tại (key = studentId): {@code true}
+   * = đạt tất cả CLO của bài, {@code false} = có ít nhất 1 CLO chưa đạt, {@code null} = chưa có kết
+   * quả hoặc thiếu dữ liệu (không quy đổi thành false).
+   */
+  @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
+  private Map<String, Boolean> studentPassed;
+
   public static AssessmentScorePageResponse of(
       PageResponse<AssessmentScoreItemResponse> page,
       String sectionCode,
       List<ItemColumn> itemColumns) {
+    return of(page, sectionCode, itemColumns, Map.of());
+  }
+
+  public static AssessmentScorePageResponse of(
+      PageResponse<AssessmentScoreItemResponse> page,
+      String sectionCode,
+      List<ItemColumn> itemColumns,
+      Map<String, Boolean> studentPassed) {
     return AssessmentScorePageResponse.builder()
         .content(page.getContent())
         .page(page.getPage())
@@ -42,6 +59,7 @@ public class AssessmentScorePageResponse extends PageResponse<AssessmentScoreIte
         .last(page.isLast())
         .sectionCode(sectionCode)
         .itemColumns(itemColumns != null ? itemColumns : List.of())
+        .studentPassed(studentPassed != null ? studentPassed : Map.of())
         .build();
   }
 

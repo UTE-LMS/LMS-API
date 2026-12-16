@@ -49,7 +49,7 @@ import org.springframework.stereotype.Component;
  * <ul>
  *   <li>Mọi bản ghi mang nhãn {@link #LABEL}; nội dung PLO/PI là chữ giả, {@code contentOriginal}
  *       để trống, xác nhận mặc định {@code NEEDS_CLARIFICATION}, không đặt {@code
- *       capabilityLevelRaw}, {@code targetPassRate}, tín chỉ, khóa áp dụng hay ngưỡng/trọng số.
+ *       capabilityLevelRaw}, tín chỉ, khóa áp dụng hay ngưỡng/trọng số.
  *   <li>Mật khẩu đọc từ biến môi trường {@code DEMO_USER_PASSWORD}, băm BCrypt; không có mật khẩu
  *       hoặc mật khẩu vi phạm chính sách thì bỏ qua phần người dùng (không dùng mật khẩu mặc định).
  *   <li>Idempotent: tìm theo khóa tự nhiên (username, mã, cặp khóa duy nhất), chưa có mới tạo, đã

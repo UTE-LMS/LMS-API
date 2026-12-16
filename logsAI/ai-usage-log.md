@@ -1577,3 +1577,22 @@ epository/ProgramRepository.java, service/impl/StudentImportHelper.java, Student
   - Da migrate MongoDB cuc bo `learning_outcomes` (`doc/database_import.js` + script tam ngoai repo): 750 bai `SCORE_ENTERED` co `attainmentSummary`, 109.739 `assessment_clo_results`, 100.639 `CLO` remap sang `ASSESSMENT_CLO_RESULT`, da xoa 346.060 `student_results` va 9.935 `aggregate_results` co `level = 'ASSESSMENT_CLO'`.
 - **Sinh vien da sua/ra soat:** _cho sinh vien ra soat (IBS/IT cho dien)_
 - **Commit / PR:** chua commit.
+
+### Phien 2026-12-16 (2) - Dong bo `studentPassed` tren trang diem va bo `targetPassRate` o PI (Schema v0.7)
+
+- **Nguoi yeu cau:** minhat5 (bo sung trang thai Dat/Chua dat `studentPassed` tren `GET /api/v1/assessments/{id}/scores` va ra soat dong bo DTO PLO/PI theo Schema v0.7).
+- **Cong cu / mo hinh:** Antigravity (Gemini 4 Neon).
+- **Sua:**
+  - `AssessmentCloResultRepository.java`: them batch query `findBySectionIdAndAssessmentIdAndStudentIdIn`.
+  - `AssessmentScorePageResponse.java`: them `Map<String, Boolean> studentPassed` voi `@JsonInclude(ALWAYS, content = ALWAYS)` de giu nguyen gia tri `null`; giu overload 3 tham so `of(...)` tuong thich nguoc.
+  - `AssessmentScoreQueryHelper.java`: gom `studentIds` cua trang hien tai, truy van batch 1 lan (khong N+1) va tong hop `true` (dat het CLO) / `false` (co >= 1 CLO chua dat) / `null` (thieu du lieu hoac chua co ket qua); dung `putStudentPassed(...)` (void) de dat SpotBugs `NP_BOOLEAN_RETURN_NULL`.
+  - Go `targetPassRate` con sot o `Pi.java`, `PiRequest.java`, `PiResponse.java`, `PiMapperImpl.java`, `PiServiceImpl.java` va cap nhat Javadoc `DemoDataSeeder.java`. (`Plo` da co `passThreshold` va khong con `targetPassRate`.)
+  - Cap nhat / bo sung test: `AssessmentScorePageEnrichmentTest.java`, `ImportBatchUploadIntegrationTest.java`, `ProgramIntegrationTest.java`, `ApiContractIntegrationTest.java`, `DemoDataSeederTest.java`, `F02ValidationTest.java`, `PiServiceImplTest.java`.
+- **Kiem chung:**
+  - `.\mvnw.cmd -B spotless:apply spotless:check test-compile spotbugs:check`: Spotless 544/544 clean, SpotBugs 0 bugs / 0 errors (sau khi sua `NP_BOOLEAN_RETURN_NULL`).
+  - `.\mvnw.cmd -B spotless:apply spotless:check pmd:cpd-check test "-Dtest=AssessmentScorePageEnrichmentTest,F02ValidationTest,PiServiceImplTest,ImportBatchUploadIntegrationTest#scores_studentPassedReflectsPassFailInsufficientAndEmpty"`: `BUILD SUCCESS`, Spotless 544/544 clean, PMD CPD pass, 32/32 pass (0 failures, 0 errors, 0 skipped).
+  - Full suite `.\mvnw.cmd spotless:apply test` (997 tests): **8 failures, 208 errors** do moi truong cuc bo (khong phai do thay doi lan nay):
+    - MongoDB test tai `localhost:27018` co `$jsonSchema` cu cho `users.roles` chi cho phep `["ADMIN","PROGRAM_MANAGER","LECTURER","QA"]`, tu choi `DEAN`/`VICE_DEAN` (`WriteError code=121`).
+    - `XlsxCsvConverterTest.docDataXlsxMatchesCsvFiles`: `doc/data` dang bi xoa san trong working tree.
+- **Sinh vien da sua/ra soat:** _cho sinh vien ra soat (IBS/IT cho dien)_
+- **Commit / PR:** chua commit.

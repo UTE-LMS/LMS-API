@@ -10,7 +10,6 @@ import jakarta.validation.ValidatorFactory;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -87,28 +86,6 @@ class F02ValidationTest {
   void capabilityLevel_invalid(int level) {
     PloRequest request = ploRequest("PLO1");
     request.setCapabilityLevelRaw(level);
-    assertThat(validator.validate(request)).isNotEmpty();
-  }
-
-  @Test
-  @DisplayName("Tỷ lệ đạt mục tiêu null hoặc trong [0,1] hợp lệ")
-  void targetPassRate_valid() {
-    PiRequest request = piRequest("PI1.1");
-    assertThat(validator.validate(request)).isEmpty();
-
-    request.setTargetPassRate(0.0);
-    assertThat(validator.validate(request)).isEmpty();
-
-    request.setTargetPassRate(1.0);
-    assertThat(validator.validate(request)).isEmpty();
-  }
-
-  @ParameterizedTest
-  @ValueSource(doubles = {-0.1, 1.1})
-  @DisplayName("Tỷ lệ đạt mục tiêu ngoài [0,1] bị từ chối")
-  void targetPassRate_invalid(double rate) {
-    PiRequest request = piRequest("PI1.1");
-    request.setTargetPassRate(rate);
     assertThat(validator.validate(request)).isNotEmpty();
   }
 }

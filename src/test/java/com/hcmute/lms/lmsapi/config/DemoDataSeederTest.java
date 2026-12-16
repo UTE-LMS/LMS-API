@@ -263,7 +263,6 @@ class DemoDataSeederTest {
     for (Pi pi : pis) {
       assertThat(pi.getContentShort()).startsWith(LABEL);
       assertThat(pi.getContentOriginal()).isNull();
-      assertThat(pi.getTargetPassRate()).as("không đặt ngưỡng mặc định").isNull();
       assertThat(pi.getCapabilityLevelRaw()).isNull();
     }
 

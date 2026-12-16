@@ -193,7 +193,6 @@ class ApiContractIntegrationTest extends IntegrationTestBase {
             "contentOriginal",
             "contentShort",
             "capabilityLevelRaw",
-            "targetPassRate",
             "weight",
             "passThreshold",
             "reviewNote");

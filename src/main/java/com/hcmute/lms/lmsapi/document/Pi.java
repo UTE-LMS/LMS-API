@@ -51,9 +51,6 @@ public class Pi {
   @Field("capabilityLevelRaw")
   private Integer capabilityLevelRaw;
 
-  @Field("targetPassRate")
-  private Double targetPassRate;
-
   @Field("weight")
   private Double weight;
 
