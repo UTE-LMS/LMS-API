@@ -1029,7 +1029,7 @@ class CalculationAndReportIntegrationTest extends IntegrationTestBase {
                 .status(SectionStatus.OPEN)
                 .build());
 
-    String lockKey = "SECTION:" + pv.getId() + ":" + section.getId();
+    String lockKey = "SECTION:" + pv.getId() + ":" + section.getId() + ":NONE";
     com.hcmute.lms.lmsapi.document.CalculationRun stuckRun =
         calculationRunRepository.save(
             com.hcmute.lms.lmsapi.document.CalculationRun.builder()
