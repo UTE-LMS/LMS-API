@@ -57,7 +57,6 @@ class PiServiceImplTest {
         .code("PI1.1")
         .contentShort("Nội dung")
         .capabilityLevelRaw(3)
-        .targetPassRate(0.8)
         .build();
   }
 

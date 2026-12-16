@@ -1,6 +1,7 @@
 package com.hcmute.lms.lmsapi.service.impl;
 
 import com.hcmute.lms.lmsapi.document.Assessment;
+import com.hcmute.lms.lmsapi.document.AssessmentCloResult;
 import com.hcmute.lms.lmsapi.document.AssessmentItem;
 import com.hcmute.lms.lmsapi.document.Enrollment;
 import com.hcmute.lms.lmsapi.document.OutcomeMapping;
@@ -13,8 +14,10 @@ import com.hcmute.lms.lmsapi.dto.score.AssessmentScoreTemplate;
 import com.hcmute.lms.lmsapi.enums.AssessmentScope;
 import com.hcmute.lms.lmsapi.enums.AssessmentStatus;
 import com.hcmute.lms.lmsapi.enums.EnrollmentStatus;
+import com.hcmute.lms.lmsapi.enums.ResultStatus;
 import com.hcmute.lms.lmsapi.exception.BusinessRuleViolationException;
 import com.hcmute.lms.lmsapi.exception.ResourceNotFoundException;
+import com.hcmute.lms.lmsapi.repository.AssessmentCloResultRepository;
 import com.hcmute.lms.lmsapi.repository.AssessmentRepository;
 import com.hcmute.lms.lmsapi.repository.CloRepository;
 import com.hcmute.lms.lmsapi.repository.CourseSectionRepository;
@@ -30,6 +33,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -44,6 +48,7 @@ import org.springframework.stereotype.Component;
 class AssessmentScoreQueryHelper {
 
   private final AssessmentRepository assessmentRepository;
+  private final AssessmentCloResultRepository assessmentCloResultRepository;
   private final CloRepository cloRepository;
   private final ScoreRepository scoreRepository;
   private final EnrollmentRepository enrollmentRepository;
@@ -156,7 +161,7 @@ class AssessmentScoreQueryHelper {
     List<AssessmentScorePageResponse.ItemColumn> itemColumns = buildItemColumns(assessment);
     if (filtered.isEmpty()) {
       return AssessmentScorePageResponse.of(
-          PageResponse.of(List.of(), page, size, 0L), sectionCode, itemColumns);
+          PageResponse.of(List.of(), page, size, 0L), sectionCode, itemColumns, Map.of());
     }
 
     Map<String, List<AssessmentScoreItemResponse>> byStudent = groupScoresByStudent(filtered);
@@ -166,11 +171,62 @@ class AssessmentScoreQueryHelper {
     long to = Math.min(from + size, totalStudents);
 
     List<AssessmentScoreItemResponse> content = new ArrayList<>();
+    Set<String> pageStudentIds = new LinkedHashSet<>();
     for (int i = (int) from; i < (int) to; i++) {
-      content.addAll(studentGroups.get(i));
+      List<AssessmentScoreItemResponse> group = studentGroups.get(i);
+      content.addAll(group);
+      for (AssessmentScoreItemResponse item : group) {
+        if (item.getStudentId() != null && !item.getStudentId().isBlank()) {
+          pageStudentIds.add(item.getStudentId());
+        }
+      }
     }
+    Map<String, Boolean> studentPassed = resolveStudentPassed(assessment, pageStudentIds);
     return AssessmentScorePageResponse.of(
-        PageResponse.of(content, page, size, totalStudents), sectionCode, itemColumns);
+        PageResponse.of(content, page, size, totalStudents),
+        sectionCode,
+        itemColumns,
+        studentPassed);
+  }
+
+  private Map<String, Boolean> resolveStudentPassed(
+      Assessment assessment, Set<String> pageStudentIds) {
+    if (pageStudentIds.isEmpty() || assessment.getSectionId() == null) {
+      return Map.of();
+    }
+    List<AssessmentCloResult> results =
+        assessmentCloResultRepository.findBySectionIdAndAssessmentIdAndStudentIdIn(
+            assessment.getSectionId(), assessment.getId(), pageStudentIds);
+    Map<String, List<AssessmentCloResult>> byStudent = new HashMap<>();
+    for (AssessmentCloResult r : results) {
+      if (r.getStudentId() != null) {
+        byStudent.computeIfAbsent(r.getStudentId(), k -> new ArrayList<>()).add(r);
+      }
+    }
+    Map<String, Boolean> studentPassed = new LinkedHashMap<>();
+    for (String studentId : pageStudentIds) {
+      putStudentPassed(studentPassed, studentId, byStudent.get(studentId));
+    }
+    return studentPassed;
+  }
+
+  private void putStudentPassed(
+      Map<String, Boolean> target, String studentId, List<AssessmentCloResult> studentResults) {
+    if (studentResults == null || studentResults.isEmpty()) {
+      target.put(studentId, null);
+      return;
+    }
+    boolean hasInsufficient = false;
+    for (AssessmentCloResult r : studentResults) {
+      if (Boolean.FALSE.equals(r.getPassed())) {
+        target.put(studentId, Boolean.FALSE);
+        return;
+      }
+      if (r.getPassed() == null || r.getStatus() == ResultStatus.INSUFFICIENT_DATA) {
+        hasInsufficient = true;
+      }
+    }
+    target.put(studentId, hasInsufficient ? null : Boolean.TRUE);
   }
 
   private String resolveSectionCode(Assessment assessment) {

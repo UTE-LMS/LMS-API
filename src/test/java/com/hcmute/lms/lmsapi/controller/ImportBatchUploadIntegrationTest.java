@@ -2,16 +2,21 @@ package com.hcmute.lms.lmsapi.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.hcmute.lms.lmsapi.document.Assessment;
+import com.hcmute.lms.lmsapi.document.AssessmentCloResult;
 import com.hcmute.lms.lmsapi.document.CourseSection;
 import com.hcmute.lms.lmsapi.enums.AssessmentStatus;
+import com.hcmute.lms.lmsapi.enums.ResultStatus;
 import com.hcmute.lms.lmsapi.enums.Role;
 import com.hcmute.lms.lmsapi.enums.SectionStatus;
 import com.hcmute.lms.lmsapi.enums.TermStatus;
+import com.hcmute.lms.lmsapi.repository.AssessmentCloResultRepository;
 import com.hcmute.lms.lmsapi.service.ImportFileStorage;
 import com.hcmute.lms.lmsapi.testsupport.ApiTestFixtures;
 import com.hcmute.lms.lmsapi.testsupport.ScoreImportIntegrationBase;
@@ -30,6 +35,7 @@ import org.springframework.test.web.servlet.MvcResult;
 class ImportBatchUploadIntegrationTest extends ScoreImportIntegrationBase {
 
   @Autowired private ImportFileStorage fileStorage;
+  @Autowired private AssessmentCloResultRepository assessmentCloResultRepository;
 
   private String goodCsv() {
     return csv(s1.getStudentCode() + ",3,6", s2.getStudentCode() + ",4,0");
@@ -620,5 +626,97 @@ class ImportBatchUploadIntegrationTest extends ScoreImportIntegrationBase {
         .andExpect(
             org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
                 .string(HttpHeaders.CONTENT_DISPOSITION, containsString("-scores.xlsx")));
+  }
+
+  @Test
+  @DisplayName(
+      "scores: studentPassed trả true/false/null theo assessment_clo_results và {} khi trang rỗng")
+  void scores_studentPassedReflectsPassFailInsufficientAndEmpty() throws Exception {
+    // Chưa nhập điểm -> content rỗng, studentPassed = {}
+    mockMvc
+        .perform(
+            org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(
+                    "/api/v1/assessments/{id}/scores", assessment.getId())
+                .header("Authorization", lecturerToken))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.content", hasSize(0)))
+        .andExpect(jsonPath("$.studentPassed").isMap())
+        .andExpect(jsonPath("$.studentPassed.length()").value(0));
+
+    MvcResult uploaded =
+        mockMvc
+            .perform(upload(lecturerToken, goodCsv(), "MISSING", defaultMapping()))
+            .andExpect(status().isCreated())
+            .andReturn();
+    String batchId = read(uploaded, "$.id");
+    mockMvc.perform(postAction(lecturerToken, batchId, "validate")).andExpect(status().isOk());
+    mockMvc.perform(postAction(lecturerToken, batchId, "confirm")).andExpect(status().isOk());
+
+    // s1: Q1=3/4, Q2=6/6 -> đạt; s2: Q1=4/4, Q2=0/6 -> chưa đạt
+    mockMvc
+        .perform(
+            org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(
+                    "/api/v1/assessments/{id}/scores", assessment.getId())
+                .header("Authorization", lecturerToken))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.studentPassed.length()").value(2))
+        .andExpect(jsonPath("$.studentPassed['" + s1.getId() + "']").value(true))
+        .andExpect(jsonPath("$.studentPassed['" + s2.getId() + "']").value(false));
+
+    // Tìm kiếm không khớp -> studentPassed = {}
+    mockMvc
+        .perform(
+            org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(
+                    "/api/v1/assessments/{id}/scores?search=KHONG_TON_TAI", assessment.getId())
+                .header("Authorization", lecturerToken))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.content", hasSize(0)))
+        .andExpect(jsonPath("$.studentPassed").isMap())
+        .andExpect(jsonPath("$.studentPassed.length()").value(0));
+
+    // Phân trang size=1 -> studentPassed chỉ chứa đúng 1 SV của trang
+    String firstStudentId =
+        s1.getStudentCode().compareTo(s2.getStudentCode()) <= 0 ? s1.getId() : s2.getId();
+    String secondStudentId =
+        s1.getStudentCode().compareTo(s2.getStudentCode()) <= 0 ? s2.getId() : s1.getId();
+    mockMvc
+        .perform(
+            org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(
+                    "/api/v1/assessments/{id}/scores?page=0&size=1", assessment.getId())
+                .header("Authorization", lecturerToken))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.studentPassed.length()").value(1))
+        .andExpect(jsonPath("$.studentPassed", hasKey(firstStudentId)));
+    mockMvc
+        .perform(
+            org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(
+                    "/api/v1/assessments/{id}/scores?page=1&size=1", assessment.getId())
+                .header("Authorization", lecturerToken))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.studentPassed.length()").value(1))
+        .andExpect(jsonPath("$.studentPassed", hasKey(secondStudentId)));
+
+    // Thiếu dữ liệu (INSUFFICIENT_DATA, passed = null) -> JSON giữ nguyên key với value null
+    List<AssessmentCloResult> s2Results =
+        assessmentCloResultRepository.findBySectionIdAndAssessmentIdAndStudentIdIn(
+            section.getId(), assessment.getId(), List.of(s2.getId()));
+    for (AssessmentCloResult r : s2Results) {
+      r.setStatus(ResultStatus.INSUFFICIENT_DATA);
+      r.setPassed(null);
+      r.setValue(null);
+    }
+    assessmentCloResultRepository.saveAll(s2Results);
+
+    mockMvc
+        .perform(
+            org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(
+                    "/api/v1/assessments/{id}/scores?search={q}",
+                    assessment.getId(),
+                    s2.getStudentCode())
+                .header("Authorization", lecturerToken))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.studentPassed.length()").value(1))
+        .andExpect(jsonPath("$.studentPassed", hasKey(s2.getId())))
+        .andExpect(jsonPath("$.studentPassed['" + s2.getId() + "']", nullValue()));
   }
 }

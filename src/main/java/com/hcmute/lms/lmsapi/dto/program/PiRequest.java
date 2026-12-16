@@ -42,10 +42,6 @@ public class PiRequest {
   @Max(value = 6, message = "Mức năng lực phải từ 1 đến 6")
   private Integer capabilityLevelRaw;
 
-  @DecimalMin(value = "0.0", message = "Tỷ lệ đạt mục tiêu phải từ 0 đến 1")
-  @DecimalMax(value = "1.0", message = "Tỷ lệ đạt mục tiêu phải từ 0 đến 1")
-  private Double targetPassRate;
-
   @NotNull(message = "Trọng số (weight) không được để trống")
   @DecimalMin(value = "0.0", inclusive = false, message = "Trọng số phải lớn hơn 0")
   @DecimalMax(value = "1.0", message = "Trọng số không được vượt quá 1")

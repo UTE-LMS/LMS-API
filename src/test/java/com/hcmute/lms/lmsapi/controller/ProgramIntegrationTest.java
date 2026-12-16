@@ -293,7 +293,6 @@ class ProgramIntegrationTest {
             .weight(0.5)
             .passThreshold(0.5)
             .capabilityLevelRaw(3)
-            .targetPassRate(0.8)
             .build());
 
     mockMvc
@@ -301,14 +300,18 @@ class ProgramIntegrationTest {
             get("/api/v1/program-versions/" + draftVersion.getId() + "/plos")
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + managerToken))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$", hasSize(1)));
+        .andExpect(jsonPath("$", hasSize(1)))
+        .andExpect(jsonPath("$[0].passThreshold").value(0.5));
 
     mockMvc
         .perform(
             get("/api/v1/program-versions/" + draftVersion.getId() + "/pis")
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + managerToken))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$", hasSize(1)));
+        .andExpect(jsonPath("$", hasSize(1)))
+        .andExpect(jsonPath("$[0].weight").value(0.5))
+        .andExpect(jsonPath("$[0].passThreshold").value(0.5))
+        .andExpect(jsonPath("$[0].targetPassRate").doesNotExist());
 
     mockMvc
         .perform(

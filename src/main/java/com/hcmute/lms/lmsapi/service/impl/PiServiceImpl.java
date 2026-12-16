@@ -72,7 +72,6 @@ public class PiServiceImpl implements PiService {
             .contentOriginal(request.getContentOriginal())
             .contentShort(request.getContentShort())
             .capabilityLevelRaw(request.getCapabilityLevelRaw())
-            .targetPassRate(request.getTargetPassRate())
             .weight(request.getWeight())
             .passThreshold(request.getPassThreshold())
             .reviewNote(request.getReviewNote())
@@ -106,7 +105,6 @@ public class PiServiceImpl implements PiService {
     pi.setContentOriginal(request.getContentOriginal());
     pi.setContentShort(request.getContentShort());
     pi.setCapabilityLevelRaw(request.getCapabilityLevelRaw());
-    pi.setTargetPassRate(request.getTargetPassRate());
     pi.setWeight(request.getWeight());
     pi.setPassThreshold(request.getPassThreshold());
     pi.setReviewNote(request.getReviewNote());

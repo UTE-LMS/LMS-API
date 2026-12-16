@@ -28,7 +28,6 @@ public class PiResponse {
   private String contentOriginal;
   private String contentShort;
   private Integer capabilityLevelRaw;
-  private Double targetPassRate;
   private Double weight;
   private Double passThreshold;
   private String reviewNote;

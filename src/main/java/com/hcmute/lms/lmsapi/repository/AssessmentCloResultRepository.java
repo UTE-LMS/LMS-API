@@ -12,6 +12,9 @@ public interface AssessmentCloResultRepository
 
   List<AssessmentCloResult> findBySectionIdAndAssessmentId(String sectionId, String assessmentId);
 
+  List<AssessmentCloResult> findBySectionIdAndAssessmentIdAndStudentIdIn(
+      String sectionId, String assessmentId, Collection<String> studentIds);
+
   List<AssessmentCloResult> findByAssessmentId(String assessmentId);
 
   void deleteByAssessmentId(String assessmentId);

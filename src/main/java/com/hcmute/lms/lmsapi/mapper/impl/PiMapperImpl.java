@@ -24,7 +24,6 @@ public class PiMapperImpl implements PiMapper {
         .contentOriginal(pi.getContentOriginal())
         .contentShort(pi.getContentShort())
         .capabilityLevelRaw(pi.getCapabilityLevelRaw())
-        .targetPassRate(pi.getTargetPassRate())
         .weight(pi.getWeight())
         .passThreshold(pi.getPassThreshold())
         .reviewNote(pi.getReviewNote())
