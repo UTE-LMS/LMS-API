@@ -74,6 +74,7 @@ public class UserMapperImpl implements UserMapper {
         .email(request.getEmail())
         .passwordHash(passwordHash)
         .fullName(request.getFullName())
+        .facultyId(request.getFacultyId())
         .status(UserStatus.ACTIVE)
         .tokenVersion(0L)
         .roles(request.getRoles() != null ? new ArrayList<>(request.getRoles()) : new ArrayList<>())

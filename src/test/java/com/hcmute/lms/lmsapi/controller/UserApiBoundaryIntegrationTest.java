@@ -5,6 +5,7 @@ import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.hcmute.lms.lmsapi.document.Faculty;
 import com.hcmute.lms.lmsapi.document.User;
 import com.hcmute.lms.lmsapi.dto.auth.CreateUserRequest;
 import com.hcmute.lms.lmsapi.dto.auth.LoginRequest;
@@ -46,10 +47,12 @@ class UserApiBoundaryIntegrationTest extends IntegrationTestBase {
   private static final String VALID_PASSWORD = "Mat-khau-thu-nghiem-1";
 
   private String admin;
+  private Faculty faculty;
 
   @BeforeEach
   void setUp() {
     admin = fixtures.bearerFor(Role.ADMIN, null);
+    faculty = fixtures.faculty();
   }
 
   private CreateUserRequest createRequest(String username) {
@@ -58,6 +61,7 @@ class UserApiBoundaryIntegrationTest extends IntegrationTestBase {
         .email(username + "@itest.invalid")
         .password(VALID_PASSWORD)
         .fullName(ApiTestFixtures.LABEL + " " + username)
+        .facultyId(faculty.getId())
         .roles(List.of(Role.VICE_DEAN))
         .build();
   }
@@ -326,6 +330,7 @@ class UserApiBoundaryIntegrationTest extends IntegrationTestBase {
         UpdateUserRequest.builder()
             .email("a@itest.invalid")
             .fullName("x")
+            .facultyId(faculty.getId())
             .roles(List.of(Role.VICE_DEAN))
             .build();
     mockMvc

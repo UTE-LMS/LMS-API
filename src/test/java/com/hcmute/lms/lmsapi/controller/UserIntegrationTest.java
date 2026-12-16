@@ -7,12 +7,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.hcmute.lms.lmsapi.document.Faculty;
 import com.hcmute.lms.lmsapi.document.User;
 import com.hcmute.lms.lmsapi.dto.auth.CreateUserRequest;
 import com.hcmute.lms.lmsapi.dto.auth.UpdateUserRequest;
 import com.hcmute.lms.lmsapi.dto.auth.UpdateUserStatusRequest;
 import com.hcmute.lms.lmsapi.enums.Role;
 import com.hcmute.lms.lmsapi.enums.UserStatus;
+import com.hcmute.lms.lmsapi.repository.FacultyRepository;
 import com.hcmute.lms.lmsapi.repository.UserRepository;
 import com.hcmute.lms.lmsapi.support.ApiTestSupport;
 import java.time.Instant;
@@ -49,6 +51,8 @@ class UserIntegrationTest {
 
   @Autowired private UserRepository userRepository;
 
+  @Autowired private FacultyRepository facultyRepository;
+
   @Autowired private PasswordEncoder passwordEncoder;
 
   @Autowired private ObjectMapper objectMapper;
@@ -57,6 +61,9 @@ class UserIntegrationTest {
 
   private User adminUser;
   private User targetUser;
+  private Faculty testFaculty;
+
+  private static final String TEST_FACULTY_CODE = "TEST_USR_FAC";
 
   private static final String ADMIN_USERNAME = "test_user_admin";
   private static final String LECTURER_USERNAME = "test_user_lecturer";
@@ -74,6 +81,16 @@ class UserIntegrationTest {
             .build();
 
     cleanupData();
+
+    testFaculty =
+        facultyRepository.save(
+            Faculty.builder()
+                .code(TEST_FACULTY_CODE)
+                .name("[DỮ LIỆU THỬ NGHIỆM] Khoa User Test")
+                .isActive(true)
+                .createdAt(Instant.now())
+                .updatedAt(Instant.now())
+                .build());
 
     // 1. Tạo tài khoản ADMIN
     adminUser =
@@ -99,6 +116,7 @@ class UserIntegrationTest {
             .fullName("[DỮ LIỆU THỬ NGHIỆM] Giảng Viên")
             .status(UserStatus.ACTIVE)
             .tokenVersion(0L)
+            .facultyId(testFaculty.getId())
             .roles(List.of(Role.LECTURER))
             .createdAt(Instant.now())
             .updatedAt(Instant.now())
@@ -114,6 +132,7 @@ class UserIntegrationTest {
                 .fullName("[DỮ LIỆU THỬ NGHIỆM] Người Dùng Mục Tiêu")
                 .status(UserStatus.ACTIVE)
                 .tokenVersion(0L)
+                .facultyId(testFaculty.getId())
                 .roles(List.of(Role.LECTURER))
                 .createdAt(Instant.now())
                 .updatedAt(Instant.now())
@@ -134,6 +153,7 @@ class UserIntegrationTest {
     userRepository.findByUsername(LECTURER_USERNAME).ifPresent(userRepository::delete);
     userRepository.findByUsername(TARGET_USERNAME).ifPresent(userRepository::delete);
     userRepository.findByUsername("created_test_user").ifPresent(userRepository::delete);
+    facultyRepository.findByCode(TEST_FACULTY_CODE).ifPresent(facultyRepository::delete);
   }
 
   private String obtainAccessToken(String username, String password) throws Exception {
@@ -314,6 +334,7 @@ class UserIntegrationTest {
               .email("created_test@hcmute.edu.vn")
               .password(RAW_PASSWORD)
               .fullName("[DỮ LIỆU THỬ NGHIỆM] Người dùng mới tạo")
+              .facultyId(testFaculty.getId())
               .roles(List.of(Role.LECTURER))
               .build();
 
@@ -392,6 +413,7 @@ class UserIntegrationTest {
           UpdateUserRequest.builder()
               .email("target_new_email@hcmute.edu.vn")
               .fullName("Tên Đã Cập Nhật")
+              .facultyId(testFaculty.getId())
               .roles(List.of(Role.LECTURER))
               .build();
 

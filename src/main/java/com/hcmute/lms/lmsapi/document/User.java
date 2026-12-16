@@ -67,8 +67,8 @@ public class User {
   private long tokenVersion = 0L;
 
   /**
-   * Định danh Khoa quản lý trực tiếp của người dùng (bắt buộc cho DEAN / VICE_DEAN; mỗi quản lý cấp
-   * Khoa chỉ thuộc tối đa 1 Khoa).
+   * Định danh Khoa trực thuộc của người dùng (bắt buộc cho DEAN, VICE_DEAN và LECTURER; mỗi người
+   * dùng chỉ thuộc tối đa 1 Khoa).
    */
   @Indexed
   @Field(name = "facultyId", targetType = FieldType.OBJECT_ID)

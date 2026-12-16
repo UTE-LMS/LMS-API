@@ -77,6 +77,7 @@ users, audit_logs: dùng chung cho toàn hệ thống
 
 ### 3.1 `users` — người dùng và phân quyền
 - Các trường: `username`, `email`, `passwordHash`, `fullName`, `facultyId`, `status` (`ACTIVE` / `LOCKED`), `tokenVersion`, `roles[]` (`role` $\in$ `ADMIN | DEAN | VICE_DEAN | LECTURER`).
+- Ràng buộc `facultyId`: **bắt buộc** ngay khi tạo/cập nhật/import người dùng có vai trò `DEAN`, `VICE_DEAN` hoặc `LECTURER` (không bắt buộc nếu chỉ có `ADMIN`), giúp lọc danh sách giảng viên theo Khoa khi phân công biên soạn đề cương qua `GET /api/v1/sections/lecturers?facultyId=...`. Khi đổi `facultyId` qua `PUT /api/v1/users/{id}`, hệ thống tăng `tokenVersion` để thu hồi ngay các JWT cũ. Đã bỏ nhóm endpoint phân công cán sự riêng trên `/api/v1/faculties` (`/managers`, `/transfer-manager`) để tránh trùng lặp chức năng.
 - 4 vai trò chuẩn hóa hệ thống (theo `doc/phan-quyen.md` & ADR 0017):
   - `ADMIN`: Quản trị toàn hệ thống (toàn quyền hệ thống và thao tác trên tất cả Khoa).
   - `DEAN` / `VICE_DEAN`: Trưởng khoa / Phó trưởng khoa (dùng chung quyền quản lý học thuật trong phạm vi `facultyId`: quản lý CTĐT, phiên bản CTĐT, học phần thuộc Khoa, chỉ định giảng viên biên soạn đề cương, quản lý đề cương/CLO/PI, lớp học phần thuộc Khoa, sinh viên thuộc Khoa, tính toán/báo cáo/nhật ký Khoa).
@@ -101,7 +102,7 @@ users, audit_logs: dùng chung cho toàn hệ thống
 - Chỉ mục: `{ programVersionId: 1, code: 1 }` (unique), `{ ploId: 1 }`.
 
 ### 3.6 `courses`, 3.7 `program_courses`, 3.8 `course_pi_contributions`
-- `courses`: `code` (unique), `name`, `credits`, `facultyId`, `assignedLecturerIds[]` (danh sách giảng viên được Khoa/Admin chỉ định biên soạn đề cương và bài đánh giá mẫu), `isActive`, `extra`.
+- `courses`: `code` (unique), `name`, `credits`, `facultyId`, `assignedLecturerIds[]` (danh sách giảng viên **cùng Khoa** được Khoa/Admin chỉ định biên soạn đề cương và bài đánh giá mẫu; backend từ chối `422 LECTURER_FACULTY_MISMATCH` nếu khác Khoa), `isActive`, `extra`.
 - `program_courses`: `{ programVersionId, courseId }` (unique), `semester`, `credits`, `type` (`COMPULSORY | ELECTIVE`), `category`, `prerequisiteCourseIds[]`, `previousCourseIds[]`.
 - `course_pi_contributions`: `{ programVersionId, courseId, piId }` (unique), `contribution` (`I | R | M`, không dùng làm trọng số tính điểm).
 

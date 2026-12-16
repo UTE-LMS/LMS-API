@@ -22,6 +22,7 @@ import com.hcmute.lms.lmsapi.repository.UserRepository;
 import com.hcmute.lms.lmsapi.repository.UserRepositoryCustom;
 import com.hcmute.lms.lmsapi.service.AuditService;
 import com.hcmute.lms.lmsapi.service.UserService;
+import com.hcmute.lms.lmsapi.util.ObjectIdUtils;
 import com.hcmute.lms.lmsapi.util.PageableValidationUtils;
 import com.hcmute.lms.lmsapi.util.StringNormalizationUtils;
 import com.hcmute.lms.lmsapi.validator.PasswordPolicyValidator;
@@ -30,6 +31,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
@@ -98,7 +100,10 @@ public class UserServiceImpl implements UserService {
           "Địa chỉ email đã tồn tại trong hệ thống: " + normalizedEmail);
     }
 
-    // 4. Băm mật khẩu bằng BCrypt
+    // 4. Xác thực Khoa trực thuộc (bắt buộc cho DEAN, VICE_DEAN, LECTURER)
+    String facultyId = resolveAndValidateFacultyId(request.getFacultyId(), request.getRoles());
+
+    // 5. Băm mật khẩu bằng BCrypt
     String passwordHash = passwordEncoder.encode(request.getPassword());
 
     // 6. Khởi tạo User entity
@@ -109,6 +114,7 @@ public class UserServiceImpl implements UserService {
             .email(normalizedEmail)
             .passwordHash(passwordHash)
             .fullName(request.getFullName().trim())
+            .facultyId(facultyId)
             .status(UserStatus.ACTIVE)
             .tokenVersion(0L)
             .mustChangePassword(true)
@@ -224,10 +230,14 @@ public class UserServiceImpl implements UserService {
       }
     }
 
-    // 5. Cập nhật các trường cho phép (username là bất biến, không cập nhật passwordHash,
-    // tokenVersion được giữ nguyên)
+    // 4. Xác thực Khoa trực thuộc (sau ADMIN Guards để giữ đúng mã lỗi guard)
+    String newFacultyId = resolveAndValidateFacultyId(request.getFacultyId(), request.getRoles());
+    String previousFacultyId = user.getFacultyId();
+
+    // 5. Cập nhật các trường cho phép (username là bất biến, không cập nhật passwordHash)
     user.setEmail(normalizedEmail);
     user.setFullName(request.getFullName().trim());
+    user.setFacultyId(newFacultyId);
     user.setRoles(
         request.getRoles() != null ? new ArrayList<>(request.getRoles()) : new ArrayList<>());
     user.setUpdatedAt(Instant.now());
@@ -240,6 +250,17 @@ public class UserServiceImpl implements UserService {
           ErrorCode.CONFLICT,
           HttpStatus.CONFLICT,
           "Địa chỉ email đã tồn tại trong hệ thống: " + normalizedEmail);
+    }
+
+    // Thu hồi tức thì các JWT cũ mang phạm vi Khoa cũ khi người dùng đổi Khoa
+    if (!Objects.equals(previousFacultyId, newFacultyId)) {
+      userRepository.incrementTokenVersion(id);
+      user = userRepository.findById(id).orElse(user);
+      log.info(
+          "User [{}] changed faculty [{}] -> [{}], revoked old tokens",
+          id,
+          previousFacultyId,
+          newFacultyId);
     }
 
     log.info("User [{}] updated successfully", user.getId());
@@ -312,6 +333,28 @@ public class UserServiceImpl implements UserService {
         Map.of("status", newStatus),
         null);
     return toResponse(user);
+  }
+
+  private String resolveAndValidateFacultyId(String rawFacultyId, List<Role> roles) {
+    String normalized = rawFacultyId == null || rawFacultyId.isBlank() ? null : rawFacultyId.trim();
+    if (Role.requiresFaculty(roles) && normalized == null) {
+      throw new BusinessRuleViolationException(
+          "FACULTY_REQUIRED",
+          "Người dùng có vai trò DEAN, VICE_DEAN hoặc LECTURER bắt buộc phải thuộc một Khoa");
+    }
+    if (normalized != null) {
+      ObjectIdUtils.requireValid(normalized, "facultyId");
+      Faculty faculty =
+          facultyRepository
+              .findById(normalized)
+              .orElseThrow(
+                  () -> new ResourceNotFoundException("Không tìm thấy Khoa: " + normalized));
+      if (!faculty.isActive()) {
+        throw new BusinessRuleViolationException(
+            "FACULTY_INACTIVE", "Không thể gán người dùng vào Khoa đang bị khóa: " + normalized);
+      }
+    }
+    return normalized;
   }
 
   private UserResponse toResponse(User user) {

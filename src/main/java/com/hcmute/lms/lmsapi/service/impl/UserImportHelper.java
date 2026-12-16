@@ -46,7 +46,7 @@ class UserImportHelper {
         "username,email,password,fullName,roles,facultyCode\r\n"
             + "dean_fit,dean_fit@hcmute.edu.vn,Password123!,Trưởng khoa CNTT,DEAN,FIT\r\n"
             + "vicedean_fit,vicedean_fit@hcmute.edu.vn,Password123!,Phó trưởng khoa CNTT,VICE_DEAN,FIT\r\n"
-            + "gv_an,gv_an@hcmute.edu.vn,Password123!,Nguyễn Văn An,LECTURER,\r\n";
+            + "gv_an,gv_an@hcmute.edu.vn,Password123!,Nguyễn Văn An,LECTURER,FIT\r\n";
     return CsvBestEffortImportSupport.template("users-template.csv", csv);
   }
 
@@ -111,6 +111,14 @@ class UserImportHelper {
       }
 
       String facultyId = null;
+      if (rawFacultyCode.isEmpty() && Role.requiresFaculty(parsedRoles)) {
+        errors.add(
+            CsvBestEffortImportSupport.rowError(
+                rowNum,
+                username,
+                "Người dùng có vai trò DEAN, VICE_DEAN hoặc LECTURER bắt buộc phải có mã Khoa (facultyCode)"));
+        continue;
+      }
       if (!rawFacultyCode.isEmpty()) {
         String facultyCode = rawFacultyCode.trim().toUpperCase(Locale.ROOT);
         Faculty faculty =

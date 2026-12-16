@@ -8,11 +8,13 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.hcmute.lms.lmsapi.document.Faculty;
 import com.hcmute.lms.lmsapi.document.User;
 import com.hcmute.lms.lmsapi.dto.auth.UpdateUserRequest;
 import com.hcmute.lms.lmsapi.dto.auth.UpdateUserStatusRequest;
 import com.hcmute.lms.lmsapi.enums.Role;
 import com.hcmute.lms.lmsapi.enums.UserStatus;
+import com.hcmute.lms.lmsapi.repository.FacultyRepository;
 import com.hcmute.lms.lmsapi.repository.UserRepository;
 import com.hcmute.lms.lmsapi.support.ApiTestSupport;
 import java.time.Instant;
@@ -60,6 +62,8 @@ public class AdminGuardsAndPaginationEmpiricalChallengeTest {
 
   @Autowired private UserRepository userRepository;
 
+  @Autowired private FacultyRepository facultyRepository;
+
   @Autowired private PasswordEncoder passwordEncoder;
 
   @Autowired private ObjectMapper objectMapper;
@@ -68,8 +72,11 @@ public class AdminGuardsAndPaginationEmpiricalChallengeTest {
 
   private final List<String> createdUsernames = Collections.synchronizedList(new ArrayList<>());
 
+  private static final String TEST_FACULTY_CODE = "CHALLENGER_P4_FAC";
+
   private User primaryAdmin;
   private User targetLecturer;
+  private Faculty testFaculty;
 
   private String primaryAdminToken;
   private String lecturerToken;
@@ -82,6 +89,16 @@ public class AdminGuardsAndPaginationEmpiricalChallengeTest {
             .build();
 
     cleanupData();
+
+    testFaculty =
+        facultyRepository.save(
+            Faculty.builder()
+                .code(TEST_FACULTY_CODE)
+                .name(FIXTURE_LABEL + "Khoa Challenger P4")
+                .isActive(true)
+                .createdAt(Instant.now())
+                .updatedAt(Instant.now())
+                .build());
 
     primaryAdmin = createTestUser("admin1", Role.ADMIN, UserStatus.ACTIVE);
     createTestUser("admin2", Role.ADMIN, UserStatus.ACTIVE);
@@ -101,6 +118,7 @@ public class AdminGuardsAndPaginationEmpiricalChallengeTest {
       userRepository.findByUsername(username).ifPresent(userRepository::delete);
     }
     createdUsernames.clear();
+    facultyRepository.findByCode(TEST_FACULTY_CODE).ifPresent(facultyRepository::delete);
   }
 
   private User createTestUser(String suffix, Role role, UserStatus status) {
@@ -203,6 +221,7 @@ public class AdminGuardsAndPaginationEmpiricalChallengeTest {
           UpdateUserRequest.builder()
               .email(primaryAdmin.getEmail())
               .fullName("Updated Admin FullName")
+              .facultyId(testFaculty.getId())
               .roles(List.of(Role.ADMIN, Role.VICE_DEAN))
               .build();
 

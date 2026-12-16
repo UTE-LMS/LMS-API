@@ -2,26 +2,20 @@ package com.hcmute.lms.lmsapi.service.impl;
 
 import com.hcmute.lms.lmsapi.document.Faculty;
 import com.hcmute.lms.lmsapi.document.Program;
-import com.hcmute.lms.lmsapi.document.User;
-import com.hcmute.lms.lmsapi.dto.auth.FacultyAssignPmRequest;
 import com.hcmute.lms.lmsapi.dto.auth.FacultyRequest;
 import com.hcmute.lms.lmsapi.dto.auth.FacultyResponse;
 import com.hcmute.lms.lmsapi.dto.auth.FacultyStatusUpdateRequest;
-import com.hcmute.lms.lmsapi.dto.auth.FacultyTransferPmRequest;
 import com.hcmute.lms.lmsapi.dto.auth.FacultyUpdateRequest;
-import com.hcmute.lms.lmsapi.dto.auth.UserResponse;
 import com.hcmute.lms.lmsapi.dto.common.CsvImportResultResponse;
 import com.hcmute.lms.lmsapi.dto.common.PageResponse;
 import com.hcmute.lms.lmsapi.dto.score.AssessmentScoreTemplate;
 import com.hcmute.lms.lmsapi.enums.AuditAction;
 import com.hcmute.lms.lmsapi.enums.ProgramVersionStatus;
 import com.hcmute.lms.lmsapi.enums.Role;
-import com.hcmute.lms.lmsapi.enums.UserStatus;
 import com.hcmute.lms.lmsapi.exception.AppException;
 import com.hcmute.lms.lmsapi.exception.BusinessRuleViolationException;
 import com.hcmute.lms.lmsapi.exception.ErrorCode;
 import com.hcmute.lms.lmsapi.exception.ResourceNotFoundException;
-import com.hcmute.lms.lmsapi.mapper.UserMapper;
 import com.hcmute.lms.lmsapi.repository.FacultyRepository;
 import com.hcmute.lms.lmsapi.repository.ProgramRepository;
 import com.hcmute.lms.lmsapi.repository.ProgramVersionRepository;
@@ -36,8 +30,6 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -60,7 +52,6 @@ public class FacultyServiceImpl implements FacultyService {
   private final UserRepository userRepository;
   private final ProgramRepository programRepository;
   private final ProgramVersionRepository programVersionRepository;
-  private final UserMapper userMapper;
 
   @Autowired(required = false)
   private AuditService auditService;
@@ -184,139 +175,11 @@ public class FacultyServiceImpl implements FacultyService {
     return toResponse(faculty);
   }
 
-  @Override
-  public List<UserResponse> getProgramManagers(String facultyId) {
-    Faculty faculty = requireFaculty(facultyId);
-    List<User> managers =
-        userRepository.findByFacultyIdAndRolesIn(facultyId, Role.facultyManagerRoles());
-    return userMapper.toResponseList(managers, Map.of(faculty.getId(), faculty));
-  }
-
-  @Override
-  public UserResponse assignProgramManager(String facultyId, FacultyAssignPmRequest request) {
-    Faculty faculty = requireFaculty(facultyId);
-    if (!faculty.isActive()) {
-      throw new BusinessRuleViolationException(
-          "FACULTY_INACTIVE", "Không thể gán Program Manager vào Khoa đang bị khóa: " + facultyId);
-    }
-
-    String userId = request.getUserId().trim();
-    User user = requireActiveProgramManager(userId);
-
-    if (user.getFacultyId() != null && !user.getFacultyId().equals(facultyId)) {
-      throw conflict(
-          "Người dùng ["
-              + user.getUsername()
-              + "] hiện đang thuộc Khoa khác. Mỗi Program Manager chỉ được thuộc đúng 1 Khoa.");
-    }
-
-    user.setFacultyId(facultyId);
-    user.setUpdatedAt(Instant.now());
-    user = userRepository.save(user);
-    log.info("Gán Program Manager [{}] vào Khoa [{}]", userId, facultyId);
-    AuditLogHelper.record(
-        auditService,
-        AuditAction.UPDATE,
-        "users",
-        user.getId(),
-        null,
-        user,
-        "Gán Program Manager vào Khoa " + facultyId);
-    return userMapper.toResponse(user, faculty);
-  }
-
-  @Override
-  public void unassignProgramManager(String facultyId, String userId) {
-    requireFaculty(facultyId);
-    ObjectIdUtils.requireValid(userId, "userId");
-    User user =
-        userRepository
-            .findById(userId)
-            .orElseThrow(
-                () -> new ResourceNotFoundException("Không tìm thấy người dùng: " + userId));
-
-    if (!Objects.equals(user.getFacultyId(), facultyId)) {
-      throw new BusinessRuleViolationException(
-          "PM_NOT_IN_FACULTY",
-          "Program Manager [" + user.getUsername() + "] không thuộc Khoa [" + facultyId + "]");
-    }
-
-    user.setFacultyId(null);
-    user.setUpdatedAt(Instant.now());
-    userRepository.save(user);
-    // Thu hồi tức thì toàn bộ JWT access token đang hoạt động của PM
-    userRepository.incrementTokenVersion(userId);
-    log.info("Hủy gán Program Manager [{}] khỏi Khoa [{}] và thu hồi token", userId, facultyId);
-    AuditLogHelper.record(
-        auditService,
-        AuditAction.UPDATE,
-        "users",
-        userId,
-        null,
-        user,
-        "Hủy gán Program Manager khỏi Khoa " + facultyId);
-  }
-
-  @Override
-  public UserResponse transferProgramManager(FacultyTransferPmRequest request) {
-    String userId = request.getUserId().trim();
-    String targetFacultyId = request.getTargetFacultyId().trim();
-
-    Faculty targetFaculty = requireFaculty(targetFacultyId);
-    if (!targetFaculty.isActive()) {
-      throw new BusinessRuleViolationException(
-          "FACULTY_INACTIVE",
-          "Không thể điều chuyển Program Manager sang Khoa đang bị khóa: " + targetFacultyId);
-    }
-
-    User user = requireActiveProgramManager(userId);
-    if (Objects.equals(user.getFacultyId(), targetFacultyId)) {
-      throw new BusinessRuleViolationException(
-          "PM_ALREADY_IN_TARGET_FACULTY",
-          "Program Manager [" + user.getUsername() + "] đã thuộc Khoa đích.");
-    }
-
-    user.setFacultyId(targetFacultyId);
-    user.setUpdatedAt(Instant.now());
-    user = userRepository.save(user);
-    // Thu hồi tức thì toàn bộ JWT access token cũ mang quyền Khoa cũ
-    userRepository.incrementTokenVersion(userId);
-    log.info(
-        "Điều chuyển Program Manager [{}] sang Khoa [{}] (lý do: {})",
-        userId,
-        targetFacultyId,
-        request.getTransferReason());
-    AuditLogHelper.record(
-        auditService, AuditAction.UPDATE, "users", userId, null, user, request.getTransferReason());
-    return userMapper.toResponse(user, targetFaculty);
-  }
-
   private Faculty requireFaculty(String id) {
     ObjectIdUtils.requireValid(id, "facultyId");
     return facultyRepository
         .findById(id)
         .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy Khoa: " + id));
-  }
-
-  private User requireActiveProgramManager(String userId) {
-    ObjectIdUtils.requireValid(userId, "userId");
-    User user =
-        userRepository
-            .findById(userId)
-            .orElseThrow(
-                () -> new ResourceNotFoundException("Không tìm thấy người dùng: " + userId));
-
-    if (user.getStatus() != UserStatus.ACTIVE) {
-      throw new BusinessRuleViolationException(
-          "USER_NOT_ACTIVE", "Tài khoản người dùng chưa kích hoạt hoặc đang bị khóa: " + userId);
-    }
-
-    if (!Role.hasFacultyManager(user.getRoles())) {
-      throw new BusinessRuleViolationException(
-          "USER_NOT_FACULTY_MANAGER",
-          "Người dùng [" + user.getUsername() + "] không có vai trò DEAN hoặc VICE_DEAN");
-    }
-    return user;
   }
 
   private void ensureNoActiveProgramsInFaculty(String facultyId) {

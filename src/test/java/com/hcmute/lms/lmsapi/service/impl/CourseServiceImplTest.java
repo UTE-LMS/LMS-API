@@ -337,24 +337,50 @@ class CourseServiceImplTest {
   }
 
   @Test
-  @DisplayName("updateSyllabusLecturers khử trùng, kiểm tra ACTIVE LECTURER và ném 422/404 đúng")
+  @DisplayName(
+      "updateSyllabusLecturers khử trùng, kiểm tra ACTIVE LECTURER cùng Khoa và ném 422/404 đúng")
   void updateSyllabusLecturers_SuccessAndValidation() {
     ReflectionTestUtils.setField(courseService, "userRepository", userRepository);
     String lecId1 = "671dcba5f123456789abc111";
     String deanId = "671dcba5f123456789abc112";
-    Course course = Course.builder().id(COURSE_ID).code("CS101").build();
+    String otherFacLecId = "671dcba5f123456789abc113";
+    String noFacLecId = "671dcba5f123456789abc114";
+    String courseFacultyId = "671dcba5f123456789abcd10";
+    String otherFacultyId = "671dcba5f123456789abcd11";
+    Course course = Course.builder().id(COURSE_ID).code("CS101").facultyId(courseFacultyId).build();
     User lecturer =
         User.builder()
             .id(lecId1)
+            .username("gv1")
             .fullName("GV 1")
+            .facultyId(courseFacultyId)
             .roles(List.of(Role.LECTURER))
             .status(UserStatus.ACTIVE)
             .build();
     User nonLecturer =
         User.builder()
             .id(deanId)
+            .username("dean1")
             .fullName("Dean")
+            .facultyId(courseFacultyId)
             .roles(List.of(Role.DEAN))
+            .status(UserStatus.ACTIVE)
+            .build();
+    User otherFacultyLecturer =
+        User.builder()
+            .id(otherFacLecId)
+            .username("gv_other_fac")
+            .fullName("GV Khoa khác")
+            .facultyId(otherFacultyId)
+            .roles(List.of(Role.LECTURER))
+            .status(UserStatus.ACTIVE)
+            .build();
+    User noFacultyLecturer =
+        User.builder()
+            .id(noFacLecId)
+            .username("gv_no_fac")
+            .fullName("GV chưa có Khoa")
+            .roles(List.of(Role.LECTURER))
             .status(UserStatus.ACTIVE)
             .build();
 
@@ -379,6 +405,17 @@ class CourseServiceImplTest {
     assertThatThrownBy(() -> courseService.updateSyllabusLecturers(COURSE_ID, List.of(deanId)))
         .isInstanceOf(BusinessRuleViolationException.class)
         .hasMessageContaining("LECTURER");
+
+    when(userRepository.findAllById(any())).thenReturn(List.of(otherFacultyLecturer));
+    assertThatThrownBy(
+            () -> courseService.updateSyllabusLecturers(COURSE_ID, List.of(otherFacLecId)))
+        .isInstanceOf(BusinessRuleViolationException.class)
+        .hasMessageContaining("LECTURER_FACULTY_MISMATCH");
+
+    when(userRepository.findAllById(any())).thenReturn(List.of(noFacultyLecturer));
+    assertThatThrownBy(() -> courseService.updateSyllabusLecturers(COURSE_ID, List.of(noFacLecId)))
+        .isInstanceOf(BusinessRuleViolationException.class)
+        .hasMessageContaining("LECTURER_FACULTY_MISMATCH");
 
     when(courseRepository.findById("671dcba5f123456789abc999")).thenReturn(Optional.empty());
     assertThatThrownBy(

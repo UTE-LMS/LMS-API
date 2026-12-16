@@ -1,12 +1,9 @@
 package com.hcmute.lms.lmsapi.controller;
 
-import com.hcmute.lms.lmsapi.dto.auth.FacultyAssignPmRequest;
 import com.hcmute.lms.lmsapi.dto.auth.FacultyRequest;
 import com.hcmute.lms.lmsapi.dto.auth.FacultyResponse;
 import com.hcmute.lms.lmsapi.dto.auth.FacultyStatusUpdateRequest;
-import com.hcmute.lms.lmsapi.dto.auth.FacultyTransferPmRequest;
 import com.hcmute.lms.lmsapi.dto.auth.FacultyUpdateRequest;
-import com.hcmute.lms.lmsapi.dto.auth.UserResponse;
 import com.hcmute.lms.lmsapi.dto.common.CsvImportResultResponse;
 import com.hcmute.lms.lmsapi.dto.common.PageResponse;
 import com.hcmute.lms.lmsapi.dto.score.AssessmentScoreTemplate;
@@ -17,7 +14,6 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -25,7 +21,6 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -101,51 +96,6 @@ public class FacultyController {
       @Valid @RequestBody FacultyStatusUpdateRequest request) {
     log.info("API request: PUT /api/v1/faculties/{}/status", id);
     return ResponseEntity.ok(facultyService.updateFacultyStatus(id, request));
-  }
-
-  @GetMapping("/{facultyId}/managers")
-  @PreAuthorize(
-      "hasRole('ADMIN') or (hasAnyRole('DEAN', 'VICE_DEAN') and authentication.principal.facultyId == #facultyId)")
-  public ResponseEntity<List<UserResponse>> getProgramManagers(
-      @PathVariable("facultyId")
-          @Pattern(regexp = "^[0-9a-fA-F]{24}$", message = "ID Khoa phải là ObjectId 24 ký tự hex")
-          String facultyId) {
-    return ResponseEntity.ok(facultyService.getProgramManagers(facultyId));
-  }
-
-  @PostMapping("/{facultyId}/managers")
-  @PreAuthorize("hasRole('ADMIN')")
-  public ResponseEntity<UserResponse> assignProgramManager(
-      @PathVariable("facultyId")
-          @Pattern(regexp = "^[0-9a-fA-F]{24}$", message = "ID Khoa phải là ObjectId 24 ký tự hex")
-          String facultyId,
-      @Valid @RequestBody FacultyAssignPmRequest request) {
-    log.info("API request: POST /api/v1/faculties/{}/managers", facultyId);
-    return ResponseEntity.ok(facultyService.assignProgramManager(facultyId, request));
-  }
-
-  @DeleteMapping("/{facultyId}/managers/{userId}")
-  @PreAuthorize("hasRole('ADMIN')")
-  public ResponseEntity<Void> unassignProgramManager(
-      @PathVariable("facultyId")
-          @Pattern(regexp = "^[0-9a-fA-F]{24}$", message = "ID Khoa phải là ObjectId 24 ký tự hex")
-          String facultyId,
-      @PathVariable("userId")
-          @Pattern(
-              regexp = "^[0-9a-fA-F]{24}$",
-              message = "ID người dùng phải là ObjectId 24 ký tự hex")
-          String userId) {
-    log.info("API request: DELETE /api/v1/faculties/{}/managers/{}", facultyId, userId);
-    facultyService.unassignProgramManager(facultyId, userId);
-    return ResponseEntity.noContent().build();
-  }
-
-  @PostMapping("/transfer-manager")
-  @PreAuthorize("hasRole('ADMIN')")
-  public ResponseEntity<UserResponse> transferProgramManager(
-      @Valid @RequestBody FacultyTransferPmRequest request) {
-    log.info("API request: POST /api/v1/faculties/transfer-manager");
-    return ResponseEntity.ok(facultyService.transferProgramManager(request));
   }
 
   @GetMapping(

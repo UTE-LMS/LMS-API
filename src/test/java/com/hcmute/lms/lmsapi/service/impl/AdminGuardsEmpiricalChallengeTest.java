@@ -8,6 +8,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.hcmute.lms.lmsapi.document.Faculty;
 import com.hcmute.lms.lmsapi.document.User;
 import com.hcmute.lms.lmsapi.dto.auth.UpdateUserRequest;
 import com.hcmute.lms.lmsapi.dto.auth.UpdateUserStatusRequest;
@@ -16,6 +17,7 @@ import com.hcmute.lms.lmsapi.enums.Role;
 import com.hcmute.lms.lmsapi.enums.UserStatus;
 import com.hcmute.lms.lmsapi.exception.BusinessRuleViolationException;
 import com.hcmute.lms.lmsapi.mapper.UserMapper;
+import com.hcmute.lms.lmsapi.repository.FacultyRepository;
 import com.hcmute.lms.lmsapi.repository.UserRepository;
 import com.hcmute.lms.lmsapi.validator.PasswordPolicyValidator;
 import java.time.Instant;
@@ -47,6 +49,8 @@ class AdminGuardsEmpiricalChallengeTest {
 
   @Mock private UserRepository userRepository;
 
+  @Mock private FacultyRepository facultyRepository;
+
   @Mock private UserMapper userMapper;
 
   @Mock private PasswordEncoder passwordEncoder;
@@ -58,6 +62,9 @@ class AdminGuardsEmpiricalChallengeTest {
   private static final String CURRENT_ADMIN_ID = "671dcba5f123456789abcd01";
   private static final String OTHER_ADMIN_ID = "671dcba5f123456789abcd02";
   private static final String NON_ADMIN_ID = "671dcba5f123456789abcd03";
+  private static final String ACTIVE_FACULTY_ID = "671dcba5f123456789abcd10";
+
+  private Faculty activeFaculty;
 
   private User currentAdmin;
   private User otherAdmin;
@@ -67,15 +74,24 @@ class AdminGuardsEmpiricalChallengeTest {
   @BeforeEach
   void setUp() {
     UserImportHelper userImportHelper =
-        new UserImportHelper(userRepository, null, passwordEncoder, passwordPolicyValidator);
+        new UserImportHelper(
+            userRepository, facultyRepository, passwordEncoder, passwordPolicyValidator);
     userService =
         new UserServiceImpl(
             userRepository,
-            null,
+            facultyRepository,
             userMapper,
             passwordEncoder,
             passwordPolicyValidator,
             userImportHelper);
+
+    activeFaculty =
+        Faculty.builder()
+            .id(ACTIVE_FACULTY_ID)
+            .code("FIT")
+            .name("Khoa CNTT")
+            .isActive(true)
+            .build();
 
     currentAdmin =
         User.builder()
@@ -112,6 +128,7 @@ class AdminGuardsEmpiricalChallengeTest {
             .status(UserStatus.ACTIVE)
             .tokenVersion(0L)
             .roles(new ArrayList<>(List.of(Role.LECTURER)))
+            .facultyId(ACTIVE_FACULTY_ID)
             .createdAt(Instant.now())
             .updatedAt(Instant.now())
             .build();
@@ -128,6 +145,7 @@ class AdminGuardsEmpiricalChallengeTest {
     return UpdateUserRequest.builder()
         .email(email)
         .fullName(fullName)
+        .facultyId(ACTIVE_FACULTY_ID)
         .roles(List.of(Role.LECTURER))
         .build();
   }
@@ -244,13 +262,15 @@ class AdminGuardsEmpiricalChallengeTest {
     @DisplayName("Challenger 2.3: Admin updating self while retaining ADMIN role must succeed")
     void selfUpdate_RetainingAdminRole_Succeeds() {
       when(userRepository.findById(CURRENT_ADMIN_ID)).thenReturn(Optional.of(currentAdmin));
+      when(facultyRepository.findById(ACTIVE_FACULTY_ID)).thenReturn(Optional.of(activeFaculty));
       when(userRepository.save(any(User.class))).thenReturn(currentAdmin);
-      when(userMapper.toResponse(currentAdmin, null)).thenReturn(mockResponse);
+      when(userMapper.toResponse(currentAdmin, activeFaculty)).thenReturn(mockResponse);
 
       UpdateUserRequest updateRequest =
           UpdateUserRequest.builder()
               .email("admin@hcmute.edu.vn")
               .fullName("Admin Updated FullName")
+              .facultyId(ACTIVE_FACULTY_ID)
               .roles(List.of(Role.ADMIN, Role.DEAN))
               .build();
 
@@ -381,6 +401,7 @@ class AdminGuardsEmpiricalChallengeTest {
       when(userRepository.findById(OTHER_ADMIN_ID)).thenReturn(Optional.of(otherAdmin));
       when(userRepository.countByRolesContainingAndStatus(Role.ADMIN, UserStatus.ACTIVE))
           .thenReturn(2L);
+      when(facultyRepository.findById(ACTIVE_FACULTY_ID)).thenReturn(Optional.of(activeFaculty));
       when(userRepository.save(any(User.class))).thenReturn(otherAdmin);
       when(userMapper.toResponse(any(User.class), any())).thenReturn(mockResponse);
 
@@ -400,6 +421,7 @@ class AdminGuardsEmpiricalChallengeTest {
     void demoteAlreadyLockedAdmin_WhenCountIs1_Succeeds() {
       otherAdmin.setStatus(UserStatus.LOCKED);
       when(userRepository.findById(OTHER_ADMIN_ID)).thenReturn(Optional.of(otherAdmin));
+      when(facultyRepository.findById(ACTIVE_FACULTY_ID)).thenReturn(Optional.of(activeFaculty));
       when(userRepository.save(any(User.class))).thenReturn(otherAdmin);
       when(userMapper.toResponse(any(User.class), any())).thenReturn(mockResponse);
 
@@ -419,6 +441,7 @@ class AdminGuardsEmpiricalChallengeTest {
         "Challenger 3B.4: Updating non-admin user when active admin count == 1 does not check Guard 3B")
     void updateNonAdmin_WhenActiveCountIs1_Succeeds() {
       when(userRepository.findById(NON_ADMIN_ID)).thenReturn(Optional.of(nonAdminUser));
+      when(facultyRepository.findById(ACTIVE_FACULTY_ID)).thenReturn(Optional.of(activeFaculty));
       when(userRepository.save(any(User.class))).thenReturn(nonAdminUser);
       when(userMapper.toResponse(any(User.class), any())).thenReturn(mockResponse);
 
@@ -426,6 +449,7 @@ class AdminGuardsEmpiricalChallengeTest {
           UpdateUserRequest.builder()
               .email("lecturer@hcmute.edu.vn")
               .fullName("Lecturer Updated")
+              .facultyId(ACTIVE_FACULTY_ID)
               .roles(List.of(Role.VICE_DEAN))
               .build();
 

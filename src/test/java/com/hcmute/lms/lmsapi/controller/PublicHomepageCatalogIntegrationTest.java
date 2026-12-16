@@ -202,12 +202,9 @@ class PublicHomepageCatalogIntegrationTest extends IntegrationTestBase {
   @Test
   @DisplayName("Endpoint nhạy cảm và thao tác ghi vẫn yêu cầu xác thực (401)")
   void protectedEndpointsStillRequireAuthentication() throws Exception {
-    Faculty faculty = fixtures.faculty();
     Course course = fixtures.course();
 
-    mockMvc
-        .perform(get("/api/v1/faculties/{id}/managers", faculty.getId()))
-        .andExpect(status().isUnauthorized());
+    mockMvc.perform(get("/api/v1/users")).andExpect(status().isUnauthorized());
     mockMvc
         .perform(get("/api/v1/program-versions/import-template"))
         .andExpect(status().isUnauthorized());

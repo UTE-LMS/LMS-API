@@ -10,7 +10,6 @@ import static org.mockito.Mockito.when;
 import com.hcmute.lms.lmsapi.document.Faculty;
 import com.hcmute.lms.lmsapi.dto.common.CsvImportResultResponse;
 import com.hcmute.lms.lmsapi.dto.score.AssessmentScoreTemplate;
-import com.hcmute.lms.lmsapi.mapper.UserMapper;
 import com.hcmute.lms.lmsapi.repository.FacultyRepository;
 import com.hcmute.lms.lmsapi.repository.ProgramRepository;
 import com.hcmute.lms.lmsapi.repository.ProgramVersionRepository;
@@ -34,7 +33,6 @@ class FacultyServiceImplTest {
   @Mock private UserRepository userRepository;
   @Mock private ProgramRepository programRepository;
   @Mock private ProgramVersionRepository programVersionRepository;
-  @Mock private UserMapper userMapper;
 
   private FacultyServiceImpl facultyService;
 
@@ -42,11 +40,7 @@ class FacultyServiceImplTest {
   void setUp() {
     facultyService =
         new FacultyServiceImpl(
-            facultyRepository,
-            userRepository,
-            programRepository,
-            programVersionRepository,
-            userMapper);
+            facultyRepository, userRepository, programRepository, programVersionRepository);
   }
 
   @Test

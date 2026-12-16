@@ -13,7 +13,7 @@ import org.springframework.data.mongodb.core.mapping.Field;
 
 /**
  * Document đại diện cho Khoa quản lý đào tạo trong collection {@code faculties}. Là đơn vị chủ quản
- * sở hữu Chương trình đào tạo, Môn học và nơi phân công Program Manager (1 PM = 1 Khoa).
+ * sở hữu Chương trình đào tạo, Môn học và người dùng trực thuộc (DEAN, VICE_DEAN, LECTURER).
  */
 @Data
 @Builder
