@@ -652,6 +652,7 @@ class ImportBatchUploadIntegrationTest extends ScoreImportIntegrationBase {
     mockMvc.perform(postAction(lecturerToken, batchId, "validate")).andExpect(status().isOk());
     mockMvc.perform(postAction(lecturerToken, batchId, "confirm")).andExpect(status().isOk());
 
+    String cloId = assessment.getCloWeights().get(0).getCloId();
     // s1: Q1=3/4, Q2=6/6 -> đạt; s2: Q1=4/4, Q2=0/6 -> chưa đạt
     mockMvc
         .perform(
@@ -661,7 +662,23 @@ class ImportBatchUploadIntegrationTest extends ScoreImportIntegrationBase {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.studentPassed.length()").value(2))
         .andExpect(jsonPath("$.studentPassed['" + s1.getId() + "']").value(true))
-        .andExpect(jsonPath("$.studentPassed['" + s2.getId() + "']").value(false));
+        .andExpect(jsonPath("$.studentPassed['" + s2.getId() + "']").value(false))
+        .andExpect(jsonPath("$.cloColumns", hasSize(1)))
+        .andExpect(jsonPath("$.cloColumns[0].cloId").value(cloId))
+        .andExpect(jsonPath("$.cloColumns[0].cloCode").value("CLO1"))
+        .andExpect(jsonPath("$.studentCloAttainments.length()").value(2))
+        .andExpect(
+            jsonPath("$.studentCloAttainments['" + s1.getId() + "']['" + cloId + "'].status")
+                .value("COMPUTED"))
+        .andExpect(
+            jsonPath("$.studentCloAttainments['" + s1.getId() + "']['" + cloId + "'].passed")
+                .value(true))
+        .andExpect(
+            jsonPath("$.studentCloAttainments['" + s1.getId() + "']['" + cloId + "'].resultId")
+                .isNotEmpty())
+        .andExpect(
+            jsonPath("$.studentCloAttainments['" + s2.getId() + "']['" + cloId + "'].passed")
+                .value(false));
 
     // Tìm kiếm không khớp -> studentPassed = {}
     mockMvc
@@ -717,6 +734,32 @@ class ImportBatchUploadIntegrationTest extends ScoreImportIntegrationBase {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.studentPassed.length()").value(1))
         .andExpect(jsonPath("$.studentPassed", hasKey(s2.getId())))
-        .andExpect(jsonPath("$.studentPassed['" + s2.getId() + "']", nullValue()));
+        .andExpect(jsonPath("$.studentPassed['" + s2.getId() + "']", nullValue()))
+        .andExpect(
+            jsonPath("$.studentCloAttainments['" + s2.getId() + "']['" + cloId + "'].status")
+                .value("INSUFFICIENT_DATA"))
+        .andExpect(
+            jsonPath("$.studentCloAttainments['" + s2.getId() + "']['" + cloId + "'].value")
+                .value(nullValue()))
+        .andExpect(
+            jsonPath("$.studentCloAttainments['" + s2.getId() + "']['" + cloId + "'].passed")
+                .value(nullValue()));
+
+    // Export CSV sau khi có dữ liệu thiếu: chứa cột CLO và hiển thị "Thiếu dữ liệu" thay vì 0%
+    mockMvc
+        .perform(
+            org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(
+                    "/api/v1/assessments/{id}/scores/export", assessment.getId())
+                .header("Authorization", lecturerToken))
+        .andExpect(status().isOk())
+        .andExpect(
+            org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
+                .string(containsString("CLO1 (%)")))
+        .andExpect(
+            org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
+                .string(containsString("CLO1 (Kết quả)")))
+        .andExpect(
+            org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
+                .string(containsString("Thiếu dữ liệu")));
   }
 }

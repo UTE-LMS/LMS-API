@@ -1651,3 +1651,20 @@ epository/ProgramRepository.java, service/impl/StudentImportHelper.java, Student
   - `.\mvnw.cmd -B spotless:apply spotless:check test-compile spotbugs:check pmd:cpd-check test "-Dtest=CalculationServiceImplTest,CalculationStaleRunRecoveryTest,CalculationControllerTest,CourseCloCalculationEngineTest,ProgramOutcomeCalculationEngineTest"`: `BUILD SUCCESS`, Spotless 547/547 clean, SpotBugs 0 bugs / 0 errors, PMD CPD pass, 22/22 tests pass (0 failures, 0 errors, 0 skipped).
 - **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
 - **Commit / PR:** chưa commit
+
+### 2026-12-16 — Bổ sung dữ liệu mức đạt CLO của từng sinh viên vào API `/scores` và `/scores/export` (Phương án 1)
+- **Sinh viên yêu cầu:** `minhat5` (chờ xác nhận IBS/IT)
+- **Công cụ / mô hình:** Antigravity (Gemini 4 Neon)
+- **Phạm vi / yêu cầu:** Mở rộng `AssessmentScorePageResponse` với `cloColumns` (`cloId`, `cloCode`, `passThreshold`) và `studentCloAttainments` (`Map<studentId, Map<cloId, StudentCloAttainmentDto>>`) tái sử dụng trực tiếp từ `assessment_clo_results` qua truy vấn batch 1 lần theo trang hiện tại; đồng bộ bổ sung cột `<cloCode> (%)` và `<cloCode> (Kết quả)` vào export CSV/XLSX (hiển thị `-` / `Thiếu dữ liệu` / `Không áp dụng` khi thiếu dữ liệu, không xuất `0%`).
+- **File AI sinh/sửa:**
+  - `src/main/java/com/hcmute/lms/lmsapi/dto/score/StudentCloAttainmentDto.java` (mới)
+  - `src/main/java/com/hcmute/lms/lmsapi/dto/score/AssessmentScorePageResponse.java`
+  - `src/main/java/com/hcmute/lms/lmsapi/service/impl/AssessmentScoreQueryHelper.java`
+  - `src/test/java/com/hcmute/lms/lmsapi/service/impl/AssessmentScorePageEnrichmentTest.java`
+  - `src/test/java/com/hcmute/lms/lmsapi/controller/ImportBatchUploadIntegrationTest.java`
+  - `doc/plan/F05b-nhap-diem.md`, `logsAI/ai-usage-log.md`
+- **Kiểm chứng đã làm:**
+  - `.\mvnw.cmd -B spotless:apply spotless:check test-compile spotbugs:check pmd:cpd-check test "-Dtest=AssessmentScorePageEnrichmentTest,ImportTemplateResponsesTest"`: `BUILD SUCCESS`, Spotless 548/548 clean, SpotBugs 0 bugs / 0 errors, PMD CPD 0 duplications, 11/11 unit tests pass (8/8 `AssessmentScorePageEnrichmentTest`, 3/3 `ImportTemplateResponsesTest`; 0 failures, 0 errors, 0 skipped).
+  - `.\mvnw.cmd -B test "-Dtest=ImportBatchUploadIntegrationTest"`: chạy trên MongoDB `localhost:27018`, 19 tests run: 18 pass (bao gồm toàn bộ test `/scores` và `/scores/export`), 0 failures, 1 error có sẵn ở `authorizationOnUpload:435` do `$jsonSchema` của collection `users` trên MongoDB cục bộ chưa có `VICE_DEAN` trong enum `roles`.
+- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Commit / PR:** chưa commit

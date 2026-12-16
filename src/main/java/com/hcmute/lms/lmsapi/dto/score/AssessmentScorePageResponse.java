@@ -38,11 +38,21 @@ public class AssessmentScorePageResponse extends PageResponse<AssessmentScoreIte
   @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
   private Map<String, Boolean> studentPassed;
 
+  /** Danh sách cột CLO của bài kiểm tra theo đúng thứ tự hiển thị. */
+  private List<CloColumn> cloColumns;
+
+  /**
+   * Mức đạt từng CLO của từng sinh viên trên trang hiện tại (key 1: studentId, key 2: cloId). Trả
+   * map rỗng khi bài chưa có kết quả tính toán attainment.
+   */
+  @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
+  private Map<String, Map<String, StudentCloAttainmentDto>> studentCloAttainments;
+
   public static AssessmentScorePageResponse of(
       PageResponse<AssessmentScoreItemResponse> page,
       String sectionCode,
       List<ItemColumn> itemColumns) {
-    return of(page, sectionCode, itemColumns, Map.of());
+    return of(page, sectionCode, itemColumns, Map.of(), List.of(), Map.of());
   }
 
   public static AssessmentScorePageResponse of(
@@ -50,6 +60,16 @@ public class AssessmentScorePageResponse extends PageResponse<AssessmentScoreIte
       String sectionCode,
       List<ItemColumn> itemColumns,
       Map<String, Boolean> studentPassed) {
+    return of(page, sectionCode, itemColumns, studentPassed, List.of(), Map.of());
+  }
+
+  public static AssessmentScorePageResponse of(
+      PageResponse<AssessmentScoreItemResponse> page,
+      String sectionCode,
+      List<ItemColumn> itemColumns,
+      Map<String, Boolean> studentPassed,
+      List<CloColumn> cloColumns,
+      Map<String, Map<String, StudentCloAttainmentDto>> studentCloAttainments) {
     return AssessmentScorePageResponse.builder()
         .content(page.getContent())
         .page(page.getPage())
@@ -60,7 +80,23 @@ public class AssessmentScorePageResponse extends PageResponse<AssessmentScoreIte
         .sectionCode(sectionCode)
         .itemColumns(itemColumns != null ? itemColumns : List.of())
         .studentPassed(studentPassed != null ? studentPassed : Map.of())
+        .cloColumns(cloColumns != null ? cloColumns : List.of())
+        .studentCloAttainments(studentCloAttainments != null ? studentCloAttainments : Map.of())
         .build();
+  }
+
+  @Data
+  @Builder
+  @NoArgsConstructor
+  @AllArgsConstructor
+  public static class CloColumn {
+    private String cloId;
+
+    /** Mã CLO (CLO1...); null khi CLO không còn tồn tại trong đề cương. */
+    private String cloCode;
+
+    /** Ngưỡng đạt CLO (thang 0..1) lấy từ cấu hình/kết quả attainment hiện có; null nếu chưa có. */
+    private Double passThreshold;
   }
 
   @Data
