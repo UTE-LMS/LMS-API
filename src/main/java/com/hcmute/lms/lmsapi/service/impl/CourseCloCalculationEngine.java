@@ -2,6 +2,8 @@ package com.hcmute.lms.lmsapi.service.impl;
 
 import com.hcmute.lms.lmsapi.document.AggregateResult;
 import com.hcmute.lms.lmsapi.document.Assessment;
+import com.hcmute.lms.lmsapi.document.AssessmentAttainmentSummary;
+import com.hcmute.lms.lmsapi.document.AssessmentCloResult;
 import com.hcmute.lms.lmsapi.document.AssessmentCloWeight;
 import com.hcmute.lms.lmsapi.document.AssessmentItem;
 import com.hcmute.lms.lmsapi.document.CalculationRun;
@@ -16,6 +18,7 @@ import com.hcmute.lms.lmsapi.enums.ResultInputSourceType;
 import com.hcmute.lms.lmsapi.enums.ResultLevel;
 import com.hcmute.lms.lmsapi.enums.ResultStatus;
 import com.hcmute.lms.lmsapi.exception.BusinessRuleViolationException;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -24,151 +27,142 @@ import java.util.Map;
 import org.bson.types.ObjectId;
 import org.springframework.stereotype.Component;
 
-/** Động cơ tính toán thuần cho Cấp độ 1 (ASSESSMENT_CLO) và Cấp độ 2 (CLO toàn học phần). */
+/** Động cơ tính toán thuần cho mức đạt CLO bài kiểm tra và Cấp độ CLO toàn học phần (ADR 0024). */
 @Component
 class CourseCloCalculationEngine {
 
   static final double WEIGHT_TOLERANCE = 1e-4;
 
-  Map<String, Map<String, StudentResult>> computeLevel1AssessmentClo(
-      CalculationRun run,
+  /**
+   * Tính kết quả đạt từng CLO cho một bài kiểm tra (lưu vào {@code assessment_clo_results}) kèm tóm
+   * tắt nhúng vào {@code assessments.attainmentSummary}.
+   */
+  AssessmentAttainmentComputeResult computeAssessmentCloAttainment(
       CourseSection section,
-      Syllabus syllabus,
-      String programVersionId,
+      Assessment assessment,
       Map<String, Clo> cloMap,
-      List<Assessment> assessments,
       List<String> studentIds,
-      List<Score> sectionScores,
-      CalculationAccumulator acc) {
-    Map<String, Map<String, StudentResult>> level1Map = new HashMap<>();
-    Map<String, List<Score>> scoresByKey = new HashMap<>();
-    for (Score sc : sectionScores) {
-      if (sc.getAssessmentId() != null && sc.getCloId() != null && sc.getStudentId() != null) {
-        scoresByKey
-            .computeIfAbsent(
-                sc.getAssessmentId() + ":" + sc.getCloId() + ":" + sc.getStudentId(),
-                k -> new ArrayList<>())
+      List<Score> assessmentScores,
+      Instant calculatedAt) {
+    Map<String, List<Score>> scoresByCloStudent = new HashMap<>();
+    for (Score sc : assessmentScores) {
+      if (sc.getCloId() != null && sc.getStudentId() != null) {
+        scoresByCloStudent
+            .computeIfAbsent(sc.getCloId() + ":" + sc.getStudentId(), k -> new ArrayList<>())
             .add(sc);
       }
     }
 
-    for (Assessment assessment : assessments) {
-      Map<String, Double> cloMaxTotal = new LinkedHashMap<>();
-      Map<String, Integer> cloItemCount = new LinkedHashMap<>();
-      for (AssessmentItem item : CalculationServiceImpl.safeList(assessment.getItems())) {
-        for (OutcomeMapping mapping : CalculationServiceImpl.safeList(item.getOutcomeMappings())) {
-          cloMaxTotal.merge(mapping.getCloId(), mapping.getMaxScore(), Double::sum);
-          cloItemCount.merge(mapping.getCloId(), 1, Integer::sum);
-        }
-      }
-
-      for (Map.Entry<String, Double> entry : cloMaxTotal.entrySet()) {
-        String cloId = entry.getKey();
-        double maxTotal = entry.getValue();
-        Clo clo = cloMap.get(cloId);
-        if (clo == null || maxTotal <= 0.0) {
-          continue;
-        }
-        double threshold = extractCloThreshold(clo);
-        int requiredItems = cloItemCount.getOrDefault(cloId, 0);
-
-        List<StudentResult> batchResults = new ArrayList<>();
-        Map<String, StudentResult> byStudent = new HashMap<>();
-
-        for (String studentId : studentIds) {
-          List<Score> matchedScores =
-              scoresByKey.getOrDefault(
-                  assessment.getId() + ":" + cloId + ":" + studentId, List.of());
-
-          StudentResult sr;
-          if (!matchedScores.isEmpty()) {
-            double sumScore = matchedScores.stream().mapToDouble(Score::getRawScore).sum();
-            double value = clamp01(sumScore / maxTotal);
-            List<StudentResult.ResultInput> inputs =
-                matchedScores.stream()
-                    .map(
-                        sc ->
-                            StudentResult.ResultInput.builder()
-                                .sourceType(ResultInputSourceType.SCORE)
-                                .refId(sc.getId())
-                                .normalizedValue(
-                                    sc.getMaxScore() != null && sc.getMaxScore() > 0
-                                        ? clamp01(sc.getRawScore() / sc.getMaxScore())
-                                        : 0.0)
-                                .weight(sc.getMaxScore())
-                                .build())
-                    .toList();
-            sr =
-                StudentResult.builder()
-                    .id(new ObjectId().toHexString())
-                    .runId(run.getId())
-                    .level(ResultLevel.ASSESSMENT_CLO)
-                    .subjectId(cloId)
-                    .sectionId(section.getId())
-                    .assessmentId(assessment.getId())
-                    .studentId(studentId)
-                    .termId(section.getTermId())
-                    .status(ResultStatus.COMPUTED)
-                    .value(value)
-                    .passThreshold(threshold)
-                    .passed(value >= threshold)
-                    .completeness(
-                        StudentResult.Completeness.builder()
-                            .requiredCount(requiredItems)
-                            .availableCount(matchedScores.size())
-                            .ratio(
-                                requiredItems > 0
-                                    ? Math.min(1.0, (double) matchedScores.size() / requiredItems)
-                                    : 1.0)
-                            .build())
-                    .inputs(inputs)
-                    .programVersionId(programVersionId)
-                    .syllabusId(syllabus.getId())
-                    .build();
-          } else {
-            sr =
-                insufficientResult(
-                    run.getId(),
-                    ResultLevel.ASSESSMENT_CLO,
-                    cloId,
-                    section.getId(),
-                    assessment.getId(),
-                    studentId,
-                    section.getTermId(),
-                    threshold,
-                    requiredItems,
-                    programVersionId,
-                    syllabus.getId());
-          }
-          batchResults.add(sr);
-        }
-
-        acc.studentResults.addAll(batchResults);
-        for (StudentResult sr : batchResults) {
-          byStudent.put(sr.getStudentId(), sr);
-        }
-        level1Map.put(assessment.getId() + ":" + cloId, byStudent);
-
-        AggregateResult agg =
-            buildAggregate(
-                run.getId(),
-                ResultLevel.ASSESSMENT_CLO,
-                cloId,
-                section.getId(),
-                assessment.getId(),
-                AggregateResult.Scope.builder()
-                    .type(AggregateScopeType.ASSESSMENT)
-                    .refId(assessment.getId())
-                    .termId(section.getTermId())
-                    .build(),
-                studentIds.size(),
-                batchResults,
-                threshold,
-                programVersionId);
-        acc.aggregateResults.add(agg);
+    Map<String, Double> cloMaxTotal = new LinkedHashMap<>();
+    for (AssessmentItem item : CalculationServiceImpl.safeList(assessment.getItems())) {
+      for (OutcomeMapping mapping : CalculationServiceImpl.safeList(item.getOutcomeMappings())) {
+        cloMaxTotal.merge(mapping.getCloId(), mapping.getMaxScore(), Double::sum);
       }
     }
-    return level1Map;
+
+    List<AssessmentCloResult> results = new ArrayList<>();
+    List<AssessmentAttainmentSummary.CloAttainment> byClo = new ArrayList<>();
+
+    for (Map.Entry<String, Double> entry : cloMaxTotal.entrySet()) {
+      String cloId = entry.getKey();
+      double maxTotal = entry.getValue();
+      Clo clo = cloMap.get(cloId);
+      if (clo == null || maxTotal <= 0.0) {
+        continue;
+      }
+      double threshold = extractCloThreshold(clo);
+      List<AssessmentCloResult> cloResults = new ArrayList<>(studentIds.size());
+
+      int passedCount = 0;
+      int computedCount = 0;
+      double sumValues = 0.0;
+
+      for (String studentId : studentIds) {
+        List<Score> matchedScores =
+            scoresByCloStudent.getOrDefault(cloId + ":" + studentId, List.of());
+
+        AssessmentCloResult acr;
+        if (!matchedScores.isEmpty()) {
+          double sumScore = matchedScores.stream().mapToDouble(Score::getRawScore).sum();
+          double value = clamp01(sumScore / maxTotal);
+          boolean passed = value >= threshold;
+          List<AssessmentCloResult.ScoreInput> inputs =
+              matchedScores.stream()
+                  .map(
+                      sc ->
+                          AssessmentCloResult.ScoreInput.builder()
+                              .refId(sc.getId())
+                              .normalizedValue(
+                                  sc.getMaxScore() != null && sc.getMaxScore() > 0
+                                      ? clamp01(sc.getRawScore() / sc.getMaxScore())
+                                      : 0.0)
+                              .weight(sc.getMaxScore())
+                              .build())
+                  .toList();
+          acr =
+              AssessmentCloResult.builder()
+                  .id(new ObjectId().toHexString())
+                  .sectionId(section.getId())
+                  .assessmentId(assessment.getId())
+                  .cloId(cloId)
+                  .studentId(studentId)
+                  .status(ResultStatus.COMPUTED)
+                  .value(value)
+                  .passThreshold(threshold)
+                  .passed(passed)
+                  .inputs(inputs)
+                  .build();
+          computedCount++;
+          sumValues += value;
+          if (passed) {
+            passedCount++;
+          }
+        } else {
+          acr =
+              AssessmentCloResult.builder()
+                  .id(new ObjectId().toHexString())
+                  .sectionId(section.getId())
+                  .assessmentId(assessment.getId())
+                  .cloId(cloId)
+                  .studentId(studentId)
+                  .status(ResultStatus.INSUFFICIENT_DATA)
+                  .value(null)
+                  .passThreshold(threshold)
+                  .passed(null)
+                  .inputs(List.of())
+                  .build();
+        }
+        cloResults.add(acr);
+      }
+
+      results.addAll(cloResults);
+      int enrolled = studentIds.size();
+      int failedCount = computedCount - passedCount;
+      int insufficientCount = enrolled - computedCount;
+      Double mean = computedCount == 0 ? null : sumValues / computedCount;
+      Double passRate = computedCount == 0 ? null : (double) passedCount / computedCount;
+      double dataCompleteness = enrolled > 0 ? (double) computedCount / enrolled : 0.0;
+
+      byClo.add(
+          AssessmentAttainmentSummary.CloAttainment.builder()
+              .cloId(cloId)
+              .passed(passedCount)
+              .failed(failedCount)
+              .insufficientData(insufficientCount)
+              .mean(mean)
+              .passRate(passRate)
+              .passThreshold(threshold)
+              .dataCompleteness(dataCompleteness)
+              .build());
+    }
+
+    AssessmentAttainmentSummary summary =
+        AssessmentAttainmentSummary.builder()
+            .calculatedAt(calculatedAt)
+            .enrolledCount(studentIds.size())
+            .byClo(byClo)
+            .build();
+    return new AssessmentAttainmentComputeResult(results, summary);
   }
 
   List<StudentResult> computeLevel2CourseClo(
@@ -179,7 +173,7 @@ class CourseCloCalculationEngine {
       List<Clo> clos,
       List<Assessment> assessments,
       List<String> studentIds,
-      Map<String, Map<String, StudentResult>> level1ByAssessmentClo,
+      Map<String, Map<String, AssessmentCloResult>> level1ByAssessmentClo,
       CalculationAccumulator acc) {
     List<StudentResult> allLevel2 = new ArrayList<>();
 
@@ -218,15 +212,15 @@ class CourseCloCalculationEngine {
         List<StudentResult.ResultInput> inputs = new ArrayList<>();
 
         for (AssessmentWeightPair pair : contributing) {
-          Map<String, StudentResult> byStudent =
+          Map<String, AssessmentCloResult> byStudent =
               level1ByAssessmentClo.getOrDefault(pair.assessmentId() + ":" + clo.getId(), Map.of());
-          StudentResult l1 = byStudent.get(studentId);
+          AssessmentCloResult l1 = byStudent.get(studentId);
           if (l1 != null && l1.getStatus() == ResultStatus.COMPUTED && l1.getValue() != null) {
             weightedValue += pair.weight() * l1.getValue();
             availableCount++;
             inputs.add(
                 StudentResult.ResultInput.builder()
-                    .sourceType(ResultInputSourceType.STUDENT_RESULT)
+                    .sourceType(ResultInputSourceType.ASSESSMENT_CLO_RESULT)
                     .refId(l1.getId())
                     .normalizedValue(l1.getValue())
                     .weight(pair.weight())
@@ -404,6 +398,9 @@ class CourseCloCalculationEngine {
   static double clamp01(double value) {
     return Math.max(0.0, Math.min(1.0, value));
   }
+
+  record AssessmentAttainmentComputeResult(
+      List<AssessmentCloResult> studentResults, AssessmentAttainmentSummary summary) {}
 
   private record AssessmentWeightPair(String assessmentId, double weight) {}
 

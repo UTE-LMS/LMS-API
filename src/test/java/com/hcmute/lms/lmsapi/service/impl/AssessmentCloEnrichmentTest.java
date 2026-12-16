@@ -47,9 +47,15 @@ class AssessmentCloEnrichmentTest {
   @Mock private CourseSectionRepository sectionRepository;
   @Mock private CloRepository cloRepository;
   @Mock private ScoreRepository scoreRepository;
+
+  @Mock
+  private com.hcmute.lms.lmsapi.repository.AssessmentCloResultRepository
+      assessmentCloResultRepository;
+
   @Mock private SyllabusChapterRepository chapterRepository;
   @Mock private AuditService auditService;
   @Mock private AssessmentScoreQueryHelper scoreQueryHelper;
+  @Mock private AssessmentAttainmentQueryHelper attainmentQueryHelper;
 
   private AssessmentServiceImpl service;
 
@@ -71,12 +77,14 @@ class AssessmentCloEnrichmentTest {
             sectionRepository,
             cloRepository,
             scoreRepository,
+            assessmentCloResultRepository,
             validator,
             coverageCalculator,
             chapterEvaluator,
             mapper,
             auditService,
             scoreQueryHelper,
+            attainmentQueryHelper,
             queryAssembler);
   }
 

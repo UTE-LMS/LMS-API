@@ -1,5 +1,6 @@
 package com.hcmute.lms.lmsapi.controller;
 
+import com.hcmute.lms.lmsapi.dto.calculation.AssessmentCloResultTraceResponse;
 import com.hcmute.lms.lmsapi.dto.calculation.ScoreTraceResponse;
 import com.hcmute.lms.lmsapi.dto.calculation.StudentResultTraceResponse;
 import com.hcmute.lms.lmsapi.service.TraceService;
@@ -31,6 +32,17 @@ public class TraceController {
           @Pattern(regexp = ID_PATTERN, message = "studentResultId phải là ObjectId 24 ký tự hex")
           String id) {
     return ResponseEntity.ok(traceService.traceStudentResult(id));
+  }
+
+  @GetMapping("/assessment-clo-results/{id}")
+  @PreAuthorize("isAuthenticated()")
+  public ResponseEntity<AssessmentCloResultTraceResponse> traceAssessmentCloResult(
+      @PathVariable("id")
+          @Pattern(
+              regexp = ID_PATTERN,
+              message = "assessmentCloResultId phải là ObjectId 24 ký tự hex")
+          String id) {
+    return ResponseEntity.ok(traceService.traceAssessmentCloResult(id));
   }
 
   @GetMapping("/scores/{id}")

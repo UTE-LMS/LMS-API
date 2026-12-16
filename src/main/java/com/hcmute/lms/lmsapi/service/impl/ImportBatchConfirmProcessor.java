@@ -64,6 +64,7 @@ class ImportBatchConfirmProcessor {
   private final UserRepository userRepository;
   private final ImportBatchMapper batchMapper;
   private final AuditService auditService;
+  private final AssessmentAttainmentProcessor attainmentProcessor;
   private final MongoTemplate mongoTemplate;
 
   private record PendingScoreChange(
@@ -140,6 +141,13 @@ class ImportBatchConfirmProcessor {
 
     if (assessmentBefore == AssessmentStatus.LOCKED) {
       assessment.setStatus(AssessmentStatus.SCORE_ENTERED);
+    }
+
+    // Tự động tính lại mức đạt CLO của bài kiểm tra và lưu vào assessment_clo_results +
+    // assessments.attainmentSummary (cũng đồng thời lưu status SCORE_ENTERED nếu mới chuyển).
+    if (!toInsert.isEmpty() || !toUpdate.isEmpty()) {
+      attainmentProcessor.recalculateAndSave(section, assessment, now);
+    } else if (assessmentBefore == AssessmentStatus.LOCKED) {
       assessmentRepository.save(assessment);
     }
 

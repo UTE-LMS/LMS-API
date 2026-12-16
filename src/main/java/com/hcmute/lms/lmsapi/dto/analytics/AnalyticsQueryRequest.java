@@ -35,7 +35,7 @@ public class AnalyticsQueryRequest {
   /** Danh sách khóa tuyển sinh cần phân tích. */
   private List<String> cohorts;
 
-  /** Cấp độ kết quả đo lường (ASSESSMENT_CLO, CLO, PI, PLO). Mặc định tự động theo từng chiều. */
+  /** Cấp độ kết quả đo lường (CLO, PI, PLO). Mặc định tự động theo từng chiều. */
   private ResultLevel level;
 
   /**

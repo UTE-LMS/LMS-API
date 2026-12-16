@@ -36,6 +36,7 @@ public class AssessmentResponse {
   private ChapterCoverageResponse chapterCoverage;
   private List<AssessmentCloWeightDto> cloWeights;
   private CoverageResponse coverageSummary;
+  private AssessmentAttainmentSummaryResponse attainmentSummary;
   private List<AssessmentItemDto> items;
   private Long revision;
 }

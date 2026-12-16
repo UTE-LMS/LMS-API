@@ -163,6 +163,21 @@ class ImportBatchOverwriteIntegrationTest extends ScoreImportIntegrationBase {
     assertThat(beforeMap)
         .containsEntry("sectionCode", section.getCode())
         .containsEntry("assessmentCode", assessment.getCode());
+
+    // ADR 0024: OVERWRITE cũng tự động tính lại assessment_clo_results (không nhân bản)
+    List<Document> acrDocs =
+        mongo()
+            .find(
+                Query.query(
+                    Criteria.where("sectionId")
+                        .is(new ObjectId(section.getId()))
+                        .and("assessmentId")
+                        .is(new ObjectId(assessment.getId()))),
+                Document.class,
+                "assessment_clo_results");
+    assertThat(acrDocs).isNotEmpty();
+    assertThat(acrDocs.stream().map(d -> d.getObjectId("studentId").toHexString()).distinct())
+        .contains(s1.getId(), s2.getId(), s3.getId());
     @SuppressWarnings("unchecked")
     List<java.util.Map<String, Object>> beforeChanges =
         (List<java.util.Map<String, Object>>) beforeMap.get("changes");

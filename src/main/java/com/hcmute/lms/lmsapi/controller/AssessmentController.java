@@ -1,5 +1,6 @@
 package com.hcmute.lms.lmsapi.controller;
 
+import com.hcmute.lms.lmsapi.dto.assessment.AssessmentAttainmentPageResponse;
 import com.hcmute.lms.lmsapi.dto.assessment.AssessmentImportMetadata;
 import com.hcmute.lms.lmsapi.dto.assessment.AssessmentImportPreviewResponse;
 import com.hcmute.lms.lmsapi.dto.assessment.AssessmentItemsRequest;
@@ -465,5 +466,48 @@ public class AssessmentController {
     AssessmentScoreTemplate exportFile =
         assessmentService.exportSectionAssessmentScores(sectionId, assessmentId, search);
     return ImportTemplateResponses.of(exportFile, format);
+  }
+
+  // ------------------------------------------------------------------ xem mức độ đạt CLO bài KT
+
+  @GetMapping("/assessments/{id}/attainment")
+  @PreAuthorize(
+      "@scopeAuthorizationService.canAccessAssessment(authentication.principal, #id, " + READ + ")")
+  public ResponseEntity<AssessmentAttainmentPageResponse> getAssessmentAttainment(
+      @PathVariable("id")
+          @Pattern(regexp = ID_PATTERN, message = "ID bài đánh giá phải là ObjectId 24 ký tự hex")
+          String id,
+      @RequestParam(name = "cloId", required = false) String cloId,
+      @RequestParam(name = "passed", required = false) Boolean passed,
+      @RequestParam(name = "search", required = false) String search,
+      @RequestParam(name = "page", defaultValue = "0") int page,
+      @RequestParam(name = "size", defaultValue = "20") int size) {
+    log.info("API request: GET /api/v1/assessments/{}/attainment", id);
+    return ResponseEntity.ok(
+        assessmentService.getAssessmentAttainment(id, cloId, passed, search, page, size));
+  }
+
+  @GetMapping("/sections/{sectionId}/assessments/{assessmentId}/attainment")
+  @PreAuthorize(
+      "@scopeAuthorizationService.canAccessSection(authentication.principal, #sectionId, "
+          + READ
+          + ")")
+  public ResponseEntity<AssessmentAttainmentPageResponse> getSectionAssessmentAttainment(
+      @PathVariable("sectionId")
+          @Pattern(regexp = ID_PATTERN, message = "ID lớp học phần phải là ObjectId 24 ký tự hex")
+          String sectionId,
+      @PathVariable("assessmentId")
+          @Pattern(regexp = ID_PATTERN, message = "ID bài đánh giá phải là ObjectId 24 ký tự hex")
+          String assessmentId,
+      @RequestParam(name = "cloId", required = false) String cloId,
+      @RequestParam(name = "passed", required = false) Boolean passed,
+      @RequestParam(name = "search", required = false) String search,
+      @RequestParam(name = "page", defaultValue = "0") int page,
+      @RequestParam(name = "size", defaultValue = "20") int size) {
+    log.info(
+        "API request: GET /api/v1/sections/{}/assessments/{}/attainment", sectionId, assessmentId);
+    return ResponseEntity.ok(
+        assessmentService.getSectionAssessmentAttainment(
+            sectionId, assessmentId, cloId, passed, search, page, size));
   }
 }

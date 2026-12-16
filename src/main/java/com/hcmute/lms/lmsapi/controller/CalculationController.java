@@ -27,7 +27,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Controller đo lường chuẩn đầu ra 4 cấp độ (F06: ASSESSMENT_CLO -> CLO -> PI -> PLO). */
+/** Controller đo lường chuẩn đầu ra 3 cấp độ chính thức (F06: CLO -> PI -> PLO, ADR 0024). */
 @Slf4j
 @Validated
 @RestController

@@ -148,6 +148,18 @@ class AssessmentQueryAssembler {
                 }
               });
     }
+    if (assessment.getAttainmentSummary() != null
+        && assessment.getAttainmentSummary().getByClo() != null) {
+      assessment
+          .getAttainmentSummary()
+          .getByClo()
+          .forEach(
+              c -> {
+                if (c.getCloId() != null) {
+                  cloIds.add(c.getCloId());
+                }
+              });
+    }
     if (assessment.getItems() != null) {
       assessment
           .getItems()

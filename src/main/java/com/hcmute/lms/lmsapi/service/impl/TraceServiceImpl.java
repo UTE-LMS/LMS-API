@@ -1,6 +1,7 @@
 package com.hcmute.lms.lmsapi.service.impl;
 
 import com.hcmute.lms.lmsapi.document.Assessment;
+import com.hcmute.lms.lmsapi.document.AssessmentCloResult;
 import com.hcmute.lms.lmsapi.document.AssessmentItem;
 import com.hcmute.lms.lmsapi.document.Clo;
 import com.hcmute.lms.lmsapi.document.ImportBatch;
@@ -8,6 +9,7 @@ import com.hcmute.lms.lmsapi.document.Score;
 import com.hcmute.lms.lmsapi.document.Student;
 import com.hcmute.lms.lmsapi.document.StudentResult;
 import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
+import com.hcmute.lms.lmsapi.dto.calculation.AssessmentCloResultTraceResponse;
 import com.hcmute.lms.lmsapi.dto.calculation.ScoreTraceResponse;
 import com.hcmute.lms.lmsapi.dto.calculation.StudentResultTraceResponse;
 import com.hcmute.lms.lmsapi.enums.AccessType;
@@ -15,6 +17,7 @@ import com.hcmute.lms.lmsapi.enums.ResultInputSourceType;
 import com.hcmute.lms.lmsapi.enums.ResultLevel;
 import com.hcmute.lms.lmsapi.enums.Role;
 import com.hcmute.lms.lmsapi.exception.ResourceNotFoundException;
+import com.hcmute.lms.lmsapi.repository.AssessmentCloResultRepository;
 import com.hcmute.lms.lmsapi.repository.AssessmentRepository;
 import com.hcmute.lms.lmsapi.repository.CloRepository;
 import com.hcmute.lms.lmsapi.repository.ImportBatchRepository;
@@ -39,6 +42,7 @@ import org.springframework.stereotype.Service;
 public class TraceServiceImpl implements TraceService {
 
   private final StudentResultRepository studentResultRepository;
+  private final AssessmentCloResultRepository assessmentCloResultRepository;
   private final ScoreRepository scoreRepository;
   private final ImportBatchRepository importBatchRepository;
   private final AssessmentRepository assessmentRepository;
@@ -97,6 +101,58 @@ public class TraceServiceImpl implements TraceService {
   }
 
   @Override
+  public AssessmentCloResultTraceResponse traceAssessmentCloResult(String assessmentCloResultId) {
+    AssessmentCloResult acr =
+        assessmentCloResultRepository
+            .findById(assessmentCloResultId)
+            .orElseThrow(
+                () ->
+                    new ResourceNotFoundException(
+                        "Không tìm thấy kết quả đạt CLO bài kiểm tra: " + assessmentCloResultId));
+
+    verifySectionReadAccess(acr.getSectionId());
+
+    String studentRef =
+        studentRepository
+            .findById(acr.getStudentId())
+            .map(Student::getStudentCode)
+            .orElse(acr.getStudentId());
+    String cloCode =
+        cloRepository.findById(acr.getCloId()).map(Clo::getCode).orElse(acr.getCloId());
+    String assessmentCode =
+        assessmentRepository
+            .findById(acr.getAssessmentId())
+            .map(Assessment::getCode)
+            .orElse(acr.getAssessmentId());
+
+    List<AssessmentCloResultTraceResponse.ScoreTraceItem> tracedInputs = new ArrayList<>();
+    for (AssessmentCloResult.ScoreInput input : acr.getInputs()) {
+      tracedInputs.add(
+          AssessmentCloResultTraceResponse.ScoreTraceItem.builder()
+              .refId(input.getRefId())
+              .label(resolveScoreLabel(input.getRefId()))
+              .normalizedValue(input.getNormalizedValue())
+              .weight(input.getWeight())
+              .build());
+    }
+
+    return AssessmentCloResultTraceResponse.builder()
+        .id(acr.getId())
+        .assessmentId(acr.getAssessmentId())
+        .assessmentCode(assessmentCode)
+        .cloId(acr.getCloId())
+        .cloCode(cloCode)
+        .studentId(acr.getStudentId())
+        .studentCode(studentRef)
+        .status(acr.getStatus())
+        .value(acr.getValue())
+        .passThreshold(acr.getPassThreshold())
+        .passed(acr.getPassed())
+        .inputs(tracedInputs)
+        .build();
+  }
+
+  @Override
   public ScoreTraceResponse traceScore(String scoreId) {
     Score score =
         scoreRepository
@@ -148,24 +204,44 @@ public class TraceServiceImpl implements TraceService {
 
   private String resolveInputLabel(StudentResult.ResultInput input) {
     if (input.getSourceType() == ResultInputSourceType.SCORE) {
-      return scoreRepository
+      return resolveScoreLabel(input.getRefId());
+    }
+    if (input.getSourceType() == ResultInputSourceType.ASSESSMENT_CLO_RESULT) {
+      return assessmentCloResultRepository
           .findById(input.getRefId())
           .map(
-              sc ->
-                  "Điểm "
-                      + resolveItemCode(sc.getAssessmentId(), sc.getItemId())
-                      + " ("
-                      + sc.getRawScore()
-                      + "/"
-                      + sc.getMaxScore()
-                      + ")")
-          .orElse("Score#" + input.getRefId());
+              acr -> {
+                String cloCode =
+                    cloRepository.findById(acr.getCloId()).map(Clo::getCode).orElse(acr.getCloId());
+                String assessmentCode =
+                    assessmentRepository
+                        .findById(acr.getAssessmentId())
+                        .map(Assessment::getCode)
+                        .orElse(acr.getAssessmentId());
+                return "ASSESSMENT_CLO " + cloCode + " (" + assessmentCode + ")";
+              })
+          .orElse("AssessmentCloResult#" + input.getRefId());
     }
     return studentResultRepository
         .findById(input.getRefId())
         .map(
             sr -> sr.getLevel().name() + " " + resolveSubjectCode(sr.getLevel(), sr.getSubjectId()))
         .orElse("Result#" + input.getRefId());
+  }
+
+  private String resolveScoreLabel(String scoreId) {
+    return scoreRepository
+        .findById(scoreId)
+        .map(
+            sc ->
+                "Điểm "
+                    + resolveItemCode(sc.getAssessmentId(), sc.getItemId())
+                    + " ("
+                    + sc.getRawScore()
+                    + "/"
+                    + sc.getMaxScore()
+                    + ")")
+        .orElse("Score#" + scoreId);
   }
 
   private String resolveItemCode(String assessmentId, String itemId) {
@@ -188,8 +264,7 @@ public class TraceServiceImpl implements TraceService {
       return null;
     }
     return switch (level) {
-      case ASSESSMENT_CLO, CLO ->
-          cloRepository.findById(subjectId).map(Clo::getCode).orElse(subjectId);
+      case CLO -> cloRepository.findById(subjectId).map(Clo::getCode).orElse(subjectId);
       case PI -> piRepository.findById(subjectId).map(p -> p.getCode()).orElse(subjectId);
       case PLO -> ploRepository.findById(subjectId).map(p -> p.getCode()).orElse(subjectId);
     };

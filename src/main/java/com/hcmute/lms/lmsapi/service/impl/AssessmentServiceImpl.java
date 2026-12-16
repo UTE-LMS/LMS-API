@@ -5,6 +5,7 @@ import com.hcmute.lms.lmsapi.document.AssessmentCloWeight;
 import com.hcmute.lms.lmsapi.document.AssessmentItem;
 import com.hcmute.lms.lmsapi.document.AuditEntity;
 import com.hcmute.lms.lmsapi.document.CourseSection;
+import com.hcmute.lms.lmsapi.dto.assessment.AssessmentAttainmentPageResponse;
 import com.hcmute.lms.lmsapi.dto.assessment.AssessmentItemDto;
 import com.hcmute.lms.lmsapi.dto.assessment.AssessmentItemsRequest;
 import com.hcmute.lms.lmsapi.dto.assessment.AssessmentRequest;
@@ -21,6 +22,7 @@ import com.hcmute.lms.lmsapi.exception.BusinessRuleViolationException;
 import com.hcmute.lms.lmsapi.exception.ErrorCode;
 import com.hcmute.lms.lmsapi.exception.ResourceNotFoundException;
 import com.hcmute.lms.lmsapi.mapper.AssessmentMapper;
+import com.hcmute.lms.lmsapi.repository.AssessmentCloResultRepository;
 import com.hcmute.lms.lmsapi.repository.AssessmentRepository;
 import com.hcmute.lms.lmsapi.repository.CloRepository;
 import com.hcmute.lms.lmsapi.repository.CourseSectionRepository;
@@ -48,12 +50,14 @@ public class AssessmentServiceImpl implements AssessmentService {
   private final CourseSectionRepository sectionRepository;
   private final CloRepository cloRepository;
   private final ScoreRepository scoreRepository;
+  private final AssessmentCloResultRepository assessmentCloResultRepository;
   private final AssessmentItemValidator itemValidator;
   private final AssessmentCoverageCalculator coverageCalculator;
   private final AssessmentChapterCoverageEvaluator chapterCoverageEvaluator;
   private final AssessmentMapper assessmentMapper;
   private final AuditService auditService;
   private final AssessmentScoreQueryHelper scoreQueryHelper;
+  private final AssessmentAttainmentQueryHelper attainmentQueryHelper;
   private final AssessmentQueryAssembler queryAssembler;
 
   @Override
@@ -288,6 +292,7 @@ public class AssessmentServiceImpl implements AssessmentService {
       throw new AppException(
           ErrorCode.CONFLICT, HttpStatus.CONFLICT, "Không thể xóa bài đánh giá đã có điểm");
     }
+    assessmentCloResultRepository.deleteByAssessmentId(id);
     assessmentRepository.delete(assessment);
     log.info(
         "Xóa bài đánh giá id=[{}] mã [{}] bởi actor=[{}]",
@@ -450,5 +455,24 @@ public class AssessmentServiceImpl implements AssessmentService {
   public AssessmentScoreTemplate exportSectionAssessmentScores(
       String sectionId, String assessmentId, String search) {
     return scoreQueryHelper.exportSectionAssessmentScores(sectionId, assessmentId, search);
+  }
+
+  @Override
+  public AssessmentAttainmentPageResponse getAssessmentAttainment(
+      String id, String cloId, Boolean passed, String search, int page, int size) {
+    return attainmentQueryHelper.getAssessmentAttainment(id, cloId, passed, search, page, size);
+  }
+
+  @Override
+  public AssessmentAttainmentPageResponse getSectionAssessmentAttainment(
+      String sectionId,
+      String assessmentId,
+      String cloId,
+      Boolean passed,
+      String search,
+      int page,
+      int size) {
+    return attainmentQueryHelper.getSectionAssessmentAttainment(
+        sectionId, assessmentId, cloId, passed, search, page, size);
   }
 }

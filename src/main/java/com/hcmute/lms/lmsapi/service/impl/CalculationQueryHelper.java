@@ -210,9 +210,7 @@ class CalculationQueryHelper {
       results =
           results.stream()
               .filter(r -> r.getSectionId() != null && mySectionIds.contains(r.getSectionId()))
-              .filter(
-                  r ->
-                      r.getLevel() == ResultLevel.ASSESSMENT_CLO || r.getLevel() == ResultLevel.CLO)
+              .filter(r -> r.getLevel() == ResultLevel.CLO)
               .toList();
     }
 
@@ -246,9 +244,7 @@ class CalculationQueryHelper {
       results =
           results.stream()
               .filter(r -> r.getSectionId() != null && mySectionIds.contains(r.getSectionId()))
-              .filter(
-                  r ->
-                      r.getLevel() == ResultLevel.ASSESSMENT_CLO || r.getLevel() == ResultLevel.CLO)
+              .filter(r -> r.getLevel() == ResultLevel.CLO)
               .toList();
     }
 
@@ -296,7 +292,6 @@ class CalculationQueryHelper {
             .failedRuns(0)
             .runningRuns(0)
             .latestSuccessfulRun(null)
-            .aggregatesByAssessmentClo(List.of())
             .aggregatesByClo(List.of())
             .aggregatesByPi(List.of())
             .aggregatesByPlo(List.of())
@@ -321,7 +316,6 @@ class CalculationQueryHelper {
           .failedRuns(0)
           .runningRuns(0)
           .latestSuccessfulRun(null)
-          .aggregatesByAssessmentClo(List.of())
           .aggregatesByClo(List.of())
           .aggregatesByPi(List.of())
           .aggregatesByPlo(List.of())
@@ -357,7 +351,6 @@ class CalculationQueryHelper {
           .failedRuns(failedRuns)
           .runningRuns(runningRuns)
           .latestSuccessfulRun(null)
-          .aggregatesByAssessmentClo(List.of())
           .aggregatesByClo(List.of())
           .aggregatesByPi(List.of())
           .aggregatesByPlo(List.of())
@@ -373,9 +366,6 @@ class CalculationQueryHelper {
             .get(0);
 
     List<AggregateResult> allAggregates = aggregateResultRepository.findByRunId(latest.getId());
-    List<AggregateResultResponse> assessmentCloAggregates =
-        responseAssembler.toAggregateResponses(
-            filterAggregatesByLevel(allAggregates, ResultLevel.ASSESSMENT_CLO, principal));
     List<AggregateResultResponse> cloAggregates =
         responseAssembler.toAggregateResponses(
             filterAggregatesByLevel(allAggregates, ResultLevel.CLO, principal));
@@ -393,7 +383,6 @@ class CalculationQueryHelper {
         .failedRuns(failedRuns)
         .runningRuns(runningRuns)
         .latestSuccessfulRun(latestResponse)
-        .aggregatesByAssessmentClo(assessmentCloAggregates)
         .aggregatesByClo(cloAggregates)
         .aggregatesByPi(piAggregates)
         .aggregatesByPlo(ploAggregates)

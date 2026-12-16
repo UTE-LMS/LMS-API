@@ -320,8 +320,8 @@ class CalculationAndReportIntegrationTest extends IntegrationTestBase {
             .andExpect(jsonPath("$.sectionCodes[0]").value(section.getCode()))
             .andExpect(jsonPath("$.courseCode").value(course.getCode()))
             .andExpect(jsonPath("$.courseName").value(course.getName()))
-            .andExpect(jsonPath("$.studentResultCount").value(8))
-            .andExpect(jsonPath("$.aggregateResultCount").value(4))
+            .andExpect(jsonPath("$.studentResultCount").value(6))
+            .andExpect(jsonPath("$.aggregateResultCount").value(3))
             .andReturn();
     createdRunId = JsonPath.read(runRes.getResponse().getContentAsString(), "$.id");
 
@@ -340,8 +340,8 @@ class CalculationAndReportIntegrationTest extends IntegrationTestBase {
         .andExpect(jsonPath("$.content[0].termCode").value(term.getCode()))
         .andExpect(jsonPath("$.content[0].sectionCodes[0]").value(section.getCode()))
         .andExpect(jsonPath("$.content[0].courseCode").value(course.getCode()))
-        .andExpect(jsonPath("$.content[0].studentResultCount").value(8))
-        .andExpect(jsonPath("$.content[0].aggregateResultCount").value(4))
+        .andExpect(jsonPath("$.content[0].studentResultCount").value(6))
+        .andExpect(jsonPath("$.content[0].aggregateResultCount").value(3))
         .andExpect(jsonPath("$.totalElements").value(1));
 
     mockMvc
@@ -350,46 +350,24 @@ class CalculationAndReportIntegrationTest extends IntegrationTestBase {
         .andExpect(jsonPath("$.id").value(createdRunId))
         .andExpect(jsonPath("$.programCode").value(program.getCode()))
         .andExpect(jsonPath("$.sectionCodes[0]").value(section.getCode()))
-        .andExpect(jsonPath("$.studentResultCount").value(8))
-        .andExpect(jsonPath("$.aggregateResultCount").value(4));
+        .andExpect(jsonPath("$.studentResultCount").value(6))
+        .andExpect(jsonPath("$.aggregateResultCount").value(3));
 
     mockMvc
         .perform(getAs(qaToken, "/api/v1/calculation-runs?size=0"))
         .andExpect(status().isBadRequest());
 
-    // Kiểm tra aggregate ASSESSMENT_CLO (có đủ assessmentName/Type, sectionCode, courseCode/Name,
-    // termCode, programCode/Version)
+    // Kiểm tra mức độ đạt CLO hiển thị trực tiếp ngay trong bài kiểm tra (ADR 0024)
     mockMvc
-        .perform(
-            getAs(
-                qaToken,
-                "/api/v1/calculation-runs/{id}/aggregate-results?level=ASSESSMENT_CLO",
-                createdRunId))
+        .perform(getAs(qaToken, "/api/v1/assessments/{id}/attainment", assessment.getId()))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.content[0].sectionCode").value(section.getCode()))
-        .andExpect(jsonPath("$.content[0].courseCode").value(course.getCode()))
-        .andExpect(jsonPath("$.content[0].courseName").value(course.getName()))
-        .andExpect(jsonPath("$.content[0].termCode").value(term.getCode()))
-        .andExpect(jsonPath("$.content[0].assessmentName").value("Giữa kỳ"))
-        .andExpect(jsonPath("$.content[0].assessmentType").value("MIDTERM"))
-        .andExpect(jsonPath("$.content[0].programCode").value(program.getCode()))
-        .andExpect(jsonPath("$.content[0].programVersion").value(pv.getVersion()));
-
-    // Kiểm tra student-results ASSESSMENT_CLO
-    mockMvc
-        .perform(
-            getAs(
-                qaToken,
-                "/api/v1/calculation-runs/{id}/student-results?level=ASSESSMENT_CLO",
-                createdRunId))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.content[0].sectionCode").value(section.getCode()))
-        .andExpect(jsonPath("$.content[0].courseCode").value(course.getCode()))
-        .andExpect(jsonPath("$.content[0].termCode").value(term.getCode()))
-        .andExpect(jsonPath("$.content[0].assessmentName").value("Giữa kỳ"))
-        .andExpect(jsonPath("$.content[0].assessmentType").value("MIDTERM"))
-        .andExpect(jsonPath("$.content[0].programCode").value(program.getCode()))
-        .andExpect(jsonPath("$.content[0].programVersion").value(pv.getVersion()));
+        .andExpect(jsonPath("$.assessmentId").value(assessment.getId()))
+        .andExpect(jsonPath("$.assessmentName").value("Giữa kỳ"))
+        .andExpect(jsonPath("$.attainmentSummary.enrolledCount").value(2))
+        .andExpect(jsonPath("$.attainmentSummary.byClo", hasSize(1)))
+        .andExpect(jsonPath("$.attainmentSummary.byClo[0].passed").value(1))
+        .andExpect(jsonPath("$.attainmentSummary.byClo[0].insufficientData").value(1))
+        .andExpect(jsonPath("$.studentResults.totalElements").value(2));
 
     // Kiểm tra aggregate PLO (1 passed / 2 enrolled -> passRateOfEnrolled = 0.5, dataCompleteness =
     // 0.5)
@@ -486,7 +464,37 @@ class CalculationAndReportIntegrationTest extends IntegrationTestBase {
         .perform(postAs(qaToken, "/api/v1/reports/{id}/export?format=pdf", null, createdReportId))
         .andExpect(status().isBadRequest());
 
-    // Truy vết ngược: PLO student_result -> PI -> CLO -> ASSESSMENT_CLO -> SCORE -> ImportBatch
+    // Truy vết ngược: PLO -> PI -> CLO -> ASSESSMENT_CLO_RESULT -> SCORE -> ImportBatch
+    MvcResult cloSrRes =
+        mockMvc
+            .perform(
+                getAs(
+                    qaToken,
+                    "/api/v1/calculation-runs/{id}/student-results?level=CLO",
+                    createdRunId))
+            .andExpect(status().isOk())
+            .andReturn();
+    String cloResultId =
+        JsonPath.read(
+                cloSrRes.getResponse().getContentAsString(),
+                "$.content[?(@.status=='COMPUTED')].id")
+            .toString()
+            .replaceAll("[\\[\\]\"]", "");
+    MvcResult cloTraceRes =
+        mockMvc
+            .perform(getAs(qaToken, "/api/v1/trace/student-results/{id}", cloResultId))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.level").value("CLO"))
+            .andExpect(jsonPath("$.inputs", hasSize(1)))
+            .andExpect(jsonPath("$.inputs[0].sourceType").value("ASSESSMENT_CLO_RESULT"))
+            .andReturn();
+    String acrId =
+        JsonPath.read(cloTraceRes.getResponse().getContentAsString(), "$.inputs[0].refId");
+    mockMvc
+        .perform(getAs(qaToken, "/api/v1/trace/assessment-clo-results/{id}", acrId))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.assessmentId").value(assessment.getId()))
+        .andExpect(jsonPath("$.inputs", hasSize(1)));
     MvcResult ploSrRes =
         mockMvc
             .perform(

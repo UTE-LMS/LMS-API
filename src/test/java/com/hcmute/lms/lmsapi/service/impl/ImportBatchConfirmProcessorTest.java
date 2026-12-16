@@ -57,6 +57,7 @@ class ImportBatchConfirmProcessorTest {
   @Mock private UserRepository userRepository;
   @Mock private ImportBatchMapper batchMapper;
   @Mock private AuditService auditService;
+  @Mock private AssessmentAttainmentProcessor attainmentProcessor;
   @Mock private MongoTemplate mongoTemplate;
 
   private ImportBatchConfirmProcessor processor;
@@ -84,6 +85,7 @@ class ImportBatchConfirmProcessorTest {
             userRepository,
             batchMapper,
             auditService,
+            attainmentProcessor,
             mongoTemplate);
     batchId = new ObjectId().toHexString();
     sectionId = new ObjectId().toHexString();
@@ -308,6 +310,7 @@ class ImportBatchConfirmProcessorTest {
         .containsEntry("overwrittenCount", 1)
         .containsEntry("changedCount", 0);
     assertThat((List<Map<String, Object>>) beforeCap.getValue().get("changes")).isEmpty();
+    verify(attainmentProcessor).recalculateAndSave(eq(section()), any(Assessment.class), any());
     verifyNoInteractions(studentRepository, cloRepository, userRepository);
   }
 }

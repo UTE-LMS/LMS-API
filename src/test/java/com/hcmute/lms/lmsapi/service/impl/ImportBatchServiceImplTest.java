@@ -67,6 +67,7 @@ class ImportBatchServiceImplTest {
   @Mock private ScoreRowValidator rowValidator;
   @Mock private ImportBatchMapper batchMapper;
   @Mock private AuditService auditService;
+  @Mock private AssessmentAttainmentProcessor attainmentProcessor;
   @Mock private MongoTemplate mongoTemplate;
   @Mock private UserRepository userRepository;
 
@@ -92,6 +93,7 @@ class ImportBatchServiceImplTest {
             userRepository,
             batchMapper,
             auditService,
+            attainmentProcessor,
             mongoTemplate);
     service =
         new ImportBatchServiceImpl(

@@ -27,9 +27,9 @@ Các bất biến dưới đây **chính là** mục tiêu đã thống nhất; 
   - Một câu hỏi có thể đánh giá 1 hoặc nhiều CLO; từng cặp `(itemId, cloId)` có `maxScore` riêng trong `outcomeMappings` và được tách thành cột riêng trong tệp CSV mẫu.
   - Khóa duy nhất của `scores`: `{ sectionId, assessmentId, itemId, cloId, studentId }`.
   - **Sinh viên vắng thi hoặc bỏ trống câu hỏi:** ghi nhận trực tiếp `rawScore = 0.0` (đã bỏ `scores.status` và `missingDataPolicy`).
-- **Chuỗi công thức 4 cấp độ (`RESULT_LEVELS = ['ASSESSMENT_CLO', 'CLO', 'PI', 'PLO']`):**
-  1. **Cấp độ 1 (`level = ASSESSMENT_CLO`, `assessmentId != null`):** $CLO_{s,p,j} = \frac{Score_{s,p,j}}{MaxScore_{p,j}} \in [0, 1]$, so với $\text{PassThreshold}(CLO_j)$. Mẫu số thống kê lớp là $N_{\text{section}}$ (sĩ số sinh viên `ENROLLED`).
-  2. **Cấp độ 2 (`level = CLO`, `assessmentId = null`):** $Value(CLO_{s,j}) = \sum_{p \in P(CLO_j)} W_{p,j} \times CLO_{s,p,j}$ (bắt buộc $\sum_{p \in P(CLO_j)} W_{p,j} = 1.0$ khi tổng hợp học phần), so với $\text{PassThreshold}(CLO_j)$. Mẫu số thống kê lớp là $N_{\text{section}}$.
+- **Chuỗi công thức chuẩn đầu ra (ADR 0024: tách mức đạt bài kiểm tra sang `assessment_clo_results`; `RESULT_LEVELS = ['CLO', 'PI', 'PLO']`):**
+  1. **Mức bài kiểm tra (`assessment_clo_results` + `assessments.attainmentSummary`, tự tính khi xác nhận import điểm):** $CLO_{s,p,j} = \frac{Score_{s,p,j}}{MaxScore_{p,j}} \in [0, 1]$, so với $\text{PassThreshold}(CLO_j)$. Mẫu số thống kê lớp là $N_{\text{section}}$ (sĩ số sinh viên `ENROLLED`).
+  2. **Cấp độ `CLO` (`level = CLO`, `assessmentId = null`):** $Value(CLO_{s,j}) = \sum_{p \in P(CLO_j)} W_{p,j} \times CLO_{s,p,j}$ (đọc trực tiếp từ `assessment_clo_results`, bắt buộc $\sum_{p \in P(CLO_j)} W_{p,j} = 1.0$ khi tổng hợp học phần), so với $\text{PassThreshold}(CLO_j)$. Mẫu số thống kê lớp là $N_{\text{section}}$.
   3. **Cấp độ 3 (`level = PI`):** Tổng hợp từ các CLO của một hoặc nhiều học phần mà sinh viên $s$ đã học ($\text{Evaluated}(s, PI_m)$; nếu học lại/học trễ học phần $c$ thì chọn **đúng một lần học gần nhất theo môn** trong phạm vi lần chạy rồi lấy kết quả của **chính đề cương thuộc lần học đó** — hai thế hệ CLO của cùng môn không cộng dồn vào một PI; lần học gần nhất thiếu dữ liệu thì môn không đóng góp, không fallback điểm cũ; `requiredCount` đếm link của đúng thế hệ đã chọn cho từng sinh viên — xem `doc/dac-ta-tinh-pi-theo-lan-hoc-gan-nhat-va-the-he-clo.md`, ADR 0021) theo công thức trung bình có trọng số chuẩn hóa:
      $$Value(PI_{s,m}) = \frac{\sum_{(c, j) \in \text{Evaluated}(s, PI_m)} W_{CLO_{c,j} \to PI_m} \times Value(CLO_{s,c,j})}{\sum_{(c, j) \in \text{Evaluated}(s, PI_m)} W_{CLO_{c,j} \to PI_m}}$$
      so với $\text{PassThreshold}(PI_m)$. Mẫu số thống kê cấp khóa/CTĐT là $N_{\text{cohort}}$.
@@ -53,7 +53,7 @@ Các bất biến dưới đây **chính là** mục tiêu đã thống nhất; 
 - Mọi dữ liệu và kết quả gắn phiên bản: `programVersionId`, `syllabusId`. Bài đánh giá cấp lớp (`SECTION`) khi đã khóa (`LOCKED` / `SCORE_ENTERED`) bị cấm sửa `items`.
 - Truy vết được từ kết quả → `inputs[]` → `scores` → `import_batches` + số dòng trong file gốc.
 - Sửa điểm, xác nhận nhập, khóa/mở khóa ma trận, chạy tính, đăng nhập đều ghi `audit_logs` (trước/sau, lý do).
-- ML, Ngân hàng câu hỏi và bảng `measurement_rules` rời rạc **đã loại bỏ**. Hệ thống gồm **25 collection chính** (`doc/database_import.js`).
+- ML, Ngân hàng câu hỏi và bảng `measurement_rules` rời rạc **đã loại bỏ**. Hệ thống gồm **26 collection chính** (`doc/database_import.js`, thêm `assessment_clo_results` theo ADR 0024).
 
 ## Riêng tư
 
