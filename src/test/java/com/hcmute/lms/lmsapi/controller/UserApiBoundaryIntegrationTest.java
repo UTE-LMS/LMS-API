@@ -238,7 +238,9 @@ class UserApiBoundaryIntegrationTest extends IntegrationTestBase {
             + username
             + "@itest.invalid\",\"password\":\""
             + VALID_PASSWORD
-            + "\",\"fullName\":\"x\",\"roles\":[\"VICE_DEAN\"],"
+            + "\",\"fullName\":\"x\",\"facultyId\":\""
+            + faculty.getId()
+            + "\",\"roles\":[\"VICE_DEAN\"],"
             + "\"status\":\"LOCKED\",\"tokenVersion\":99,\"passwordHash\":\"chu-nghia-gia\","
             + "\"id\":\""
             + forgedId

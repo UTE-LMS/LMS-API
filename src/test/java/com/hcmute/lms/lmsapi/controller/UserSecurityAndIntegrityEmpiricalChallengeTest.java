@@ -8,11 +8,13 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.hcmute.lms.lmsapi.document.Faculty;
 import com.hcmute.lms.lmsapi.document.User;
 import com.hcmute.lms.lmsapi.dto.auth.LoginRequest;
 import com.hcmute.lms.lmsapi.dto.auth.UpdateUserStatusRequest;
 import com.hcmute.lms.lmsapi.enums.Role;
 import com.hcmute.lms.lmsapi.enums.UserStatus;
+import com.hcmute.lms.lmsapi.repository.FacultyRepository;
 import com.hcmute.lms.lmsapi.repository.UserRepository;
 import com.hcmute.lms.lmsapi.service.AuthSessionService;
 import com.hcmute.lms.lmsapi.support.ApiTestSupport;
@@ -61,10 +63,13 @@ public class UserSecurityAndIntegrityEmpiricalChallengeTest {
   private static final String TARGET_USERNAME = PREFIX + "target";
   private static final String CREATED_USERNAME = PREFIX + "created";
   private static final String RAW_PASSWORD = "ChallengePassword123!";
+  private static final String TEST_FACULTY_CODE = "CH_PR4_2_FAC";
 
   @Autowired private WebApplicationContext context;
 
   @Autowired private UserRepository userRepository;
+
+  @Autowired private FacultyRepository facultyRepository;
 
   @Autowired private MongoTemplate mongoTemplate;
 
@@ -77,6 +82,7 @@ public class UserSecurityAndIntegrityEmpiricalChallengeTest {
   private MockMvc mockMvc;
 
   private User targetUser;
+  private Faculty testFaculty;
   private String adminToken;
 
   @BeforeEach
@@ -87,6 +93,16 @@ public class UserSecurityAndIntegrityEmpiricalChallengeTest {
             .build();
 
     cleanupData();
+
+    testFaculty =
+        facultyRepository.save(
+            Faculty.builder()
+                .code(TEST_FACULTY_CODE)
+                .name("[DỮ LIỆU THỬ NGHIỆM] Khoa Challenger PR4.2")
+                .isActive(true)
+                .createdAt(Instant.now())
+                .updatedAt(Instant.now())
+                .build());
 
     // 1. Tạo ADMIN test user
     userRepository.save(
@@ -112,6 +128,7 @@ public class UserSecurityAndIntegrityEmpiricalChallengeTest {
                 .fullName("[DỮ LIỆU THỬ NGHIỆM] Challenger Target")
                 .status(UserStatus.ACTIVE)
                 .tokenVersion(0L)
+                .facultyId(testFaculty.getId())
                 .roles(List.of(Role.LECTURER))
                 .createdAt(Instant.now())
                 .updatedAt(Instant.now())
@@ -130,6 +147,7 @@ public class UserSecurityAndIntegrityEmpiricalChallengeTest {
     // Xóa sạch toàn bộ người dùng thử nghiệm theo tiền tố PREFIX
     mongoTemplate.remove(new Query(Criteria.where("username").regex("^" + PREFIX)), "users");
     mongoTemplate.remove(new Query(Criteria.where("email").regex("^" + PREFIX)), "users");
+    facultyRepository.findByCode(TEST_FACULTY_CODE).ifPresent(facultyRepository::delete);
   }
 
   private String obtainAccessToken(String username, String password) throws Exception {
@@ -156,12 +174,13 @@ public class UserSecurityAndIntegrityEmpiricalChallengeTest {
                         "username": "%s",\
                         "email": "%starget_updated@hcmute.edu.vn",\
                         "fullName": "Victim Updated Name",\
+                        "facultyId": "%s",\
                         "roles": [\
                             "LECTURER"\
                         ]\
                     }\
                     """
-              .formatted(tamperedUsername, PREFIX);
+              .formatted(tamperedUsername, PREFIX, testFaculty.getId());
 
       mockMvc
           .perform(
@@ -210,12 +229,13 @@ public class UserSecurityAndIntegrityEmpiricalChallengeTest {
                         "passwordHash": "$2a$10$maliciousFakeHashValueHere1234567890abcdef",\
                         "email": "%starget_pw@hcmute.edu.vn",\
                         "fullName": "Tamper PW Name",\
+                        "facultyId": "%s",\
                         "roles": [\
                             "LECTURER"\
                         ]\
                     }\
                     """
-              .formatted(maliciousPassword, PREFIX);
+              .formatted(maliciousPassword, PREFIX, testFaculty.getId());
 
       mockMvc
           .perform(
@@ -256,12 +276,13 @@ public class UserSecurityAndIntegrityEmpiricalChallengeTest {
                         "tokenVersion": 9999,\
                         "email": "%starget_ver@hcmute.edu.vn",\
                         "fullName": "Tamper Version Name",\
+                        "facultyId": "%s",\
                         "roles": [\
                             "LECTURER"\
                         ]\
                     }\
                     """
-              .formatted(PREFIX);
+              .formatted(PREFIX, testFaculty.getId());
 
       mockMvc
           .perform(
@@ -289,12 +310,13 @@ public class UserSecurityAndIntegrityEmpiricalChallengeTest {
                         "id": "%s",\
                         "email": "%starget_id@hcmute.edu.vn",\
                         "fullName": "Tamper ID Name",\
+                        "facultyId": "%s",\
                         "roles": [\
                             "LECTURER"\
                         ]\
                     }\
                     """
-              .formatted(fakeId, PREFIX);
+              .formatted(fakeId, PREFIX, testFaculty.getId());
 
       mockMvc
           .perform(
