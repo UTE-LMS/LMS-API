@@ -1,8 +1,11 @@
 package com.hcmute.lms.lmsapi.service.impl;
 
 import com.hcmute.lms.lmsapi.document.Assessment;
+import com.hcmute.lms.lmsapi.document.AssessmentAttainmentSummary;
 import com.hcmute.lms.lmsapi.document.AssessmentCloResult;
+import com.hcmute.lms.lmsapi.document.AssessmentCloWeight;
 import com.hcmute.lms.lmsapi.document.AssessmentItem;
+import com.hcmute.lms.lmsapi.document.Clo;
 import com.hcmute.lms.lmsapi.document.Enrollment;
 import com.hcmute.lms.lmsapi.document.OutcomeMapping;
 import com.hcmute.lms.lmsapi.document.Score;
@@ -11,6 +14,7 @@ import com.hcmute.lms.lmsapi.dto.common.PageResponse;
 import com.hcmute.lms.lmsapi.dto.score.AssessmentScoreItemResponse;
 import com.hcmute.lms.lmsapi.dto.score.AssessmentScorePageResponse;
 import com.hcmute.lms.lmsapi.dto.score.AssessmentScoreTemplate;
+import com.hcmute.lms.lmsapi.dto.score.StudentCloAttainmentDto;
 import com.hcmute.lms.lmsapi.enums.AssessmentScope;
 import com.hcmute.lms.lmsapi.enums.AssessmentStatus;
 import com.hcmute.lms.lmsapi.enums.EnrollmentStatus;
@@ -28,8 +32,10 @@ import com.hcmute.lms.lmsapi.util.CsvUtils;
 import com.hcmute.lms.lmsapi.util.ObjectIdUtils;
 import com.hcmute.lms.lmsapi.util.PageableValidationUtils;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -158,10 +164,18 @@ class AssessmentScoreQueryHelper {
     List<AssessmentScoreItemResponse> filtered =
         filterScores(loadScoresForAssessment(assessment), search);
     String sectionCode = resolveSectionCode(assessment);
-    List<AssessmentScorePageResponse.ItemColumn> itemColumns = buildItemColumns(assessment);
+    Map<String, Clo> cloMap = loadCloMap(collectOrderedCloIds(assessment));
+    List<AssessmentScorePageResponse.ItemColumn> itemColumns = buildItemColumns(assessment, cloMap);
     if (filtered.isEmpty()) {
+      List<AssessmentScorePageResponse.CloColumn> cloColumns =
+          buildCloColumns(assessment, cloMap, List.of());
       return AssessmentScorePageResponse.of(
-          PageResponse.of(List.of(), page, size, 0L), sectionCode, itemColumns, Map.of());
+          PageResponse.of(List.of(), page, size, 0L),
+          sectionCode,
+          itemColumns,
+          Map.of(),
+          cloColumns,
+          Map.of());
     }
 
     Map<String, List<AssessmentScoreItemResponse>> byStudent = groupScoresByStudent(filtered);
@@ -181,22 +195,39 @@ class AssessmentScoreQueryHelper {
         }
       }
     }
-    Map<String, Boolean> studentPassed = resolveStudentPassed(assessment, pageStudentIds);
+
+    // Truy vấn batch 1 lần cho toàn bộ sinh viên trên trang hiện tại (tránh N+1 query).
+    List<AssessmentCloResult> attainmentResults =
+        loadAttainmentResultsBatch(assessment, pageStudentIds);
+    List<AssessmentScorePageResponse.CloColumn> cloColumns =
+        buildCloColumns(assessment, cloMap, attainmentResults);
+    Map<String, Boolean> studentPassed = resolveStudentPassed(pageStudentIds, attainmentResults);
+    Map<String, Map<String, StudentCloAttainmentDto>> studentCloAttainments =
+        buildStudentCloAttainments(pageStudentIds, cloColumns, attainmentResults);
+
     return AssessmentScorePageResponse.of(
         PageResponse.of(content, page, size, totalStudents),
         sectionCode,
         itemColumns,
-        studentPassed);
+        studentPassed,
+        cloColumns,
+        studentCloAttainments);
+  }
+
+  private List<AssessmentCloResult> loadAttainmentResultsBatch(
+      Assessment assessment, Set<String> studentIds) {
+    if (studentIds.isEmpty() || assessment.getSectionId() == null) {
+      return List.of();
+    }
+    return assessmentCloResultRepository.findBySectionIdAndAssessmentIdAndStudentIdIn(
+        assessment.getSectionId(), assessment.getId(), studentIds);
   }
 
   private Map<String, Boolean> resolveStudentPassed(
-      Assessment assessment, Set<String> pageStudentIds) {
-    if (pageStudentIds.isEmpty() || assessment.getSectionId() == null) {
+      Set<String> pageStudentIds, List<AssessmentCloResult> results) {
+    if (pageStudentIds.isEmpty()) {
       return Map.of();
     }
-    List<AssessmentCloResult> results =
-        assessmentCloResultRepository.findBySectionIdAndAssessmentIdAndStudentIdIn(
-            assessment.getSectionId(), assessment.getId(), pageStudentIds);
     Map<String, List<AssessmentCloResult>> byStudent = new HashMap<>();
     for (AssessmentCloResult r : results) {
       if (r.getStudentId() != null) {
@@ -222,11 +253,172 @@ class AssessmentScoreQueryHelper {
         target.put(studentId, Boolean.FALSE);
         return;
       }
-      if (r.getPassed() == null || r.getStatus() == ResultStatus.INSUFFICIENT_DATA) {
+      if (r.getPassed() == null
+          || r.getStatus() == ResultStatus.INSUFFICIENT_DATA
+          || r.getStatus() == ResultStatus.NOT_APPLICABLE) {
         hasInsufficient = true;
       }
     }
     target.put(studentId, hasInsufficient ? null : Boolean.TRUE);
+  }
+
+  private Map<String, Map<String, StudentCloAttainmentDto>> buildStudentCloAttainments(
+      Set<String> pageStudentIds,
+      List<AssessmentScorePageResponse.CloColumn> cloColumns,
+      List<AssessmentCloResult> results) {
+    if (results.isEmpty() || pageStudentIds.isEmpty()) {
+      return Map.of();
+    }
+    Map<String, Map<String, AssessmentCloResult>> byStudentClo = indexResultsByStudentClo(results);
+    Map<String, Map<String, StudentCloAttainmentDto>> attainments = new LinkedHashMap<>();
+    for (String studentId : pageStudentIds) {
+      Map<String, AssessmentCloResult> studentClos = byStudentClo.get(studentId);
+      if (studentClos == null || studentClos.isEmpty()) {
+        continue;
+      }
+      Map<String, StudentCloAttainmentDto> ordered = new LinkedHashMap<>();
+      for (AssessmentScorePageResponse.CloColumn col : cloColumns) {
+        AssessmentCloResult r = studentClos.get(col.getCloId());
+        if (r != null) {
+          ordered.put(col.getCloId(), toStudentCloAttainmentDto(r));
+        }
+      }
+      for (Map.Entry<String, AssessmentCloResult> extra : studentClos.entrySet()) {
+        ordered.putIfAbsent(extra.getKey(), toStudentCloAttainmentDto(extra.getValue()));
+      }
+      attainments.put(studentId, ordered);
+    }
+    return attainments;
+  }
+
+  private Map<String, Map<String, AssessmentCloResult>> indexResultsByStudentClo(
+      List<AssessmentCloResult> results) {
+    Map<String, Map<String, AssessmentCloResult>> byStudentClo = new HashMap<>();
+    for (AssessmentCloResult r : results) {
+      if (r.getStudentId() != null && r.getCloId() != null) {
+        byStudentClo
+            .computeIfAbsent(r.getStudentId(), k -> new LinkedHashMap<>())
+            .put(r.getCloId(), r);
+      }
+    }
+    return byStudentClo;
+  }
+
+  private StudentCloAttainmentDto toStudentCloAttainmentDto(AssessmentCloResult r) {
+    return StudentCloAttainmentDto.builder()
+        .resultId(r.getId())
+        .status(r.getStatus())
+        .value(r.getValue())
+        .passThreshold(r.getPassThreshold())
+        .passed(r.getPassed())
+        .build();
+  }
+
+  private Set<String> collectOrderedCloIds(Assessment assessment) {
+    Set<String> cloIds = new LinkedHashSet<>();
+    if (assessment.getItems() != null) {
+      for (AssessmentItem item : assessment.getItems()) {
+        if (item.getOutcomeMappings() != null) {
+          for (OutcomeMapping mapping : item.getOutcomeMappings()) {
+            addIfNotBlank(cloIds, mapping.getCloId());
+          }
+        }
+      }
+    }
+    if (assessment.getCloWeights() != null) {
+      for (AssessmentCloWeight cw : assessment.getCloWeights()) {
+        addIfNotBlank(cloIds, cw.getCloId());
+      }
+    }
+    if (assessment.getAttainmentSummary() != null
+        && assessment.getAttainmentSummary().getByClo() != null) {
+      for (AssessmentAttainmentSummary.CloAttainment cloAttainment :
+          assessment.getAttainmentSummary().getByClo()) {
+        addIfNotBlank(cloIds, cloAttainment.getCloId());
+      }
+    }
+    return cloIds;
+  }
+
+  private static void addIfNotBlank(Set<String> target, String value) {
+    if (value != null && !value.isBlank()) {
+      target.add(value);
+    }
+  }
+
+  private Map<String, Clo> loadCloMap(Collection<String> cloIds) {
+    if (cloIds == null || cloIds.isEmpty()) {
+      return Map.of();
+    }
+    Map<String, Clo> cloMap = new HashMap<>();
+    cloRepository.findAllById(cloIds).forEach(clo -> cloMap.put(clo.getId(), clo));
+    return cloMap;
+  }
+
+  private List<AssessmentScorePageResponse.CloColumn> buildCloColumns(
+      Assessment assessment, Map<String, Clo> cloMap, List<AssessmentCloResult> results) {
+    Set<String> orderedCloIds = collectOrderedCloIds(assessment);
+    if (results != null) {
+      for (AssessmentCloResult r : results) {
+        addIfNotBlank(orderedCloIds, r.getCloId());
+      }
+    }
+    if (orderedCloIds.isEmpty()) {
+      return List.of();
+    }
+
+    Map<String, Double> summaryThresholds = new HashMap<>();
+    if (assessment.getAttainmentSummary() != null
+        && assessment.getAttainmentSummary().getByClo() != null) {
+      for (AssessmentAttainmentSummary.CloAttainment c :
+          assessment.getAttainmentSummary().getByClo()) {
+        if (c.getCloId() != null && c.getPassThreshold() != null) {
+          summaryThresholds.put(c.getCloId(), c.getPassThreshold());
+        }
+      }
+    }
+
+    Map<String, Double> resultThresholds = new HashMap<>();
+    if (results != null) {
+      for (AssessmentCloResult r : results) {
+        if (r.getCloId() != null && r.getPassThreshold() != null) {
+          resultThresholds.putIfAbsent(r.getCloId(), r.getPassThreshold());
+        }
+      }
+    }
+
+    List<AssessmentScorePageResponse.CloColumn> columns = new ArrayList<>(orderedCloIds.size());
+    for (String cloId : orderedCloIds) {
+      Clo clo = cloMap.get(cloId);
+      Double passThreshold =
+          resolveCloPassThreshold(cloId, clo, summaryThresholds, resultThresholds);
+      columns.add(
+          AssessmentScorePageResponse.CloColumn.builder()
+              .cloId(cloId)
+              .cloCode(clo != null ? clo.getCode() : null)
+              .passThreshold(passThreshold)
+              .build());
+    }
+    return columns;
+  }
+
+  private Double resolveCloPassThreshold(
+      String cloId,
+      Clo clo,
+      Map<String, Double> summaryThresholds,
+      Map<String, Double> resultThresholds) {
+    Double fromSummary = summaryThresholds.get(cloId);
+    if (fromSummary != null) {
+      return fromSummary;
+    }
+    Double fromResult = resultThresholds.get(cloId);
+    if (fromResult != null) {
+      return fromResult;
+    }
+    if (clo != null && clo.getMeasurement() != null) {
+      return clo.getMeasurement().getDefaultPassThreshold();
+    }
+    return null;
   }
 
   private String resolveSectionCode(Assessment assessment) {
@@ -239,24 +431,25 @@ class AssessmentScoreQueryHelper {
         .orElse(null);
   }
 
-  private List<AssessmentScorePageResponse.ItemColumn> buildItemColumns(Assessment assessment) {
+  private List<AssessmentScorePageResponse.ItemColumn> buildItemColumns(
+      Assessment assessment, Map<String, Clo> cloMap) {
     List<AssessmentItem> items = assessment.getItems();
     if (items == null || items.isEmpty()) {
       return List.of();
     }
-    Map<String, String> cloCodeMap = itemValidator.resolveCloCodeMap(items);
     List<AssessmentScorePageResponse.ItemColumn> columns = new ArrayList<>();
     for (AssessmentItem item : items) {
       if (item.getOutcomeMappings() == null) {
         continue;
       }
       for (OutcomeMapping mapping : item.getOutcomeMappings()) {
+        Clo clo = cloMap.get(mapping.getCloId());
         columns.add(
             AssessmentScorePageResponse.ItemColumn.builder()
                 .itemId(item.getId())
                 .itemCode(item.getCode())
                 .cloId(mapping.getCloId())
-                .cloCode(cloCodeMap.get(mapping.getCloId()))
+                .cloCode(clo != null ? clo.getCode() : null)
                 .maxScore(mapping.getMaxScore())
                 .build());
       }
@@ -270,12 +463,25 @@ class AssessmentScoreQueryHelper {
     List<AssessmentScoreItemResponse> filtered =
         filterScores(loadScoresForAssessment(assessment), search);
     List<ScoreColumn> columns = buildScoreColumns(assessment);
+    Map<String, List<AssessmentScoreItemResponse>> byStudent = groupScoresByStudent(filtered);
+
+    Set<String> exportedStudentIds =
+        byStudent.keySet().stream()
+            .filter(id -> id != null && !id.isBlank())
+            .collect(Collectors.toCollection(LinkedHashSet::new));
+    List<AssessmentCloResult> attainmentResults =
+        loadAttainmentResultsBatch(assessment, exportedStudentIds);
+    Map<String, Clo> cloMap = loadCloMap(collectOrderedCloIds(assessment));
+    List<AssessmentScorePageResponse.CloColumn> cloColumns =
+        buildCloColumns(assessment, cloMap, attainmentResults);
+    Map<String, Map<String, AssessmentCloResult>> attainmentByStudentClo =
+        indexResultsByStudentClo(attainmentResults);
 
     StringBuilder sb = new StringBuilder();
-    appendCsvHeader(sb, columns);
+    appendCsvExportHeader(sb, columns, cloColumns);
 
-    Map<String, List<AssessmentScoreItemResponse>> byStudent = groupScoresByStudent(filtered);
-    for (List<AssessmentScoreItemResponse> studentScores : byStudent.values()) {
+    for (Map.Entry<String, List<AssessmentScoreItemResponse>> entry : byStudent.entrySet()) {
+      List<AssessmentScoreItemResponse> studentScores = entry.getValue();
       AssessmentScoreItemResponse first = studentScores.get(0);
       sb.append(CsvUtils.escapeCsv(first.getStudentCode() != null ? first.getStudentCode() : ""));
       sb.append(',');
@@ -292,12 +498,66 @@ class AssessmentScoreQueryHelper {
           sb.append(CsvUtils.escapeCsv(formatScore(raw)));
         }
       }
+
+      Map<String, AssessmentCloResult> studentClos =
+          attainmentByStudentClo.getOrDefault(entry.getKey(), Map.of());
+      for (AssessmentScorePageResponse.CloColumn cloCol : cloColumns) {
+        AssessmentCloResult acr = studentClos.get(cloCol.getCloId());
+        sb.append(',').append(CsvUtils.escapeCsv(formatCloPercent(acr)));
+        sb.append(',').append(CsvUtils.escapeCsv(formatCloOutcome(acr)));
+      }
       sb.append("\r\n");
     }
 
     byte[] content = sb.toString().getBytes(StandardCharsets.UTF_8);
     String fileName = CsvUtils.sanitizeFileName(assessment.getCode(), "assessment") + "-scores.csv";
     return new AssessmentScoreTemplate(fileName, content);
+  }
+
+  private void appendCsvExportHeader(
+      StringBuilder sb,
+      List<ScoreColumn> columns,
+      List<AssessmentScorePageResponse.CloColumn> cloColumns) {
+    sb.append('\uFEFF'); // UTF-8 BOM
+    sb.append("MaSV,HoTen");
+    for (ScoreColumn col : columns) {
+      sb.append(',').append(CsvUtils.escapeCsv(col.header()));
+    }
+    for (AssessmentScorePageResponse.CloColumn cloCol : cloColumns) {
+      String label =
+          cloCol.getCloCode() != null && !cloCol.getCloCode().isBlank()
+              ? cloCol.getCloCode()
+              : cloCol.getCloId();
+      sb.append(',').append(CsvUtils.escapeCsv(label + " (%)"));
+      sb.append(',').append(CsvUtils.escapeCsv(label + " (Kết quả)"));
+    }
+    sb.append("\r\n");
+  }
+
+  private String formatCloPercent(AssessmentCloResult acr) {
+    if (acr == null || acr.getStatus() != ResultStatus.COMPUTED || acr.getValue() == null) {
+      return "-";
+    }
+    return BigDecimal.valueOf(acr.getValue())
+            .multiply(BigDecimal.valueOf(100))
+            .setScale(2, RoundingMode.HALF_UP)
+            .stripTrailingZeros()
+            .toPlainString()
+        + "%";
+  }
+
+  private String formatCloOutcome(AssessmentCloResult acr) {
+    if (acr == null || acr.getStatus() == null) {
+      return "-";
+    }
+    return switch (acr.getStatus()) {
+      case INSUFFICIENT_DATA -> "Thiếu dữ liệu";
+      case NOT_APPLICABLE -> "Không áp dụng";
+      case COMPUTED ->
+          Boolean.TRUE.equals(acr.getPassed())
+              ? "Đạt"
+              : Boolean.FALSE.equals(acr.getPassed()) ? "Chưa đạt" : "-";
+    };
   }
 
   private List<AssessmentScoreItemResponse> filterScores(
