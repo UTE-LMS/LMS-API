@@ -32,6 +32,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -313,6 +314,17 @@ public class CourseServiceImpl implements CourseService {
           throw new BusinessRuleViolationException(
               "USER_NOT_LECTURER",
               "Người dùng [" + u.getUsername() + "] không có vai trò LECTURER");
+        }
+        if (course.getFacultyId() != null
+            && !course.getFacultyId().isBlank()
+            && !Objects.equals(u.getFacultyId(), course.getFacultyId())) {
+          throw new BusinessRuleViolationException(
+              "LECTURER_FACULTY_MISMATCH",
+              "Giảng viên ["
+                  + u.getUsername()
+                  + "] không thuộc cùng Khoa quản lý học phần ["
+                  + course.getCode()
+                  + "]");
         }
       }
     }

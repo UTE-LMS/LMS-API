@@ -69,7 +69,10 @@ class UserServiceImplTest {
   private static final String ADMIN_ID = "671dcba5f123456789abcd01";
   private static final String TARGET_USER_ID = "671dcba5f123456789abcd02";
   private static final String OTHER_ADMIN_ID = "671dcba5f123456789abcd03";
+  private static final String FACULTY_ID = "671dcba5f123456789abcd10";
+  private static final String OTHER_FACULTY_ID = "671dcba5f123456789abcd11";
 
+  private Faculty sampleFaculty;
   private User sampleTargetUser;
   private UserResponse sampleUserResponse;
 
@@ -87,12 +90,16 @@ class UserServiceImplTest {
             passwordPolicyValidator,
             userImportHelper);
 
+    sampleFaculty =
+        Faculty.builder().id(FACULTY_ID).code("FIT").name("Khoa CNTT").isActive(true).build();
+
     sampleTargetUser =
         User.builder()
             .id(TARGET_USER_ID)
             .username("target_user")
             .email("target@hcmute.edu.vn")
             .fullName("Target User")
+            .facultyId(FACULTY_ID)
             .status(UserStatus.ACTIVE)
             .tokenVersion(0L)
             .roles(List.of(Role.LECTURER))
@@ -123,11 +130,13 @@ class UserServiceImplTest {
               .email(" NEW_USER@HCMUTE.EDU.VN ")
               .password("ValidPassword123!")
               .fullName("New User")
+              .facultyId(FACULTY_ID)
               .roles(List.of(Role.LECTURER))
               .build();
 
       when(userRepository.existsByUsername("new_user")).thenReturn(false);
       when(userRepository.existsByEmail("new_user@hcmute.edu.vn")).thenReturn(false);
+      when(facultyRepository.findById(FACULTY_ID)).thenReturn(Optional.of(sampleFaculty));
       when(passwordEncoder.encode("ValidPassword123!")).thenReturn("hashed_password");
 
       when(userRepository.save(any(User.class)))
@@ -143,8 +152,103 @@ class UserServiceImplTest {
       UserResponse response = userService.createUser(request);
 
       assertThat(response).isNotNull();
+      ArgumentCaptor<User> savedCaptor = ArgumentCaptor.forClass(User.class);
       verify(passwordEncoder).encode("ValidPassword123!");
-      verify(userRepository).save(any(User.class));
+      verify(userRepository).save(savedCaptor.capture());
+      assertThat(savedCaptor.getValue().getFacultyId()).isEqualTo(FACULTY_ID);
+    }
+
+    @Test
+    @DisplayName("Should allow creating ADMIN user without facultyId")
+    void shouldAllowCreatingAdminWithoutFaculty() {
+      CreateUserRequest request =
+          CreateUserRequest.builder()
+              .username("admin_no_faculty")
+              .email("admin_nf@hcmute.edu.vn")
+              .password("ValidPassword123!")
+              .fullName("Admin User")
+              .roles(List.of(Role.ADMIN))
+              .build();
+
+      when(userRepository.existsByUsername("admin_no_faculty")).thenReturn(false);
+      when(userRepository.existsByEmail("admin_nf@hcmute.edu.vn")).thenReturn(false);
+      when(passwordEncoder.encode("ValidPassword123!")).thenReturn("hashed_password");
+      when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+      when(userMapper.toResponse(any(User.class), any())).thenReturn(sampleUserResponse);
+
+      userService.createUser(request);
+
+      ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
+      verify(userRepository).save(captor.capture());
+      assertThat(captor.getValue().getFacultyId()).isNull();
+    }
+
+    @Test
+    @DisplayName("Should reject DEAN/VICE_DEAN/LECTURER creation when facultyId is missing")
+    void shouldRejectFacultyScopedRoleWithoutFacultyId() {
+      for (Role role : List.of(Role.DEAN, Role.VICE_DEAN, Role.LECTURER)) {
+        String uname = "u_" + role.name().toLowerCase();
+        CreateUserRequest request =
+            CreateUserRequest.builder()
+                .username(uname)
+                .email(uname + "@hcmute.edu.vn")
+                .password("ValidPassword123!")
+                .fullName("User " + role)
+                .roles(List.of(role))
+                .build();
+
+        when(userRepository.existsByUsername(uname)).thenReturn(false);
+        when(userRepository.existsByEmail(uname + "@hcmute.edu.vn")).thenReturn(false);
+
+        assertThatThrownBy(() -> userService.createUser(request))
+            .isInstanceOf(BusinessRuleViolationException.class)
+            .hasMessageContaining("FACULTY_REQUIRED");
+      }
+      verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Should reject creation when facultyId is invalid, missing, or inactive")
+    void shouldRejectInvalidMissingOrInactiveFaculty() {
+      CreateUserRequest invalidIdReq =
+          CreateUserRequest.builder()
+              .username("bad_fac_id")
+              .email("bad_fac_id@hcmute.edu.vn")
+              .password("ValidPassword123!")
+              .fullName("Bad Faculty")
+              .facultyId("not-an-objectid")
+              .roles(List.of(Role.LECTURER))
+              .build();
+      when(userRepository.existsByUsername("bad_fac_id")).thenReturn(false);
+      when(userRepository.existsByEmail("bad_fac_id@hcmute.edu.vn")).thenReturn(false);
+      assertThatThrownBy(() -> userService.createUser(invalidIdReq))
+          .isInstanceOf(AppException.class)
+          .satisfies(
+              ex ->
+                  assertThat(((AppException) ex).getErrorCode())
+                      .isEqualTo(ErrorCode.VALIDATION_ERROR));
+
+      CreateUserRequest missingFacReq =
+          CreateUserRequest.builder()
+              .username("miss_fac")
+              .email("miss_fac@hcmute.edu.vn")
+              .password("ValidPassword123!")
+              .fullName("Missing Faculty")
+              .facultyId(OTHER_FACULTY_ID)
+              .roles(List.of(Role.DEAN))
+              .build();
+      when(userRepository.existsByUsername("miss_fac")).thenReturn(false);
+      when(userRepository.existsByEmail("miss_fac@hcmute.edu.vn")).thenReturn(false);
+      when(facultyRepository.findById(OTHER_FACULTY_ID)).thenReturn(Optional.empty());
+      assertThatThrownBy(() -> userService.createUser(missingFacReq))
+          .isInstanceOf(ResourceNotFoundException.class);
+
+      Faculty inactive =
+          Faculty.builder().id(OTHER_FACULTY_ID).code("OLD").name("Old").isActive(false).build();
+      when(facultyRepository.findById(OTHER_FACULTY_ID)).thenReturn(Optional.of(inactive));
+      assertThatThrownBy(() -> userService.createUser(missingFacReq))
+          .isInstanceOf(BusinessRuleViolationException.class)
+          .hasMessageContaining("FACULTY_INACTIVE");
     }
 
     @Test
@@ -262,11 +366,13 @@ class UserServiceImplTest {
           UpdateUserRequest.builder()
               .email("updated@hcmute.edu.vn")
               .fullName("Updated Name")
+              .facultyId(FACULTY_ID)
               .roles(List.of(Role.LECTURER))
               .build();
 
       when(userRepository.findById(TARGET_USER_ID)).thenReturn(Optional.of(sampleTargetUser));
       when(userRepository.findByEmail("updated@hcmute.edu.vn")).thenReturn(Optional.empty());
+      when(facultyRepository.findById(FACULTY_ID)).thenReturn(Optional.of(sampleFaculty));
       when(userRepository.save(any(User.class))).thenReturn(sampleTargetUser);
       when(userMapper.toResponse(eq(sampleTargetUser), any())).thenReturn(sampleUserResponse);
 
@@ -275,6 +381,55 @@ class UserServiceImplTest {
       assertThat(response).isNotNull();
       assertThat(sampleTargetUser.getUsername()).isEqualTo("target_user"); // immutable
       verify(userRepository).save(sampleTargetUser);
+      verify(userRepository, never()).incrementTokenVersion(anyString());
+    }
+
+    @Test
+    @DisplayName("Should revoke tokens when user facultyId changes during update")
+    void shouldRevokeTokensWhenFacultyChanges() {
+      Faculty otherFaculty =
+          Faculty.builder()
+              .id(OTHER_FACULTY_ID)
+              .code("FE")
+              .name("Khoa Kinh tế")
+              .isActive(true)
+              .build();
+      UpdateUserRequest request =
+          UpdateUserRequest.builder()
+              .email("target@hcmute.edu.vn")
+              .fullName("Target User")
+              .facultyId(OTHER_FACULTY_ID)
+              .roles(List.of(Role.LECTURER))
+              .build();
+
+      when(userRepository.findById(TARGET_USER_ID)).thenReturn(Optional.of(sampleTargetUser));
+      when(facultyRepository.findById(OTHER_FACULTY_ID)).thenReturn(Optional.of(otherFaculty));
+      when(userRepository.save(any(User.class))).thenReturn(sampleTargetUser);
+      when(userMapper.toResponse(eq(sampleTargetUser), eq(otherFaculty)))
+          .thenReturn(sampleUserResponse);
+
+      userService.updateUser(TARGET_USER_ID, request, ADMIN_ID);
+
+      assertThat(sampleTargetUser.getFacultyId()).isEqualTo(OTHER_FACULTY_ID);
+      verify(userRepository).incrementTokenVersion(TARGET_USER_ID);
+    }
+
+    @Test
+    @DisplayName("Should reject update when DEAN/VICE_DEAN/LECTURER has missing facultyId")
+    void shouldRejectUpdateWithoutFacultyForFacultyScopedRole() {
+      UpdateUserRequest request =
+          UpdateUserRequest.builder()
+              .email("target@hcmute.edu.vn")
+              .fullName("Target User")
+              .roles(List.of(Role.VICE_DEAN))
+              .build();
+
+      when(userRepository.findById(TARGET_USER_ID)).thenReturn(Optional.of(sampleTargetUser));
+
+      assertThatThrownBy(() -> userService.updateUser(TARGET_USER_ID, request, ADMIN_ID))
+          .isInstanceOf(BusinessRuleViolationException.class)
+          .hasMessageContaining("FACULTY_REQUIRED");
+      verify(userRepository, never()).save(any());
     }
 
     @Test
@@ -353,12 +508,14 @@ class UserServiceImplTest {
           UpdateUserRequest.builder()
               .email("admin2@hcmute.edu.vn")
               .fullName("Admin Two")
+              .facultyId(FACULTY_ID)
               .roles(List.of(Role.LECTURER))
               .build();
 
       when(userRepository.findById(OTHER_ADMIN_ID)).thenReturn(Optional.of(admin2));
       when(userRepository.countByRolesContainingAndStatus(Role.ADMIN, UserStatus.ACTIVE))
           .thenReturn(2L);
+      when(facultyRepository.findById(FACULTY_ID)).thenReturn(Optional.of(sampleFaculty));
       when(userRepository.save(any(User.class))).thenReturn(admin2);
       when(userMapper.toResponse(eq(admin2), any())).thenReturn(sampleUserResponse);
 
@@ -491,7 +648,7 @@ class UserServiceImplTest {
           importValidUsers(
               "username,email,password,fullName,roles,facultyCode\n"
                   + "pm_fit,pm_fit@hcmute.edu.vn,Password123!,PM FIT,DEAN,FIT\n"
-                  + "gv_an,gv_an@hcmute.edu.vn,Password123!,GV An,LECTURER;VICE_DEAN,\n");
+                  + "sys_admin,sys_admin@hcmute.edu.vn,Password123!,Sys Admin,ADMIN,\n");
 
       assertThat(saved)
           .allSatisfy(
@@ -505,13 +662,41 @@ class UserServiceImplTest {
     }
 
     @Test
+    @DisplayName("importUsers should reject DEAN/VICE_DEAN/LECTURER rows without facultyCode")
+    void shouldRejectImportRowsMissingFacultyCodeForScopedRoles() {
+      String csv =
+          "username,email,password,fullName,roles,facultyCode\n"
+              + "dean_no_fac,dean_nf@hcmute.edu.vn,Password123!,Dean No Fac,DEAN,\n"
+              + "lec_no_fac,lec_nf@hcmute.edu.vn,Password123!,Lec No Fac,LECTURER,\n";
+      MockMultipartFile file =
+          new MockMultipartFile(
+              "file",
+              "users-missing-faculty.csv",
+              "text/csv",
+              csv.getBytes(StandardCharsets.UTF_8));
+
+      CsvImportResultResponse result = userService.importUsers(file);
+
+      assertThat(result.getTotalRows()).isEqualTo(2);
+      assertThat(result.getSuccessCount()).isZero();
+      assertThat(result.getFailureCount()).isEqualTo(2);
+      assertThat(result.getErrors())
+          .allSatisfy(err -> assertThat(err.getMessage()).contains("facultyCode"));
+      verify(userRepository, never()).save(any());
+    }
+
+    @Test
     @DisplayName("importUsers should ignore legacy status column and always create ACTIVE users")
     void shouldIgnoreLegacyStatusColumnAndForceActive() {
+      Faculty fit =
+          Faculty.builder().id("671dcba5f123456789abcd10").code("FIT").isActive(true).build();
+      when(facultyRepository.findByCode("FIT")).thenReturn(Optional.of(fit));
+
       List<User> saved =
           importValidUsers(
               "username,email,password,fullName,roles,facultyCode,status\n"
-                  + "user_locked,locked@hcmute.edu.vn,Password123!,User Locked,LECTURER,,LOCKED\n"
-                  + "user_invalid,invalid@hcmute.edu.vn,Password123!,User Invalid,VICE_DEAN,,INVALID_STATUS\n");
+                  + "user_locked,locked@hcmute.edu.vn,Password123!,User Locked,LECTURER,FIT,LOCKED\n"
+                  + "user_invalid,invalid@hcmute.edu.vn,Password123!,User Invalid,VICE_DEAN,FIT,INVALID_STATUS\n");
 
       assertThat(saved).extracting(User::getStatus).containsOnly(UserStatus.ACTIVE);
     }

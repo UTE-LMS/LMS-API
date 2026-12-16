@@ -35,7 +35,7 @@ public class UserResponse {
   /** Trạng thái hoạt động của tài khoản (ACTIVE, LOCKED). */
   private UserStatus status;
 
-  /** Định danh Khoa quản lý (dành cho DEAN / VICE_DEAN). */
+  /** Định danh Khoa trực thuộc (bắt buộc cho DEAN, VICE_DEAN và LECTURER). */
   private String facultyId;
 
   /** Mã Khoa quản lý (nếu facultyId hợp lệ). */

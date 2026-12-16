@@ -18,11 +18,11 @@ import com.hcmute.lms.lmsapi.document.ProgramVersion;
 import com.hcmute.lms.lmsapi.document.Syllabus;
 import com.hcmute.lms.lmsapi.document.Term;
 import com.hcmute.lms.lmsapi.document.User;
-import com.hcmute.lms.lmsapi.dto.auth.FacultyAssignPmRequest;
+import com.hcmute.lms.lmsapi.dto.auth.CreateUserRequest;
 import com.hcmute.lms.lmsapi.dto.auth.FacultyRequest;
 import com.hcmute.lms.lmsapi.dto.auth.FacultyStatusUpdateRequest;
-import com.hcmute.lms.lmsapi.dto.auth.FacultyTransferPmRequest;
 import com.hcmute.lms.lmsapi.dto.auth.FacultyUpdateRequest;
+import com.hcmute.lms.lmsapi.dto.auth.UpdateUserRequest;
 import com.hcmute.lms.lmsapi.dto.program.ProgramRequest;
 import com.hcmute.lms.lmsapi.dto.syllabus.CourseRequest;
 import com.hcmute.lms.lmsapi.dto.syllabus.CourseUpdateRequest;
@@ -105,68 +105,107 @@ class FacultyAndDecentralizedRbacIntegrationTest extends IntegrationTestBase {
             .andReturn();
     createdFacultyId2 = JsonPath.read(f2Res.getResponse().getContentAsString(), "$.id");
 
-    // Gán PM1 và PM2 vào Khoa 1 (1 Khoa có nhiều DEAN/VICE_DEAN)
+    // Tạo user DEAN / VICE_DEAN / LECTURER bắt buộc gán Khoa ngay khi tạo
     mockMvc
         .perform(
             postAs(
                 adminBearer,
-                "/api/v1/faculties/" + createdFacultyId1 + "/managers",
-                FacultyAssignPmRequest.builder().userId(pm1.getId()).build()))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.facultyId").value(createdFacultyId1))
-        .andExpect(jsonPath("$.facultyCode").value(f1Code))
-        .andExpect(jsonPath("$.facultyName").value("Khoa CNTT " + f1Code));
-
-    mockMvc
-        .perform(getAs(adminBearer, "/api/v1/users/{id}", pm1.getId()))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.facultyCode").value(f1Code))
-        .andExpect(jsonPath("$.facultyName").value("Khoa CNTT " + f1Code));
-
-    mockMvc
-        .perform(
-            postAs(
-                adminBearer,
-                "/api/v1/faculties/" + createdFacultyId1 + "/managers",
-                FacultyAssignPmRequest.builder().userId(pm2.getId()).build()))
-        .andExpect(status().isOk());
-
-    // Vi phạm bất biến 1 manager - 1 Khoa: gán PM1 vào Khoa 2 -> 409 Conflict
-    mockMvc
-        .perform(
-            postAs(
-                adminBearer,
-                "/api/v1/faculties/" + createdFacultyId2 + "/managers",
-                FacultyAssignPmRequest.builder().userId(pm1.getId()).build()))
-        .andExpect(status().isConflict());
-
-    // Điều chuyển PM1 sang Khoa 2 -> token cũ của PM1 bị vô hiệu hóa (401)
-    mockMvc
-        .perform(
-            postAs(
-                adminBearer,
-                "/api/v1/faculties/transfer-manager",
-                FacultyTransferPmRequest.builder()
-                    .userId(pm1.getId())
-                    .targetFacultyId(createdFacultyId2)
-                    .transferReason("Điều chuyển công tác")
+                "/api/v1/users",
+                CreateUserRequest.builder()
+                    .username(fixtures.username("missing_fac_dean"))
+                    .email(fixtures.username("mfd") + "@itest.invalid")
+                    .password("Password123!")
+                    .fullName("Dean Missing Faculty")
+                    .roles(List.of(Role.DEAN))
                     .build()))
+        .andExpect(status().isUnprocessableEntity());
+
+    mockMvc
+        .perform(
+            postAs(
+                adminBearer,
+                "/api/v1/users",
+                CreateUserRequest.builder()
+                    .username(fixtures.username("missing_fac_lec"))
+                    .email(fixtures.username("mfl") + "@itest.invalid")
+                    .password("Password123!")
+                    .fullName("Lecturer Missing Faculty")
+                    .roles(List.of(Role.LECTURER))
+                    .build()))
+        .andExpect(status().isUnprocessableEntity());
+
+    // Tạo PM1 (DEAN) và PM2 (VICE_DEAN) kèm facultyId của Khoa 1
+    String pm1Username = fixtures.username("dean_f1");
+    MvcResult pm1Res =
+        mockMvc
+            .perform(
+                postAs(
+                    adminBearer,
+                    "/api/v1/users",
+                    CreateUserRequest.builder()
+                        .username(pm1Username)
+                        .email(pm1Username + "@itest.invalid")
+                        .password("Password123!")
+                        .fullName("Dean Faculty 1")
+                        .facultyId(createdFacultyId1)
+                        .roles(List.of(Role.DEAN))
+                        .build()))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.facultyId").value(createdFacultyId1))
+            .andExpect(jsonPath("$.facultyCode").value(f1Code))
+            .andExpect(jsonPath("$.facultyName").value("Khoa CNTT " + f1Code))
+            .andReturn();
+    String pm1Id = JsonPath.read(pm1Res.getResponse().getContentAsString(), "$.id");
+    User createdPm1 = userRepository.findById(pm1Id).orElseThrow();
+    String pm1TokenBeforeTransfer = fixtures.bearer(createdPm1);
+
+    mockMvc
+        .perform(getAs(adminBearer, "/api/v1/users/{id}", pm1Id))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.facultyCode").value(f1Code))
+        .andExpect(jsonPath("$.facultyName").value("Khoa CNTT " + f1Code));
+
+    String lecUsername = fixtures.username("lec_f1");
+    mockMvc
+        .perform(
+            postAs(
+                adminBearer,
+                "/api/v1/users",
+                CreateUserRequest.builder()
+                    .username(lecUsername)
+                    .email(lecUsername + "@itest.invalid")
+                    .password("Password123!")
+                    .fullName("Lecturer Faculty 1")
+                    .facultyId(createdFacultyId1)
+                    .roles(List.of(Role.LECTURER))
+                    .build()))
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.facultyId").value(createdFacultyId1));
+
+    // Điều chuyển Khoa cho PM1 qua PUT /api/v1/users/{id} -> token cũ bị vô hiệu hóa (401)
+    mockMvc
+        .perform(
+            putAs(
+                adminBearer,
+                "/api/v1/users/{id}",
+                UpdateUserRequest.builder()
+                    .email(createdPm1.getEmail())
+                    .fullName(createdPm1.getFullName())
+                    .facultyId(createdFacultyId2)
+                    .roles(List.of(Role.DEAN))
+                    .build(),
+                pm1Id))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.facultyId").value(createdFacultyId2))
         .andExpect(jsonPath("$.facultyCode").value(f2Code))
         .andExpect(jsonPath("$.facultyName").value("Khoa KHCB " + f2Code));
 
-    mockMvc.perform(getAs(pm1OldBearer, "/api/v1/faculties")).andExpect(status().isUnauthorized());
-
-    // Hủy gán PM2 khỏi Khoa 1 -> token cũ của PM2 bị vô hiệu hóa
-    String pm2OldBearer = fixtures.bearer(pm2);
     mockMvc
-        .perform(
-            deleteAs(
-                adminBearer, "/api/v1/faculties/" + createdFacultyId1 + "/managers/" + pm2.getId()))
-        .andExpect(status().isNoContent());
-
-    mockMvc.perform(getAs(pm2OldBearer, "/api/v1/faculties")).andExpect(status().isUnauthorized());
+        .perform(getAs(pm1TokenBeforeTransfer, "/api/v1/faculties"))
+        .andExpect(status().isUnauthorized());
+    assertThat(pm1).isNotNull();
+    assertThat(pm2).isNotNull();
+    assertThat(pm1OldBearer).isNotBlank();
   }
 
   @Test

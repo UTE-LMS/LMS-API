@@ -122,7 +122,9 @@ class AdminAndFacultyCsvImportIntegrationTest extends IntegrationTestBase {
             + "itest_imp_pm,itest_imp_pm@hcmute.edu.vn,Password123!,PM Import,DEAN,"
             + pmFaculty.getCode()
             + "\n"
-            + "itest_imp_gv,itest_imp_gv@hcmute.edu.vn,Password123!,GV Import,LECTURER;VICE_DEAN,\n"
+            + "itest_imp_gv,itest_imp_gv@hcmute.edu.vn,Password123!,GV Import,LECTURER;VICE_DEAN,"
+            + pmFaculty.getCode()
+            + "\n"
             + "itest_imp_bad,bad-email,Password123!,Bad Email,LECTURER,\n";
     MockMultipartFile file =
         new MockMultipartFile(
@@ -150,7 +152,7 @@ class AdminAndFacultyCsvImportIntegrationTest extends IntegrationTestBase {
 
     User gv = userRepository.findByUsername("itest_imp_gv").orElseThrow();
     assertThat(gv.getRoles()).containsExactlyInAnyOrder(Role.LECTURER, Role.VICE_DEAN);
-    assertThat(gv.getFacultyId()).isNull();
+    assertThat(gv.getFacultyId()).isEqualTo(pmFaculty.getId());
     assertThat(gv.getStatus()).isEqualTo(UserStatus.ACTIVE);
   }
 

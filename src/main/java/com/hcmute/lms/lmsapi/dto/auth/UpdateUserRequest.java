@@ -36,6 +36,13 @@ public class UpdateUserRequest {
   @NotBlank(message = "Họ và tên không được để trống")
   private String fullName;
 
+  /**
+   * Định danh Khoa trực thuộc (ObjectId 24 ký tự hex). Bắt buộc khi danh sách vai trò có {@code
+   * DEAN}, {@code VICE_DEAN} hoặc {@code LECTURER}; không bắt buộc nếu chỉ có vai trò {@code
+   * ADMIN}.
+   */
+  private String facultyId;
+
   /** Danh sách vai trò mới. Bắt buộc có ít nhất 1 vai trò. */
   @NotEmpty(message = "Danh sách phân công vai trò không được để trống")
   @Builder.Default

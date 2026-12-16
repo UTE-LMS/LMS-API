@@ -1596,3 +1596,30 @@ epository/ProgramRepository.java, service/impl/StudentImportHelper.java, Student
     - `XlsxCsvConverterTest.docDataXlsxMatchesCsvFiles`: `doc/data` dang bi xoa san trong working tree.
 - **Sinh vien da sua/ra soat:** _cho sinh vien ra soat (IBS/IT cho dien)_
 - **Commit / PR:** chua commit.
+
+### 2026-12-16 — Gán Khoa bắt buộc khi tạo/cập nhật/import user (DEAN, VICE_DEAN, LECTURER) & bỏ chức năng phân công cán sự ở Khoa
+- **Sinh viên yêu cầu:** `minhat5` (chờ xác nhận IBS/IT)
+- **Công cụ / mô hình:** Antigravity (Gemini 4 Neon)
+- **Phạm vi / yêu cầu:** Bắt buộc gán `facultyId` cho `DEAN`, `VICE_DEAN`, `LECTURER` ngay từ lúc tạo/cập nhật/import người dùng (hỗ trợ lọc danh sách giảng viên theo Khoa khi phân công biên soạn đề cương qua `GET /api/v1/sections/lecturers?facultyId=...`); bỏ các API phân công cán sự trùng lặp trên Khoa (`/api/v1/faculties/{facultyId}/managers`, `/api/v1/faculties/transfer-manager`).
+- **File AI sinh/sửa:**
+  - `Role.java`, `CreateUserRequest.java`, `UpdateUserRequest.java`, `User.java`, `UserResponse.java`, `UserMapperImpl.java`
+  - `UserServiceImpl.java` (validate `facultyId` qua `resolveAndValidateFacultyId`, giữ ADMIN Guards trước kiểm tra Khoa, tăng `tokenVersion` khi đổi Khoa), `UserImportHelper.java` (bắt buộc `facultyCode` cho `DEAN`/`VICE_DEAN`/`LECTURER`, cập nhật template CSV)
+  - `FacultyController.java`, `FacultyService.java`, `FacultyServiceImpl.java`, `Faculty.java`; xóa `FacultyAssignPmRequest.java` và `FacultyTransferPmRequest.java`
+  - Test: `FacultyServiceImplTest.java`, `UserServiceImplTest.java`, `AdminGuardsEmpiricalChallengeTest.java`, `FacultyAndDecentralizedRbacIntegrationTest.java`, `PublicHomepageCatalogIntegrationTest.java`, `UserIntegrationTest.java`, `UserApiBoundaryIntegrationTest.java`, `AdminGuardsAndPaginationEmpiricalChallengeTest.java`
+  - Tài liệu: `doc/GiaiThich_CoSoDuLieu.md`, `logsAI/ai-usage-log.md`
+- **Kiểm chứng đã làm:**
+  - `.\mvnw.cmd -B spotless:check test-compile spotbugs:check pmd:cpd-check`: Spotless 542/542 clean, SpotBugs 0 bugs / 0 errors (sau khi xóa biến cục bộ dư `faculty` ở `PublicHomepageCatalogIntegrationTest.java`), PMD CPD pass.
+  - `.\mvnw.cmd -B test "-Dtest=AdminGuardsEmpiricalChallengeTest,UserServiceImplTest,FacultyServiceImplTest,CourseServiceImplTest"`: `BUILD SUCCESS`, 60/60 tests pass (0 failures, 0 errors, 0 skipped).
+  - Chưa chạy lại integration test với MongoDB cục bộ (cần cập nhật `$jsonSchema` validator trên `localhost:27018` nếu còn schema cũ từ phiên trước).
+- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Commit / PR:** chưa commit
+
+### 2026-12-16 — Bắt buộc giảng viên biên soạn đề cương phải cùng Khoa với học phần
+- **Sinh viên yêu cầu:** `minhat5` (chờ xác nhận IBS/IT)
+- **Công cụ / mô hình:** Antigravity (Gemini 4 Neon)
+- **Phạm vi / yêu cầu:** Ràng buộc ở backend `CourseServiceImpl.updateSyllabusLecturers` chỉ cho phép gán giảng viên có `facultyId` trùng với `course.facultyId`; giữ linh hoạt cho phân công giảng viên dạy lớp học phần (`SectionServiceImpl`).
+- **File AI sinh/sửa:** `CourseServiceImpl.java`, `CourseServiceImplTest.java`, `doc/GiaiThich_CoSoDuLieu.md`, `logsAI/ai-usage-log.md`.
+- **Kiểm chứng đã làm:**
+  - `.\mvnw.cmd -B spotless:apply spotless:check test-compile spotbugs:check pmd:cpd-check test "-Dtest=CourseServiceImplTest"`: `BUILD SUCCESS` — Spotless 542/542 clean, SpotBugs 0 bugs / 0 errors, PMD CPD pass, `CourseServiceImplTest` 16/16 pass (0 failures, 0 errors, 0 skipped).
+- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Commit / PR:** chưa commit

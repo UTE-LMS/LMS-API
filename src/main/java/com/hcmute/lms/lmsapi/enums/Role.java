@@ -36,12 +36,23 @@ public enum Role {
     return this == DEAN || this == VICE_DEAN;
   }
 
+  /**
+   * Vai trò bắt buộc gắn với một Khoa cụ thể ({@code DEAN}, {@code VICE_DEAN}, {@code LECTURER}).
+   */
+  public boolean requiresFaculty() {
+    return this == DEAN || this == VICE_DEAN || this == LECTURER;
+  }
+
   public static boolean hasRole(Collection<Role> roles, Role target) {
     return roles != null && target != null && roles.contains(target);
   }
 
   public static boolean hasFacultyManager(Collection<Role> roles) {
     return roles != null && roles.stream().anyMatch(r -> r != null && r.isFacultyManager());
+  }
+
+  public static boolean requiresFaculty(Collection<Role> roles) {
+    return roles != null && roles.stream().anyMatch(r -> r != null && r.requiresFaculty());
   }
 
   public static List<Role> facultyManagerRoles() {
