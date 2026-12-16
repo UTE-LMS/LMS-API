@@ -24,8 +24,6 @@ public class CalculationRunRequest {
 
   private List<String> courseIds;
 
-  private List<String> cohorts;
-
   private String termId;
 
   @Builder.Default private boolean official = true;

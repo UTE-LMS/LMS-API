@@ -34,6 +34,7 @@ import com.hcmute.lms.lmsapi.enums.AssessmentScope;
 import com.hcmute.lms.lmsapi.enums.AssessmentStatus;
 import com.hcmute.lms.lmsapi.enums.AssessmentType;
 import com.hcmute.lms.lmsapi.enums.CalculationScope;
+import com.hcmute.lms.lmsapi.enums.CalculationStatus;
 import com.hcmute.lms.lmsapi.enums.EnrollmentStatus;
 import com.hcmute.lms.lmsapi.enums.ImportBatchStatus;
 import com.hcmute.lms.lmsapi.enums.ImportSourceSystem;
@@ -101,6 +102,9 @@ class CalculationAndReportIntegrationTest extends IntegrationTestBase {
   @Autowired private StudentResultRepository studentResultRepository;
   @Autowired private AggregateResultRepository aggregateResultRepository;
   @Autowired private ReportRepository reportRepository;
+
+  @Autowired
+  private com.hcmute.lms.lmsapi.service.impl.CalculationStaleRunRecovery staleRunRecovery;
 
   private String createdRunId;
   private String createdReportId;
@@ -602,14 +606,13 @@ class CalculationAndReportIntegrationTest extends IntegrationTestBase {
 
     // 1. LECTURER POST /api/v1/calculation-runs:
     // 1.1 Scope != SECTION -> 403 Forbidden
-    CalculationRunRequest cohortReq =
+    CalculationRunRequest programReq =
         CalculationRunRequest.builder()
-            .scope(CalculationScope.COHORT)
+            .scope(CalculationScope.PROGRAM)
             .programVersionId(pv1.getId())
-            .cohorts(List.of("K21"))
             .build();
     mockMvc
-        .perform(postAs(lec1Token, "/api/v1/calculation-runs", cohortReq))
+        .perform(postAs(lec1Token, "/api/v1/calculation-runs", programReq))
         .andExpect(status().isForbidden());
 
     // 1.2 Scope SECTION nhưng truyền programVersionId -> 403 Forbidden
@@ -993,6 +996,83 @@ class CalculationAndReportIntegrationTest extends IntegrationTestBase {
     Assertions.assertThat(
             studentResultRepository.findByRunIdAndLevel(createdRunId, ResultLevel.CLO))
         .hasSize(3);
+  }
+
+  @Test
+  @DisplayName(
+      "Trùng lockKey đang PROCESSING -> 422; thu hồi lượt kẹt -> giải phóng lockKey để chạy lại")
+  void processingLockBlocksDuplicateAndStaleRecoveryFreesLock() throws Exception {
+    Program program = fixtures.program();
+    Course course = fixtures.course();
+    Term term = fixtures.term();
+    ProgramVersion pv =
+        programVersionRepository.save(
+            ProgramVersion.builder()
+                .programId(program.getId())
+                .version("2026-LOCK-" + System.nanoTime())
+                .status(ProgramVersionStatus.ACTIVE)
+                .build());
+    Syllabus syllabus =
+        syllabusRepository.save(
+            Syllabus.builder()
+                .courseId(course.getId())
+                .version("1.0")
+                .status(SyllabusStatus.CONFIRMED)
+                .build());
+    CourseSection section =
+        courseSectionRepository.save(
+            CourseSection.builder()
+                .code("SEC-LOCK-" + System.nanoTime())
+                .courseId(course.getId())
+                .syllabusId(syllabus.getId())
+                .termId(term.getId())
+                .status(SectionStatus.OPEN)
+                .build());
+
+    String lockKey = "SECTION:" + pv.getId() + ":" + section.getId();
+    com.hcmute.lms.lmsapi.document.CalculationRun stuckRun =
+        calculationRunRepository.save(
+            com.hcmute.lms.lmsapi.document.CalculationRun.builder()
+                .scope(CalculationScope.SECTION)
+                .scopeRef(
+                    com.hcmute.lms.lmsapi.document.CalculationRun.ScopeRef.builder()
+                        .sectionIds(List.of(section.getId()))
+                        .build())
+                .lockKey(lockKey)
+                .programVersionId(pv.getId())
+                .status(CalculationStatus.PROCESSING)
+                .startedAt(Instant.now().minusSeconds(3600))
+                .build());
+    try {
+      String adminToken = fixtures.bearerFor(Role.ADMIN);
+      CalculationRunRequest req =
+          CalculationRunRequest.builder()
+              .scope(CalculationScope.SECTION)
+              .sectionIds(List.of(section.getId()))
+              .programVersionId(pv.getId())
+              .build();
+
+      mockMvc
+          .perform(postAs(adminToken, "/api/v1/calculation-runs", req))
+          .andExpect(status().isUnprocessableEntity());
+
+      int recovered = staleRunRecovery.recoverStaleProcessingRuns();
+      Assertions.assertThat(recovered).isGreaterThanOrEqualTo(1);
+      com.hcmute.lms.lmsapi.document.CalculationRun updated =
+          calculationRunRepository.findById(stuckRun.getId()).orElseThrow();
+      Assertions.assertThat(updated.getStatus()).isEqualTo(CalculationStatus.FAILED);
+      Assertions.assertThat(updated.getErrorMessage()).isNotBlank();
+
+      MvcResult retryRes =
+          mockMvc
+              .perform(postAs(adminToken, "/api/v1/calculation-runs", req))
+              .andExpect(status().isCreated())
+              .andExpect(jsonPath("$.status").value("SUCCESS"))
+              .andReturn();
+      createdRunId = JsonPath.read(retryRes.getResponse().getContentAsString(), "$.id");
+    } finally {
+      calculationRunRepository.deleteById(stuckRun.getId());
+    }
   }
 
   private static Row findRowContaining(Sheet sheet, String col0, String col1) {

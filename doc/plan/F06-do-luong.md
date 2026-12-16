@@ -66,12 +66,12 @@ Theo kiến trúc phân quyền RBAC và nguyên tắc đặc quyền tối thi�
 
 ### 5.3 LECTURER (Phương án A - Phân quyền nghiêm ngặt theo lớp học phần phụ trách)
 - **Kích hoạt tính toán (`POST /api/v1/calculation-runs`)**:
-  - Chỉ được phép chạy `scope = SECTION`. Bất kỳ yêu cầu nào có `scope = COHORT | PROGRAM` đều bị từ chối với HTTP 403 `AccessDeniedException`.
+  - Chỉ được phép chạy `scope = SECTION`. Bất kỳ yêu cầu nào có `scope = PROGRAM` đều bị từ chối với HTTP 403 `AccessDeniedException`.
   - Mọi `sectionId` trong danh sách yêu cầu bắt buộc phải do giảng viên trực tiếp phụ trách (`CourseSection.lecturerIds.contains(principal.getId())`).
   - Không được phép chỉ định `programVersionId` khi chạy tính toán (HTTP 403).
 - **Xem danh sách lượt tính (`GET /api/v1/calculation-runs`)**:
   - Chỉ nhìn thấy các lượt tính có `scope = SECTION` và chứa ít nhất một lớp học phần do mình phụ trách (`scopeRef.sectionIds` giao với lớp phụ trách).
-  - Ẩn toàn bộ lượt tính cấp khóa (`COHORT`) và CTĐT (`PROGRAM`).
+  - Ẩn toàn bộ lượt tính cấp CTĐT (`PROGRAM`). *(Đã loại bỏ phạm vi đo lường `COHORT`; chỉ giữ `SECTION` và `PROGRAM`.)*
 - **Xem kết quả chi tiết (`/student-results`, `/aggregate-results`)**:
   - Chỉ được xem kết quả ở cấp 1 và cấp 2 (`level = ASSESSMENT_CLO` và `CLO`).
   - Cố tình truy vấn kết quả cấp CTĐT (`level = PI` hoặc `PLO`) $\to$ bị từ chối với HTTP 403 `AccessDeniedException`.
@@ -85,3 +85,13 @@ Theo kiến trúc phân quyền RBAC và nguyên tắc đặc quyền tối thi�
 2. **Nạp điểm theo chunk lớp (`SCORE_LOAD_SECTION_CHUNK_SIZE = 25`):** Mỗi lần nạp điểm của tối đa 25 lớp qua `ScoreRepository.findBySectionIdIn(...)` nhằm giảm round-trip mà vẫn kiểm soát mức tiêu thụ RAM.
 3. **Pre-index điểm $O(1)$ ở Cấp 1:** Gom `sectionScores` vào `Map<String, List<Score>>` theo khóa `assessmentId:cloId:studentId` thay vì `sectionScores.stream().filter(...)` ($O(N^2)$) trong vòng lặp sinh viên; đồng thời tái sử dụng danh sách `pis` đã nạp ở Cấp 3 cho Cấp 4.
 4. **Cấp sẵn `ObjectId` & Bulk Insert không thứ tự (`BULK_INSERT_BATCH_SIZE = 2000`):** Sinh trước `new ObjectId().toHexString()` cho `StudentResult` (để Cấp 2, 3, 4 tham chiếu `inputs[].refId` ngay trong bộ nhớ) và `AggregateResult`, sau khi toàn bộ 4 cấp độ tính xong không lỗi mới thực hiện `mongoTemplate.bulkOps(BulkOperations.BulkMode.UNORDERED, ...)` theo từng lô 2.000 bản ghi — vừa tăng tốc rõ rệt vừa tránh dữ liệu dở dang nếu phát sinh lỗi validate trọng số giữa chừng.
+
+## 7. Hợp đồng chạy bất đồng bộ lai (Hybrid Async) & Thu hồi lượt tính bị treo
+
+- **Kiểm tra đồng bộ trước khi chạy nền (`POST /api/v1/calculation-runs`):** Xác thực `sections`, kiểm tra phạm vi quyền (`verifyCurrentUserScopeAccess`), dựng `lockKey` và chặn trùng lượt `PENDING`/`PROCESSING` (`400`/`403`/`404`/`422`).
+- **Chạy nền & chờ tối đa `app.calculation.sync-wait-ms` (mặc định `5000` ms) trên `calculationTaskExecutor`:**
+  - Hoàn thành trong thời gian chờ (`SUCCESS` hoặc `FAILED`): trả **`201 Created`** kèm `CalculationRunResponse` (nếu `FAILED` có `errorMessage` đã làm sạch khi gặp lỗi nội bộ).
+  - Quá thời gian chờ (`TimeoutException`): **không hủy tác vụ nền**, trả ngay **`202 Accepted`** với `CalculationRunResponse` (`status = PROCESSING`, `studentResultCount = 0`, `aggregateResultCount = 0`) để client poll `GET /api/v1/calculation-runs/{id}`.
+- **Thu hồi lượt tính kẹt (`CalculationStaleRunRecovery`):**
+  - Khi khởi động (`ApplicationReadyEvent`): chuyển mọi lượt `PENDING`/`PROCESSING` còn sót từ phiên trước sang `FAILED` để giải phóng `lockKey`.
+  - Quét định kỳ (`@Scheduled`, tắt trong test qua `app.calculation.scheduling-enabled=false`): đánh dấu `FAILED` các lượt `PENDING`/`PROCESSING` có `startedAt` quá `app.calculation.stale-processing-minutes` (mặc định `30` phút).

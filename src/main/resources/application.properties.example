@@ -68,3 +68,14 @@ app.demo.fill-existing.dry-run=${APP_DEMO_FILL_EXISTING_DRY_RUN:false}
 # SCORE_IMPORT_STORAGE_DIR. Khi chạy container phải gắn volume vào thư mục này.
 # ==============================================================================
 app.score-import.storage-dir=${SCORE_IMPORT_STORAGE_DIR:./data/score-import}
+
+# ==============================================================================
+# TÍNH TOÁN ĐO LƯỜNG CHUẨN ĐẦU RA BẤT ĐỒNG BỘ (F06)
+# ==============================================================================
+app.calculation.sync-wait-ms=${APP_CALCULATION_SYNC_WAIT_MS:5000}
+app.calculation.stale-processing-minutes=${APP_CALCULATION_STALE_PROCESSING_MINUTES:30}
+app.calculation.stale-check-interval-ms=${APP_CALCULATION_STALE_CHECK_INTERVAL_MS:300000}
+app.calculation.scheduling-enabled=${APP_CALCULATION_SCHEDULING_ENABLED:true}
+app.calculation.executor.core-pool-size=${APP_CALCULATION_EXECUTOR_CORE_POOL_SIZE:2}
+app.calculation.executor.max-pool-size=${APP_CALCULATION_EXECUTOR_MAX_POOL_SIZE:4}
+app.calculation.executor.queue-capacity=${APP_CALCULATION_EXECUTOR_QUEUE_CAPACITY:32}

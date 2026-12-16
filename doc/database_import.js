@@ -383,7 +383,7 @@ const COLLECTIONS = {
   // ----- Đo lường 4 cấp độ (ASSESSMENT_CLO -> CLO -> PI -> PLO) -----
   calculation_runs: {
     validator: schema(['scope', 'status', 'lockKey'], {
-      scope: en('SECTION', 'COHORT', 'PROGRAM'),
+      scope: en('SECTION', 'PROGRAM'),
       scopeRef: {
         bsonType: ['object', 'null'],
         properties: { sectionIds: arr(OID), courseIds: arr(OID), cohorts: arr(STR), termId: OID_N }
@@ -450,7 +450,7 @@ const COLLECTIONS = {
       sectionId: OID_N, assessmentId: OID_N,
       scope: {
         bsonType: 'object', required: ['type', 'refId'],
-        properties: { type: en('SECTION', 'COHORT', 'PROGRAM'), refId: OID, cohort: STR_N, termId: OID_N }
+        properties: { type: en('SECTION', 'PROGRAM'), refId: OID, cohort: STR_N, termId: OID_N }
       },
       counts: {
         bsonType: 'object', required: ['enrolled', 'passed', 'failed'],

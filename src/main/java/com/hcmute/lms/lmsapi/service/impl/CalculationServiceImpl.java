@@ -39,14 +39,22 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Executor;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -54,11 +62,14 @@ import org.springframework.stereotype.Service;
 /**
  * Triển khai engine đo lường chuẩn đầu ra 3 cấp độ chính thức (F06: CLO -> PI -> PLO, ADR 0024).
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class CalculationServiceImpl implements CalculationService {
 
   private static final int SCORE_LOAD_SECTION_CHUNK_SIZE = 25;
+  private static final String GENERIC_CALCULATION_ERROR =
+      "Lỗi hệ thống trong quá trình tính toán đo lường; vui lòng thử lại hoặc liên hệ quản trị viên.";
 
   private final CalculationRunRepository calculationRunRepository;
   private final SyllabusRepository syllabusRepository;
@@ -75,21 +86,30 @@ public class CalculationServiceImpl implements CalculationService {
   private final CalculationScopeResolver calculationScopeResolver;
   private final CalculationQueryHelper calculationQueryHelper;
   private final CalculationResponseAssembler responseAssembler;
+  private final Executor calculationTaskExecutor;
+
+  @Value("${app.calculation.sync-wait-ms:5000}")
+  private long syncWaitMs = 5000L;
+
+  void setSyncWaitMs(long syncWaitMs) {
+    this.syncWaitMs = syncWaitMs;
+  }
 
   @Override
   public CalculationRunResponse triggerCalculation(CalculationRunRequest request, String actorId) {
     List<CourseSection> sections = calculationScopeResolver.resolveSections(request);
-    calculationScopeResolver.verifyCurrentUserScopeAccess(
-        request, sections, getCurrentUserPrincipal());
+    UserPrincipal principal = getCurrentUserPrincipal();
+    calculationScopeResolver.verifyCurrentUserScopeAccess(request, sections, principal);
 
     String programVersionId = calculationScopeResolver.resolveProgramVersionId(request);
     String lockKey = calculationScopeResolver.buildLockKey(request, programVersionId, sections);
     if (calculationRunRepository.existsByLockKeyAndStatusIn(
-        lockKey, List.of(CalculationStatus.PENDING, CalculationStatus.PROCESSING))) {
+        lockKey, CalculationStaleRunRecovery.RUNNING_STATUSES)) {
       throw new BusinessRuleViolationException(
           "Đang có lượt tính toán chạy cùng phạm vi (lockKey=" + lockKey + ")");
     }
 
+    String actorFacultyId = principal != null ? principal.getFacultyId() : null;
     List<String> syllabusIds =
         sections.stream()
             .map(CourseSection::getSyllabusId)
@@ -105,7 +125,6 @@ public class CalculationServiceImpl implements CalculationService {
                     CalculationRun.ScopeRef.builder()
                         .sectionIds(sections.stream().map(CourseSection::getId).toList())
                         .courseIds(safeList(request.getCourseIds()))
-                        .cohorts(safeList(request.getCohorts()))
                         .termId(request.getTermId())
                         .build())
                 .lockKey(lockKey)
@@ -118,31 +137,120 @@ public class CalculationServiceImpl implements CalculationService {
                 .startedAt(Instant.now())
                 .build());
 
+    // Bản sao bất biến cho phản hồi 202 Accepted khi quá thời gian chờ, tránh data race với worker.
+    CalculationRun initialSnapshot = copyRunSnapshot(run);
+
+    CompletableFuture<CalculationRunResponse> future =
+        CompletableFuture.supplyAsync(
+            () ->
+                runCalculationInBackground(
+                    run, request, sections, programVersionId, actorId, actorFacultyId),
+            calculationTaskExecutor);
+
+    long waitMs = Math.max(0L, syncWaitMs);
+    try {
+      return future.get(waitMs, TimeUnit.MILLISECONDS);
+    } catch (TimeoutException ex) {
+      log.info(
+          "Calculation run [{}] exceeded sync wait window ({} ms); continuing in background",
+          initialSnapshot.getId(),
+          waitMs);
+      return toRunResponse(initialSnapshot, 0L, 0L);
+    } catch (InterruptedException ex) {
+      Thread.currentThread().interrupt();
+      log.warn(
+          "Interrupted while waiting for calculation run [{}]; continuing in background",
+          initialSnapshot.getId());
+      return toRunResponse(initialSnapshot, 0L, 0L);
+    } catch (ExecutionException ex) {
+      if (ex.getCause() instanceof Error err) {
+        throw err;
+      }
+      log.error(
+          "Unexpected execution exception waiting for calculation run [{}]",
+          initialSnapshot.getId(),
+          ex.getCause());
+      return toRunResponse(initialSnapshot, 0L, 0L);
+    }
+  }
+
+  private CalculationRunResponse runCalculationInBackground(
+      CalculationRun run,
+      CalculationRunRequest request,
+      List<CourseSection> sections,
+      String programVersionId,
+      String actorId,
+      String actorFacultyId) {
     try {
       CourseCloCalculationEngine.CalculationAccumulator acc =
           executeFourLevelCalculation(run, request, sections, programVersionId);
       run.setStatus(CalculationStatus.SUCCESS);
       run.setFinishedAt(Instant.now());
       CalculationRun savedRun = calculationRunRepository.save(run);
+
+      Map<String, Object> auditAfter = new LinkedHashMap<>();
+      auditAfter.put("scope", savedRun.getScope().name());
+      auditAfter.put("status", savedRun.getStatus().name());
+      if (hasText(actorFacultyId)) {
+        auditAfter.put("facultyId", actorFacultyId);
+      }
       auditService.record(
           AuditAction.RUN_CALCULATION,
           new AuditEntity("calculation_runs", savedRun.getId()),
           null,
-          Map.of("scope", savedRun.getScope().name(), "status", savedRun.getStatus().name()),
-          "Chạy đo lường chuẩn đầu ra 3 cấp độ (CLO -> PI -> PLO)");
-      return responseAssembler
-          .toRunResponses(
-              List.of(savedRun),
-              Map.of(savedRun.getId(), (long) acc.studentResults.size()),
-              Map.of(savedRun.getId(), (long) acc.aggregateResults.size()))
-          .get(0);
-    } catch (RuntimeException ex) {
+          auditAfter,
+          "Chạy đo lường chuẩn đầu ra 3 cấp độ (CLO -> PI -> PLO)",
+          actorId,
+          null);
+      return toRunResponse(savedRun, acc.studentResults.size(), acc.aggregateResults.size());
+    } catch (Exception ex) {
+      String userMessage = resolveUserFriendlyErrorMessage(run.getId(), ex);
       run.setStatus(CalculationStatus.FAILED);
-      run.setErrorMessage(ex.getMessage());
+      run.setErrorMessage(userMessage);
       run.setFinishedAt(Instant.now());
-      calculationRunRepository.save(run);
-      throw ex;
+      CalculationRun failedRun = calculationRunRepository.save(run);
+      return toRunResponse(failedRun, 0L, 0L);
     }
+  }
+
+  private String resolveUserFriendlyErrorMessage(String runId, Exception ex) {
+    if (ex instanceof BusinessRuleViolationException
+        || ex instanceof ResourceNotFoundException
+        || ex instanceof IllegalArgumentException) {
+      log.warn(
+          "Calculation run [{}] failed due to business/input error: {}", runId, ex.getMessage());
+      return hasText(ex.getMessage()) ? ex.getMessage() : GENERIC_CALCULATION_ERROR;
+    }
+    log.error("Calculation run [{}] failed with internal error", runId, ex);
+    return GENERIC_CALCULATION_ERROR;
+  }
+
+  private CalculationRunResponse toRunResponse(
+      CalculationRun run, long studentCount, long aggregateCount) {
+    return responseAssembler
+        .toRunResponses(
+            List.of(run), Map.of(run.getId(), studentCount), Map.of(run.getId(), aggregateCount))
+        .get(0);
+  }
+
+  private static CalculationRun copyRunSnapshot(CalculationRun source) {
+    return CalculationRun.builder()
+        .id(source.getId())
+        .scope(source.getScope())
+        .scopeRef(source.getScopeRef())
+        .lockKey(source.getLockKey())
+        .programVersionId(source.getProgramVersionId())
+        .syllabusIds(
+            source.getSyllabusIds() != null ? List.copyOf(source.getSyllabusIds()) : List.of())
+        .official(source.isOfficial())
+        .stale(source.isStale())
+        .staleReason(source.getStaleReason())
+        .status(source.getStatus())
+        .errorMessage(source.getErrorMessage())
+        .triggeredBy(source.getTriggeredBy())
+        .startedAt(source.getStartedAt())
+        .finishedAt(source.getFinishedAt())
+        .build();
   }
 
   @Override
@@ -236,10 +344,8 @@ public class CalculationServiceImpl implements CalculationService {
       List<Enrollment> allEnrollments =
           sectionIds.isEmpty()
               ? List.of()
-              : calculationScopeResolver.filterEnrollmentsByCohort(
-                  enrollmentRepository.findBySectionIdInAndStatus(
-                      sectionIds, EnrollmentStatus.ENROLLED),
-                  request.getCohorts());
+              : enrollmentRepository.findBySectionIdInAndStatus(
+                  sectionIds, EnrollmentStatus.ENROLLED);
       Map<String, List<Enrollment>> enrollmentsBySectionId =
           allEnrollments.stream().collect(Collectors.groupingBy(Enrollment::getSectionId));
 
@@ -350,8 +456,6 @@ public class CalculationServiceImpl implements CalculationService {
     // khác khóa/khoa học chung một lớp vẫn được gán về đúng CTĐT của mình. Nếu người chạy
     // chỉ định programVersionId thì chỉ tính nhóm sinh viên đó; sinh viên chưa được gán
     // version chỉ có kết quả tới cấp CLO, không tự gán PI/PLO của version khác.
-    List<String> cohorts = safeList(request.getCohorts());
-    String cohortLabel = cohorts.isEmpty() ? null : String.join(",", cohorts);
     Map<String, Set<String>> studentIdsByProgramVersionId =
         calculationScopeResolver.groupStudentIdsByProgramVersion(
             cohortStudentIds, programVersionId);
@@ -363,7 +467,7 @@ public class CalculationServiceImpl implements CalculationService {
           run,
           request.getScope(),
           request.getTermId(),
-          cohortLabel,
+          null,
           entry.getKey(),
           inputs.pis(),
           inputs.plos(),

@@ -6,6 +6,7 @@ import com.hcmute.lms.lmsapi.dto.calculation.CalculationRunRequest;
 import com.hcmute.lms.lmsapi.dto.calculation.CalculationRunResponse;
 import com.hcmute.lms.lmsapi.dto.calculation.StudentResultResponse;
 import com.hcmute.lms.lmsapi.dto.common.PageResponse;
+import com.hcmute.lms.lmsapi.enums.CalculationStatus;
 import com.hcmute.lms.lmsapi.enums.ResultLevel;
 import com.hcmute.lms.lmsapi.service.CalculationService;
 import jakarta.validation.Valid;
@@ -46,8 +47,12 @@ public class CalculationController {
       @AuthenticationPrincipal UserPrincipal principal) {
     String actorId = principal != null ? principal.getId() : null;
     log.info("API request: POST /api/v1/calculation-runs scope=[{}]", request.getScope());
-    return ResponseEntity.status(HttpStatus.CREATED)
-        .body(calculationService.triggerCalculation(request, actorId));
+    CalculationRunResponse response = calculationService.triggerCalculation(request, actorId);
+    HttpStatus status =
+        response.getStatus() == CalculationStatus.PROCESSING
+            ? HttpStatus.ACCEPTED
+            : HttpStatus.CREATED;
+    return ResponseEntity.status(status).body(response);
   }
 
   @GetMapping

@@ -47,8 +47,7 @@ class PloCalculationEngine {
       }
     }
 
-    AggregateScopeType scopeType =
-        scope == CalculationScope.COHORT ? AggregateScopeType.COHORT : AggregateScopeType.PROGRAM;
+    AggregateScopeType scopeType = AggregateScopeType.PROGRAM;
 
     for (Plo plo : plos) {
       List<Pi> childPis = pisByPlo.getOrDefault(plo.getId(), List.of());
