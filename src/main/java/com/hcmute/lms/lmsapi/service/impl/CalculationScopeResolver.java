@@ -1,7 +1,6 @@
 package com.hcmute.lms.lmsapi.service.impl;
 
 import com.hcmute.lms.lmsapi.document.CourseSection;
-import com.hcmute.lms.lmsapi.document.Enrollment;
 import com.hcmute.lms.lmsapi.document.ProgramCourse;
 import com.hcmute.lms.lmsapi.document.Student;
 import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
@@ -23,7 +22,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Component;
@@ -182,45 +180,15 @@ class CalculationScopeResolver {
     return null;
   }
 
-  List<Enrollment> filterEnrollmentsByCohort(List<Enrollment> enrollments, List<String> cohorts) {
-    if (enrollments == null || enrollments.isEmpty() || cohorts == null || cohorts.isEmpty()) {
-      return enrollments != null ? enrollments : List.of();
-    }
-    Set<String> cohortSet = new LinkedHashSet<>(cohorts);
-    List<String> studentIds =
-        enrollments.stream()
-            .map(Enrollment::getStudentId)
-            .filter(Objects::nonNull)
-            .distinct()
-            .toList();
-    if (studentIds.isEmpty()) {
-      return List.of();
-    }
-    Map<String, Student> students =
-        studentRepository.findAllById(studentIds).stream()
-            .collect(Collectors.toMap(Student::getId, s -> s));
-    return enrollments.stream()
-        .filter(
-            e -> {
-              Student s = students.get(e.getStudentId());
-              return s != null && s.getCohort() != null && cohortSet.contains(s.getCohort());
-            })
-        .toList();
-  }
-
   String buildLockKey(
       CalculationRunRequest request, String programVersionId, List<CourseSection> sections) {
     List<String> secIds =
         sections.stream().map(CourseSection::getId).sorted(Comparator.naturalOrder()).toList();
-    List<String> cohorts =
-        CalculationServiceImpl.safeList(request.getCohorts()).stream().sorted().toList();
     return request.getScope().name()
         + ":"
         + (programVersionId != null ? programVersionId : "NONE")
         + ":"
         + String.join(",", secIds)
-        + ":"
-        + String.join(",", cohorts)
         + ":"
         + (request.getTermId() != null ? request.getTermId() : "NONE");
   }

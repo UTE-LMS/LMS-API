@@ -189,8 +189,7 @@ class ProgramOutcomeCalculationEngine {
 
     Map<String, List<CloPiLink>> linksByPi =
         links.stream().collect(Collectors.groupingBy(CloPiLink::getPiId));
-    AggregateScopeType scopeType =
-        scope == CalculationScope.COHORT ? AggregateScopeType.COHORT : AggregateScopeType.PROGRAM;
+    AggregateScopeType scopeType = AggregateScopeType.PROGRAM;
 
     List<StudentResult> allPiResults = new ArrayList<>();
     for (Pi pi : pis) {

@@ -1623,3 +1623,31 @@ epository/ProgramRepository.java, service/impl/StudentImportHelper.java, Student
   - `.\mvnw.cmd -B spotless:apply spotless:check test-compile spotbugs:check pmd:cpd-check test "-Dtest=CourseServiceImplTest"`: `BUILD SUCCESS` — Spotless 542/542 clean, SpotBugs 0 bugs / 0 errors, PMD CPD pass, `CourseServiceImplTest` 16/16 pass (0 failures, 0 errors, 0 skipped).
 - **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
 - **Commit / PR:** chưa commit
+
+### 2026-12-16 — Chạy bất đồng bộ lai (Hybrid Async) cho `POST /api/v1/calculation-runs` & Thu hồi lượt tính kẹt
+- **Sinh viên yêu cầu:** `minhat5` (chờ xác nhận IBS/IT)
+- **Công cụ / mô hình:** Antigravity (Gemini 4 Neon)
+- **Phạm vi / yêu cầu:** Chuyển `POST /api/v1/calculation-runs` sang mô hình chạy nền qua `calculationTaskExecutor` kèm chờ tối đa `app.calculation.sync-wait-ms` (mặc định `5000ms`), trả `201 Created` nếu xong (`SUCCESS`/`FAILED`) hoặc `202 Accepted` (`PROCESSING`) nếu quá 5s; bổ sung cơ chế thu hồi lượt tính `PENDING`/`PROCESSING` bị treo khi khởi động (`ApplicationReadyEvent`) và định kỳ (`@Scheduled`, `app.calculation.stale-processing-minutes=30`).
+- **File AI sinh/sửa:**
+  - `AsyncConfig.java` (mới), `CalculationStaleRunRecovery.java` (mới)
+  - `CalculationServiceImpl.java`, `CalculationController.java`, `CalculationRunRepository.java`
+  - `src/main/resources/application.properties.example`, `src/test/resources/application.properties`
+  - Test: `CalculationServiceImplTest.java` (mới), `CalculationStaleRunRecoveryTest.java` (mới), `CalculationControllerTest.java` (mới), `CalculationAndReportIntegrationTest.java`
+  - Tài liệu: `doc/plan/F06-do-luong.md`, `logsAI/ai-usage-log.md`
+- **Kiểm chứng đã làm:**
+  - `.\mvnw.cmd -B spotless:check test-compile spotbugs:check pmd:cpd-check`: Spotless 547/547 clean, SpotBugs 0 bugs / 0 errors, PMD CPD pass.
+  - `.\mvnw.cmd -B spotless:check test "-Dtest=CalculationServiceImplTest,CalculationStaleRunRecoveryTest,CalculationControllerTest,CourseCloCalculationEngineTest,ProgramOutcomeCalculationEngineTest"`: `BUILD SUCCESS`, 22/22 tests pass (0 failures, 0 errors, 0 skipped).
+  - `CalculationAndReportIntegrationTest`: đã biên dịch sạch (chưa chạy integration test do không chạy trong lệnh đơn vị cục bộ).
+- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Commit / PR:** chưa commit
+
+### 2026-12-16 — Loại bỏ phạm vi đo lường theo khóa (`COHORT`) & cập nhật MongoDB validator
+- **Sinh viên yêu cầu:** `minhat5` (chờ xác nhận IBS/IT)
+- **Công cụ / mô hình:** Antigravity (Gemini 4 Neon)
+- **Phạm vi / yêu cầu:** Loại bỏ chức năng đo lường theo khóa (`CalculationScope.COHORT`, `AggregateScopeType.COHORT`, `CalculationRunRequest.cohorts`, `filterEnrollmentsByCohort`), chỉ giữ 2 phạm vi đo lường `SECTION` và `PROGRAM`; cập nhật schema validator trong `doc/database_import.js` và áp dụng lên container `lms-mongo` (`localhost:27018`).
+- **File AI sinh/sửa:** `CalculationScope.java`, `AggregateScopeType.java`, `CalculationRunRequest.java`, `PloCalculationEngine.java`, `ProgramOutcomeCalculationEngine.java`, `CalculationScopeResolver.java`, `CalculationServiceImpl.java`, `CalculationAndReportIntegrationTest.java`, `doc/database_import.js`, `doc/plan/F06-do-luong.md`, `logsAI/ai-usage-log.md`.
+- **Kiểm chứng đã làm:**
+  - Cập nhật validator trên `lms-mongo` (`mongodb://localhost:27018/learning_outcomes`): `calculation_runs.scope` và `aggregate_results.scope.type` chỉ còn `["SECTION","PROGRAM"]`.
+  - `.\mvnw.cmd -B spotless:apply spotless:check test-compile spotbugs:check pmd:cpd-check test "-Dtest=CalculationServiceImplTest,CalculationStaleRunRecoveryTest,CalculationControllerTest,CourseCloCalculationEngineTest,ProgramOutcomeCalculationEngineTest"`: `BUILD SUCCESS`, Spotless 547/547 clean, SpotBugs 0 bugs / 0 errors, PMD CPD pass, 22/22 tests pass (0 failures, 0 errors, 0 skipped).
+- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Commit / PR:** chưa commit
