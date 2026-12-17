@@ -50,14 +50,21 @@ public class AnalyticsServiceImpl implements AnalyticsService {
           "Yêu cầu truy vấn hoặc chiều phân tích không được để trống");
     }
 
-    if (request.getDimension() == AnalyticsDimension.STUDENT) {
+    boolean shouldPaginate =
+        request.getDimension() == AnalyticsDimension.STUDENT
+            || request.getDimension() == AnalyticsDimension.COURSE_SECTIONS
+            || request.getDimension() == AnalyticsDimension.COURSE_LECTURER
+            || (request.getDimension() == AnalyticsDimension.TIME_TERM
+                && (request.getPage() != null || request.getSize() != null));
+
+    if (shouldPaginate) {
       int effectivePage =
           request.getPage() != null ? request.getPage() : PageableValidationUtils.DEFAULT_PAGE;
       int effectiveSize =
           request.getSize() != null ? request.getSize() : PageableValidationUtils.DEFAULT_SIZE;
       PageableValidationUtils.validate(effectivePage, effectiveSize);
       AnalyticsMatrixResponse filtered = buildFilteredMatrix(request, principal);
-      return matrixSupport.paginateStudentColumns(filtered, effectivePage, effectiveSize);
+      return matrixSupport.paginateColumns(filtered, effectivePage, effectiveSize);
     }
 
     return buildFilteredMatrix(request, principal);

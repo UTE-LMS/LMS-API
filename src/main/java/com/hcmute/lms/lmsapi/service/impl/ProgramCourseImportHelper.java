@@ -177,7 +177,10 @@ class ProgramCourseImportHelper {
             .programVersionId(programVersionId)
             .importedCount(importedCount)
             .updatedCount(updatedCount)
-            .warnings(warnings)
+            .totalWarningCount(warnings.size())
+            .warningsTruncated(
+                com.hcmute.lms.lmsapi.util.ImportErrorLimitUtils.isTruncated(warnings))
+            .warnings(com.hcmute.lms.lmsapi.util.ImportErrorLimitUtils.truncate(warnings))
             .courses(responses)
             .build();
     AuditLogHelper.record(

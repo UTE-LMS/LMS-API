@@ -77,6 +77,12 @@ public class AuditLogMapperImpl implements AuditLogMapper {
 
   @Override
   public AuditLogResponse toResponse(AuditLog auditLog, User actor) {
+    Object sanitizedBefore = sanitize(auditLog.getBefore());
+    Object sanitizedAfter = sanitize(auditLog.getAfter());
+    if (auditLog.getAction() == AuditAction.SCORE_UPDATE) {
+      sanitizedBefore = stripScoreChanges(sanitizedBefore);
+      sanitizedAfter = stripScoreChanges(sanitizedAfter);
+    }
     return AuditLogResponse.builder()
         .id(auditLog.getId())
         .at(auditLog.getAt())
@@ -91,11 +97,20 @@ public class AuditLogMapperImpl implements AuditLogMapper {
                     .id(auditLog.getEntity().getId())
                     .build()
                 : null)
-        .before(sanitize(auditLog.getBefore()))
-        .after(sanitize(auditLog.getAfter()))
+        .before(sanitizedBefore)
+        .after(sanitizedAfter)
         .reason(auditLog.getReason())
         .ip(auditLog.getIp())
         .build();
+  }
+
+  private Object stripScoreChanges(Object sanitized) {
+    if (sanitized instanceof Map<?, ?> map && map.containsKey("changes")) {
+      Map<Object, Object> copy = new LinkedHashMap<>(map);
+      copy.remove("changes");
+      return copy;
+    }
+    return sanitized;
   }
 
   @Override

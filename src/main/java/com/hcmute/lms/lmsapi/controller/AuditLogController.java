@@ -2,6 +2,7 @@ package com.hcmute.lms.lmsapi.controller;
 
 import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
 import com.hcmute.lms.lmsapi.dto.common.AuditLogResponse;
+import com.hcmute.lms.lmsapi.dto.common.AuditScoreDiffResponse;
 import com.hcmute.lms.lmsapi.dto.common.PageResponse;
 import com.hcmute.lms.lmsapi.enums.AuditAction;
 import com.hcmute.lms.lmsapi.service.AuditLogQueryService;
@@ -19,6 +20,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -80,6 +82,43 @@ public class AuditLogController {
             to,
             page != null ? page : PageableValidationUtils.DEFAULT_PAGE,
             size != null ? size : PageableValidationUtils.DEFAULT_SIZE,
+            principal));
+  }
+
+  @GetMapping("/{id}/score-diffs")
+  public ResponseEntity<PageResponse<AuditScoreDiffResponse>> getScoreDiffs(
+      @PathVariable("id")
+          @Pattern(
+              regexp = "^[0-9a-fA-F]{24}$",
+              message = "Định dạng định danh (ObjectId) không hợp lệ")
+          String id,
+      @RequestParam(required = false)
+          @Size(max = 120, message = "Từ khóa tìm kiếm tối đa 120 ký tự")
+          String search,
+      @RequestParam(required = false) @Size(max = 40, message = "Mã CLO tối đa 40 ký tự")
+          String cloCode,
+      @RequestParam(required = false) @Size(max = 40, message = "Mã câu hỏi tối đa 40 ký tự")
+          String itemCode,
+      @RequestParam(defaultValue = "0", required = false)
+          @Min(value = 0, message = "Chỉ số trang (page) phải lớn hơn hoặc bằng 0")
+          Integer page,
+      @RequestParam(defaultValue = "50", required = false)
+          @Min(value = 1, message = "Kích thước trang (size) phải lớn hơn hoặc bằng 1")
+          @Max(value = 100, message = "Kích thước trang (size) phải nằm trong khoảng từ 1 đến 100")
+          Integer size,
+      @AuthenticationPrincipal UserPrincipal principal) {
+
+    log.debug(
+        "API request: GET /api/v1/audit-logs/{}/score-diffs page [{}] size [{}]", id, page, size);
+    PageableValidationUtils.validate(page, size);
+    return ResponseEntity.ok(
+        auditLogQueryService.getScoreDiffs(
+            id,
+            search,
+            cloCode,
+            itemCode,
+            page != null ? page : PageableValidationUtils.DEFAULT_PAGE,
+            size != null ? size : 50,
             principal));
   }
 }

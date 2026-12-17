@@ -15,6 +15,8 @@ public class ProgramCourseCsvImportResponse {
   private String programVersionId;
   private int importedCount;
   private int updatedCount;
+  private int totalWarningCount;
+  private boolean warningsTruncated;
   private List<String> warnings;
   private List<ProgramCourseResponse> courses;
 }

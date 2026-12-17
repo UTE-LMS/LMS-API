@@ -125,3 +125,11 @@ hiện thực, chờ hai sinh viên và GVHD xác nhận**; mục nào đổi th
   - `DEAN` / `VICE_DEAN` (kể cả kiêm `LECTURER`, dạy liên khoa, hoặc đã gỡ role `LECTURER` nhưng còn trong `section.lecturerIds`): phạm vi đọc được là `(courseId thuộc Khoa của user) OR (principal.id ∈ section.lecturerIds)`, sau đó áp dụng `AND` với `lecturerIds` nếu có truyền.
   - `LECTURER` thuần (không có `ADMIN`, `DEAN`, `VICE_DEAN`): luôn bị khóa theo `principal.id ∈ section.lecturerIds`; nếu truyền `lecturerIds` chứa ID khác `principal.id` thì chặn `403 Forbidden` (nhất quán với `AnalyticsController` và `AuditLogController`).
 - Bổ sung quy tắc đọc lớp cũ trong `ScopeAuthorizationServiceImpl.canAccessLoadedSection`: tài khoản vẫn còn trong `section.lecturerIds` của lớp cũ dù đã gỡ role `LECTURER` vẫn giữ quyền `AccessType.READ` (`GET /api/v1/sections/{id}` và liệt kê trong `GET /api/v1/sections`), trong khi các thao tác `WRITE`, `POST /assessments/{id}/lock|unlock`, `import-batches` và quy tắc gán giảng viên mới (`ACTIVE` + `Role.LECTURER`) không bị nới lỏng.
+
+**Cập nhật 2026-12-17:**
+- `GET /api/v1/sections/enrollments`: Chuyển sang trả `PageResponse<StudentEnrollmentBriefResponse>` (`content`, `page`, `size`, `totalElements`, `totalPages`, `last`) với `page` mặc định `0`, `size` mặc định `20` (tối đa `100`), hỗ trợ `search` (lọc theo MSSV hoặc họ tên, không phân biệt hoa thường), giữ nguyên khử trùng theo `studentId` và kiểm tra quyền `READ` fail-closed (`403`) theo từng `sectionId`.
+- Giới hạn payload mảng lỗi/cảnh báo đồng bộ tối đa `100` phần tử (`ImportErrorLimitUtils.MAX_RETURNED_ERRORS = 100`) cho các API import đồng bộ:
+  - `CsvImportResultResponse` (`/enrollments/import`, `/users/import`, `/students/import`, `/students/status-import`, `/faculties/import`, `/sections/import`): bổ sung `totalErrorCount`, `errorsTruncated` (và `errors[]` tối đa 100 phần tử).
+  - `CourseImportResultResponse` (`/courses/import`): bổ sung `totalErrorCount`, `errorsTruncated`.
+  - `ProgramCourseCsvImportResponse` (`/program-versions/{id}/courses/import`): bổ sung `totalWarningCount`, `warningsTruncated`.
+  - `ErrorResponse` khi ném `ImportValidationException` (`POST /sections/{sectionId}/enrollments/import`): `fieldErrors[]` tối đa 100 phần tử kèm `totalErrorCount`, `errorsTruncated`.

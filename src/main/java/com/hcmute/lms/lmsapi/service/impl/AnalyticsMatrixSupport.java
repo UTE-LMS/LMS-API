@@ -41,7 +41,7 @@ public class AnalyticsMatrixSupport {
   private final ScopeAuthorizationService scopeAuthorizationService;
   private final AnalyticsScopeResolver scopeResolver;
 
-  public AnalyticsMatrixResponse paginateStudentColumns(
+  public AnalyticsMatrixResponse paginateColumns(
       AnalyticsMatrixResponse response, int page, int size) {
     List<MatrixHeader> allColumns =
         response.getColumns() != null ? response.getColumns() : List.of();

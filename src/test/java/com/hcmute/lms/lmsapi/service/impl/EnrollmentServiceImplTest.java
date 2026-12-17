@@ -14,6 +14,7 @@ import com.hcmute.lms.lmsapi.document.Term;
 import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
 import com.hcmute.lms.lmsapi.dto.common.CsvImportResultResponse;
 import com.hcmute.lms.lmsapi.dto.common.FieldErrorDetail;
+import com.hcmute.lms.lmsapi.dto.common.PageResponse;
 import com.hcmute.lms.lmsapi.dto.section.EnrollmentImportResponse;
 import com.hcmute.lms.lmsapi.dto.section.EnrollmentListResponse;
 import com.hcmute.lms.lmsapi.dto.section.EnrollmentResponse;
@@ -557,14 +558,76 @@ class EnrollmentServiceImplTest {
                     .fullName("Sinh viên A (DỮ LIỆU THỬ NGHIỆM)")
                     .build()));
 
-    List<StudentEnrollmentBriefResponse> result =
+    PageResponse<StudentEnrollmentBriefResponse> result =
         service.getEnrollmentsBySections(
             List.of(SECTION_ID, SECTION2_ID), EnrollmentStatus.ENROLLED, lecturerPrincipal());
 
-    assertThat(result).hasSize(2);
-    assertThat(result.get(0).getStudentCode()).isEqualTo("SV-A");
-    assertThat(result.get(1).getStudentCode()).isEqualTo("SV-B");
-    assertThat(result.get(1).getSectionIds()).containsExactly(SECTION_ID, SECTION2_ID);
+    assertThat(result.getContent()).hasSize(2);
+    assertThat(result.getTotalElements()).isEqualTo(2);
+    assertThat(result.getPage()).isZero();
+    assertThat(result.getSize()).isEqualTo(20);
+    assertThat(result.getContent().get(0).getStudentCode()).isEqualTo("SV-A");
+    assertThat(result.getContent().get(1).getStudentCode()).isEqualTo("SV-B");
+    assertThat(result.getContent().get(1).getSectionIds()).containsExactly(SECTION_ID, SECTION2_ID);
+  }
+
+  @Test
+  @DisplayName("batch enrollments: hỗ trợ tìm kiếm theo MSSV/họ tên và phân trang page/size")
+  void batchEnrollments_supportsSearchAndPagination() {
+    when(scopeAuthorizationService.canAccessSection(any(), any(), any())).thenReturn(true);
+    when(enrollmentRepository.findBySectionIdInAndStatus(
+            org.mockito.ArgumentMatchers.anyCollection(),
+            org.mockito.ArgumentMatchers.eq(EnrollmentStatus.ENROLLED)))
+        .thenReturn(
+            List.of(enrollmentIn(SECTION_ID, STUDENT_ID), enrollmentIn(SECTION_ID, STUDENT2_ID)));
+    when(studentRepository.findAllById(org.mockito.ArgumentMatchers.anyCollection()))
+        .thenReturn(
+            List.of(
+                Student.builder()
+                    .id(STUDENT_ID)
+                    .studentCode("21110002")
+                    .fullName("Trần Thị B (DỮ LIỆU THỬ NGHIỆM)")
+                    .build(),
+                Student.builder()
+                    .id(STUDENT2_ID)
+                    .studentCode("21110001")
+                    .fullName("Nguyễn Văn A (DỮ LIỆU THỬ NGHIỆM)")
+                    .build()));
+
+    PageResponse<StudentEnrollmentBriefResponse> page1 =
+        service.getEnrollmentsBySections(
+            List.of(SECTION_ID), EnrollmentStatus.ENROLLED, null, 1, 1, lecturerPrincipal());
+    assertThat(page1.getContent()).hasSize(1);
+    assertThat(page1.getContent().get(0).getStudentCode()).isEqualTo("21110002");
+    assertThat(page1.getTotalElements()).isEqualTo(2L);
+    assertThat(page1.getTotalPages()).isEqualTo(2);
+    assertThat(page1.isLast()).isTrue();
+
+    PageResponse<StudentEnrollmentBriefResponse> searched =
+        service.getEnrollmentsBySections(
+            List.of(SECTION_ID),
+            EnrollmentStatus.ENROLLED,
+            "nguyễn văn a",
+            0,
+            20,
+            lecturerPrincipal());
+    assertThat(searched.getContent()).hasSize(1);
+    assertThat(searched.getContent().get(0).getStudentCode()).isEqualTo("21110001");
+  }
+
+  @Test
+  @DisplayName("batch enrollments: size > 100 -> PageableValidationException")
+  void batchEnrollments_rejectsSizeAboveMax() {
+    assertThatThrownBy(
+            () ->
+                service.getEnrollmentsBySections(
+                    List.of(SECTION_ID),
+                    EnrollmentStatus.ENROLLED,
+                    null,
+                    0,
+                    101,
+                    lecturerPrincipal()))
+        .isInstanceOf(com.hcmute.lms.lmsapi.exception.PageableValidationException.class);
   }
 
   @Test
@@ -601,10 +664,12 @@ class EnrollmentServiceImplTest {
             org.mockito.ArgumentMatchers.eq(EnrollmentStatus.ENROLLED)))
         .thenReturn(List.of());
 
-    List<StudentEnrollmentBriefResponse> result =
+    PageResponse<StudentEnrollmentBriefResponse> result =
         service.getEnrollmentsBySections(
             List.of(SECTION_ID), EnrollmentStatus.ENROLLED, lecturerPrincipal());
 
-    assertThat(result).isEmpty();
+    assertThat(result.getContent()).isEmpty();
+    assertThat(result.getTotalElements()).isZero();
+    assertThat(result.isLast()).isTrue();
   }
 }

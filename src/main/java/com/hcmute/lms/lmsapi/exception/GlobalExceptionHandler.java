@@ -536,7 +536,11 @@ public class GlobalExceptionHandler {
             .code(ErrorCode.BUSINESS_RULE_VIOLATION)
             .message(ex.getMessage())
             .path(request.getRequestURI())
-            .fieldErrors(ex.getRowErrors())
+            .fieldErrors(
+                com.hcmute.lms.lmsapi.util.ImportErrorLimitUtils.truncate(ex.getRowErrors()))
+            .totalErrorCount(ex.getRowErrors().size())
+            .errorsTruncated(
+                com.hcmute.lms.lmsapi.util.ImportErrorLimitUtils.isTruncated(ex.getRowErrors()))
             .build();
 
     return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(response);

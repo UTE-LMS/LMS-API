@@ -15,5 +15,7 @@ public class CourseImportResultResponse {
   private Integer totalRows;
   private Integer successCount;
   private Integer failureCount;
+  private Integer totalErrorCount;
+  private Boolean errorsTruncated;
   private List<CourseImportRowError> errors;
 }

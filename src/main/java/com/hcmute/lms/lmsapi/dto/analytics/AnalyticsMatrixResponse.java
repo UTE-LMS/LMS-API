@@ -50,23 +50,23 @@ public class AnalyticsMatrixResponse {
    */
   @Builder.Default private List<List<MatrixMetricCell>> matrix = new ArrayList<>();
 
-  /** Chỉ số trang hiện tại (0-indexed) khi phân trang cột sinh viên (dimension = STUDENT). */
+  /** Chỉ số trang hiện tại (0-indexed) khi phân trang cột của ma trận. */
   @JsonInclude(JsonInclude.Include.NON_NULL)
   private Integer page;
 
-  /** Kích thước trang thực tế khi phân trang cột sinh viên (dimension = STUDENT). */
+  /** Kích thước trang thực tế khi phân trang cột của ma trận. */
   @JsonInclude(JsonInclude.Include.NON_NULL)
   private Integer size;
 
-  /** Tổng số sinh viên khớp điều kiện (dimension = STUDENT). */
+  /** Tổng số cột khớp điều kiện trước khi phân trang. */
   @JsonInclude(JsonInclude.Include.NON_NULL)
   private Long totalElements;
 
-  /** Tổng số trang sinh viên (dimension = STUDENT). */
+  /** Tổng số trang cột của ma trận. */
   @JsonInclude(JsonInclude.Include.NON_NULL)
   private Integer totalPages;
 
-  /** Cờ trang cuối cùng (dimension = STUDENT). */
+  /** Cờ trang cuối cùng khi phân trang cột của ma trận. */
   @JsonInclude(JsonInclude.Include.NON_NULL)
   private Boolean last;
 }

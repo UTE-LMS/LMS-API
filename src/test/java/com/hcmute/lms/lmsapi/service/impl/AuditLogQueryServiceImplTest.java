@@ -146,4 +146,145 @@ class AuditLogQueryServiceImplTest {
                 service.searchAuditLogs(null, null, null, null, null, null, null, 0, 20, lecturer))
         .isInstanceOf(AccessDeniedException.class);
   }
+
+  @Test
+  @DisplayName(
+      "getScoreDiffs: ghép before/after theo scoreId, lọc theo search/cloCode/itemCode và phân trang")
+  void getScoreDiffs_pairsFiltersAndPaginates() {
+    String logId = "671dcba5f123456789abc401";
+    String fac1 = "671dcba5f123456789abc301";
+    UserPrincipal dean =
+        UserPrincipal.builder()
+            .id("dean1")
+            .username("dean1")
+            .facultyId(fac1)
+            .roles(List.of(Role.DEAN))
+            .build();
+
+    java.util.Map<String, Object> b1 =
+        java.util.Map.of(
+            "scoreId",
+            "s1",
+            "studentCode",
+            "21110001",
+            "studentName",
+            "Nguyễn Văn A (DỮ LIỆU THỬ NGHIỆM)",
+            "itemCode",
+            "Q1",
+            "cloCode",
+            "CLO1",
+            "maxScore",
+            10.0,
+            "rawScore",
+            5.0,
+            "updatedByName",
+            "GV cũ");
+    java.util.Map<String, Object> a1 =
+        java.util.Map.of(
+            "scoreId",
+            "s1",
+            "studentCode",
+            "21110001",
+            "studentName",
+            "Nguyễn Văn A (DỮ LIỆU THỬ NGHIỆM)",
+            "itemCode",
+            "Q1",
+            "cloCode",
+            "CLO1",
+            "maxScore",
+            10.0,
+            "rawScore",
+            8.5,
+            "updatedByName",
+            "GV mới");
+    java.util.Map<String, Object> b2 =
+        java.util.Map.of(
+            "scoreId",
+            "s2",
+            "studentCode",
+            "21110002",
+            "studentName",
+            "Trần Thị B (DỮ LIỆU THỬ NGHIỆM)",
+            "itemCode",
+            "Q2",
+            "cloCode",
+            "CLO2",
+            "maxScore",
+            10.0,
+            "rawScore",
+            6.0);
+    java.util.Map<String, Object> a2 =
+        java.util.Map.of(
+            "scoreId",
+            "s2",
+            "studentCode",
+            "21110002",
+            "studentName",
+            "Trần Thị B (DỮ LIỆU THỬ NGHIỆM)",
+            "itemCode",
+            "Q2",
+            "cloCode",
+            "CLO2",
+            "maxScore",
+            10.0,
+            "rawScore",
+            7.5);
+
+    AuditLog logEntry =
+        AuditLog.builder()
+            .id(logId)
+            .facultyId(fac1)
+            .action(AuditAction.SCORE_UPDATE)
+            .before(java.util.Map.of("changes", List.of(b1, b2)))
+            .after(java.util.Map.of("changes", List.of(a1, a2)))
+            .build();
+    when(auditLogRepository.findById(logId)).thenReturn(java.util.Optional.of(logEntry));
+
+    var page0 = service.getScoreDiffs(logId, null, null, null, 0, 1, dean);
+    assertThat(page0.getContent()).hasSize(1);
+    assertThat(page0.getTotalElements()).isEqualTo(2L);
+    assertThat(page0.getTotalPages()).isEqualTo(2);
+    assertThat(page0.isLast()).isFalse();
+    assertThat(page0.getContent().get(0).getBeforeRawScore()).isEqualTo(5.0);
+    assertThat(page0.getContent().get(0).getAfterRawScore()).isEqualTo(8.5);
+    assertThat(page0.getContent().get(0).getBeforeUpdatedByName()).isEqualTo("GV cũ");
+    assertThat(page0.getContent().get(0).getAfterUpdatedByName()).isEqualTo("GV mới");
+
+    var filtered = service.getScoreDiffs(logId, "trần thị b", "clo2", "q2", 0, 50, dean);
+    assertThat(filtered.getContent()).hasSize(1);
+    assertThat(filtered.getContent().get(0).getStudentCode()).isEqualTo("21110002");
+  }
+
+  @Test
+  @DisplayName(
+      "getScoreDiffs: không tìm thấy -> 404; khác Khoa -> 403; khác SCORE_UPDATE -> trang rỗng")
+  void getScoreDiffs_notFoundForbiddenAndNonScoreUpdate() {
+    String logId = "671dcba5f123456789abc402";
+    String fac1 = "671dcba5f123456789abc301";
+    String fac2 = "671dcba5f123456789abc302";
+    UserPrincipal dean =
+        UserPrincipal.builder()
+            .id("dean1")
+            .username("dean1")
+            .facultyId(fac1)
+            .roles(List.of(Role.DEAN))
+            .build();
+
+    when(auditLogRepository.findById(logId)).thenReturn(java.util.Optional.empty());
+    assertThatThrownBy(() -> service.getScoreDiffs(logId, null, null, null, 0, 50, dean))
+        .isInstanceOf(com.hcmute.lms.lmsapi.exception.ResourceNotFoundException.class);
+
+    AuditLog otherFac =
+        AuditLog.builder().id(logId).facultyId(fac2).action(AuditAction.SCORE_UPDATE).build();
+    when(auditLogRepository.findById(logId)).thenReturn(java.util.Optional.of(otherFac));
+    assertThatThrownBy(() -> service.getScoreDiffs(logId, null, null, null, 0, 50, dean))
+        .isInstanceOf(AccessDeniedException.class);
+
+    AuditLog loginLog =
+        AuditLog.builder().id(logId).facultyId(fac1).action(AuditAction.LOGIN).build();
+    when(auditLogRepository.findById(logId)).thenReturn(java.util.Optional.of(loginLog));
+    var empty = service.getScoreDiffs(logId, null, null, null, 0, 50, dean);
+    assertThat(empty.getContent()).isEmpty();
+    assertThat(empty.getTotalElements()).isZero();
+  }
 }

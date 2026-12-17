@@ -16,6 +16,8 @@ public class CsvImportResultResponse {
   private int totalRows;
   private int successCount;
   private int failureCount;
+  private int totalErrorCount;
+  private boolean errorsTruncated;
   private List<RowError> errors;
 
   @Data

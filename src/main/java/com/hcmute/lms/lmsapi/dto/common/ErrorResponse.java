@@ -50,4 +50,12 @@ public class ErrorResponse {
   /** Danh sách lỗi chi tiết theo từng trường (nếu có; bỏ qua khi null hoặc rỗng). */
   @JsonInclude(JsonInclude.Include.NON_EMPTY)
   private List<FieldErrorDetail> fieldErrors;
+
+  /** Tổng số lỗi dòng khi import tệp bị cắt bớt (nếu có). */
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private Integer totalErrorCount;
+
+  /** true nếu fieldErrors đã bị giới hạn số phần tử trả về trực tiếp. */
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private Boolean errorsTruncated;
 }

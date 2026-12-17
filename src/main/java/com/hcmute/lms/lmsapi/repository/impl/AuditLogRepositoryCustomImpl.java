@@ -56,6 +56,8 @@ public class AuditLogRepositoryCustomImpl implements AuditLogRepositoryCustom {
     // nhiều dòng trùng thời điểm.
     long total = mongoTemplate.count(Query.of(query).limit(-1).skip(-1), AuditLog.class);
 
+    // Không tải mảng diff lớn (before.changes / after.changes) khi liệt kê danh sách nhật ký.
+    query.fields().exclude("before.changes").exclude("after.changes");
     query.with(pageable).with(Sort.by(Sort.Direction.DESC, "at").and(Sort.by("_id").descending()));
     List<AuditLog> content = mongoTemplate.find(query, AuditLog.class);
 

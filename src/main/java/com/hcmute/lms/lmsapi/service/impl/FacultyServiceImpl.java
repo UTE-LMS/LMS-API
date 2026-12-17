@@ -288,16 +288,15 @@ public class FacultyServiceImpl implements FacultyService {
       }
     }
 
-    CsvImportResultResponse result =
-        CsvImportResultResponse.builder()
-            .totalRows(totalRows)
-            .successCount(successCount)
-            .failureCount(errors.size())
-            .errors(errors)
-            .build();
-    AuditLogHelper.record(
-        auditService, AuditAction.IMPORT, "faculties", "batch", null, result, "Import CSV khoa");
-    return result;
+    return CsvBestEffortImportSupport.buildAndAudit(
+        auditService,
+        totalRows,
+        successCount,
+        errors,
+        AuditAction.IMPORT,
+        "faculties",
+        "batch",
+        "Import CSV khoa");
   }
 
   private AppException conflict(String message) {

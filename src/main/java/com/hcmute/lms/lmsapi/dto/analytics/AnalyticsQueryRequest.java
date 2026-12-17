@@ -65,12 +65,14 @@ public class AnalyticsQueryRequest {
   private Boolean passed;
 
   /**
-   * Chỉ số trang (0-indexed), áp dụng khi truy vấn ma trận với dimension = STUDENT (mặc định 0).
+   * Chỉ số trang (0-indexed) phân trang cột ma trận; mặc định 0 cho STUDENT, COURSE_SECTIONS,
+   * COURSE_LECTURER (và tùy chọn cho TIME_TERM khi truyền page/size).
    */
   private Integer page;
 
   /**
-   * Kích thước trang (1..100), áp dụng khi truy vấn ma trận với dimension = STUDENT (mặc định 20).
+   * Kích thước trang (1..100) phân trang cột ma trận; mặc định 20 cho STUDENT, COURSE_SECTIONS,
+   * COURSE_LECTURER (và tùy chọn cho TIME_TERM khi truyền page/size).
    */
   private Integer size;
 

@@ -63,7 +63,7 @@ viết nghiệp vụ tuân thủ đúng mô hình 3 tầng.
 
 | ID | Given / When / Then |
 |---|---|
-| US-40/AC-1 | Khi gọi API với body sai kiểu/thiếu trường bắt buộc → 400, `code = VALIDATION_ERROR`, `fieldErrors` nêu từng trường |
+| US-40/AC-1 | Khi gọi API với body sai kiểu/thiếu trường bắt buộc → 400, `code = VALIDATION_ERROR`, `fieldErrors` nêu từng trường; khi import tệp sai nhiều dòng (`ImportValidationException` → 422), `fieldErrors` giới hạn tối đa `100` phần tử đầu tiên kèm `totalErrorCount` và `errorsTruncated` |
 | US-40/AC-2 | Khi vi phạm quy tắc nghiệp vụ (ví dụ tổng `weight` ≠ 1) → 422, `code = BUSINESS_RULE_VIOLATION`, thông báo nêu quy tắc |
 | US-40/AC-3 | Khi ghi trùng khóa duy nhất (ví dụ `plos(programVersionId, code)`) → 409, `code = CONFLICT` |
 | US-40/AC-4 | Khi có lỗi không lường trước → 500, thân lỗi không chứa stack trace; log phía server có chi tiết |
