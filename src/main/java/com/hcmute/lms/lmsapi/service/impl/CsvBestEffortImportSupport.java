@@ -4,6 +4,7 @@ import com.hcmute.lms.lmsapi.dto.common.CsvImportResultResponse;
 import com.hcmute.lms.lmsapi.dto.score.AssessmentScoreTemplate;
 import com.hcmute.lms.lmsapi.enums.AuditAction;
 import com.hcmute.lms.lmsapi.service.AuditService;
+import com.hcmute.lms.lmsapi.util.ImportErrorLimitUtils;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
@@ -26,11 +27,14 @@ final class CsvBestEffortImportSupport {
 
   static CsvImportResultResponse buildResult(
       int totalRows, int successCount, List<CsvImportResultResponse.RowError> errors) {
+    int totalErrorCount = ImportErrorLimitUtils.totalCount(errors);
     return CsvImportResultResponse.builder()
         .totalRows(totalRows)
         .successCount(successCount)
-        .failureCount(errors.size())
-        .errors(errors)
+        .failureCount(totalErrorCount)
+        .totalErrorCount(totalErrorCount)
+        .errorsTruncated(ImportErrorLimitUtils.isTruncated(errors))
+        .errors(ImportErrorLimitUtils.truncate(errors))
         .build();
   }
 

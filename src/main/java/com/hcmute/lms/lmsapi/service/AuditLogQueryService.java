@@ -2,6 +2,7 @@ package com.hcmute.lms.lmsapi.service;
 
 import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
 import com.hcmute.lms.lmsapi.dto.common.AuditLogResponse;
+import com.hcmute.lms.lmsapi.dto.common.AuditScoreDiffResponse;
 import com.hcmute.lms.lmsapi.dto.common.PageResponse;
 import com.hcmute.lms.lmsapi.enums.AuditAction;
 import java.time.Instant;
@@ -33,6 +34,19 @@ public interface AuditLogQueryService {
       AuditAction action,
       Instant from,
       Instant to,
+      int page,
+      int size,
+      UserPrincipal principal);
+
+  /**
+   * Lấy danh sách chi tiết từng ô điểm thay đổi của một bản ghi nhật ký ghi đè điểm ({@code
+   * SCORE_UPDATE}) có phân trang và lọc tùy chọn.
+   */
+  PageResponse<AuditScoreDiffResponse> getScoreDiffs(
+      String auditLogId,
+      String search,
+      String cloCode,
+      String itemCode,
       int page,
       int size,
       UserPrincipal principal);

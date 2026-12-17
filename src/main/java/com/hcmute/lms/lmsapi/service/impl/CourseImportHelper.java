@@ -332,7 +332,9 @@ class CourseImportHelper {
             .totalRows(totalRows)
             .successCount(successCount)
             .failureCount(errors.size())
-            .errors(errors)
+            .totalErrorCount(errors.size())
+            .errorsTruncated(com.hcmute.lms.lmsapi.util.ImportErrorLimitUtils.isTruncated(errors))
+            .errors(com.hcmute.lms.lmsapi.util.ImportErrorLimitUtils.truncate(errors))
             .build();
     AuditLogHelper.record(
         auditService, AuditAction.IMPORT, "courses", "batch", null, result, "Import CSV học phần");

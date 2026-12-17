@@ -1668,3 +1668,23 @@ epository/ProgramRepository.java, service/impl/StudentImportHelper.java, Student
   - `.\mvnw.cmd -B test "-Dtest=ImportBatchUploadIntegrationTest"`: chạy trên MongoDB `localhost:27018`, 19 tests run: 18 pass (bao gồm toàn bộ test `/scores` và `/scores/export`), 0 failures, 1 error có sẵn ở `authorizationOnUpload:435` do `$jsonSchema` của collection `users` trên MongoDB cục bộ chưa có `VICE_DEAN` trong enum `roles`.
 - **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
 - **Commit / PR:** chưa commit
+
+### 2026-12-17 — Bổ sung phân trang server-side và giới hạn payload cho 4 nhóm API
+- **Sinh viên yêu cầu:** `minhat5` (chờ xác nhận IBS/IT)
+- **Công cụ / mô hình:** Antigravity (Gemini 4 Neon)
+- **Phạm vi / yêu cầu:**
+  1. `GET /api/v1/sections/enrollments`: Phân trang chuẩn `PageResponse<StudentEnrollmentBriefResponse>` (`page=0`, `size=20..100`) và tìm kiếm `search` (MSSV/họ tên), giữ nguyên khử trùng `studentId` và fail-closed `403`.
+  2. `GET /api/v1/audit-logs` & `GET /api/v1/audit-logs/{id}/score-diffs`: Loại bỏ `before.changes`/`after.changes` khỏi danh sách `audit-logs` (cả projection MongoDB lẫn mapper) và bổ sung endpoint `score-diffs` phân trang (`size` mặc định `50`, tối đa `100`) hỗ trợ lọc `search`, `cloCode`, `itemCode`.
+  3. `GET /api/v1/reports/analytics`: Mở rộng phân trang cột (`page`, `size`, `totalElements`, `totalPages`, `last`) cho `COURSE_SECTIONS`, `COURSE_LECTURER` (và tùy chọn `TIME_TERM`), giữ nguyên `GET /api/v1/reports/analytics/export` xuất đầy đủ.
+  4. Giới hạn mảng `errors[]` / `warnings[]` / `fieldErrors[]` tối đa `100` phần tử qua `ImportErrorLimitUtils` kèm `totalErrorCount` và `errorsTruncated` (hoặc `totalWarningCount`, `warningsTruncated`) cho các API import đồng bộ.
+- **File AI sinh/sửa:**
+  - `EnrollmentService.java`, `EnrollmentServiceImpl.java`, `EnrollmentController.java`
+  - `AuditScoreDiffResponse.java` (mới), `AuditLogRepositoryCustomImpl.java`, `AuditLogMapperImpl.java`, `AuditLogQueryService.java`, `AuditLogQueryServiceImpl.java`, `AuditLogController.java`
+  - `AnalyticsMatrixSupport.java`, `AnalyticsServiceImpl.java`, `AnalyticsQueryRequest.java`, `AnalyticsMatrixResponse.java`
+  - `ImportErrorLimitUtils.java` (mới), `CsvImportResultResponse.java`, `CsvBestEffortImportSupport.java`, `FacultyServiceImpl.java`, `CourseImportResultResponse.java`, `CourseImportHelper.java`, `ProgramCourseCsvImportResponse.java`, `ProgramCourseImportHelper.java`, `ErrorResponse.java`, `GlobalExceptionHandler.java`
+  - `EnrollmentServiceImplTest.java`, `AuditLogMapperUnitTest.java`, `AuditLogQueryServiceImplTest.java`, `AnalyticsServiceImplTest.java`, `ImportErrorLimitUtilsTest.java` (mới)
+  - `doc/plan/F01-nguoi-dung-phan-quyen.md`, `doc/plan/F05a-hoc-ky-lop-sinh-vien.md`, `doc/plan/F07-bao-cao-truy-vet.md`, `doc/plan/00-nen-tang-chung.md`, `logsAI/ai-usage-log.md`
+- **Kiểm chứng đã làm:**
+  - `.\mvnw.cmd -B clean spotless:apply spotless:check test-compile spotbugs:check pmd:cpd-check test "-Dtest=EnrollmentServiceImplTest,AuditLogQueryServiceImplTest,AuditLogMapperUnitTest,AnalyticsServiceImplTest,ImportErrorLimitUtilsTest,GlobalExceptionHandlerTest"`: `BUILD SUCCESS`, Spotless 551/551 clean, SpotBugs 0 bugs / 0 errors, PMD CPD pass, 81/81 tests pass (0 failures, 0 errors, 0 skipped).
+- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Commit / PR:** chưa commit

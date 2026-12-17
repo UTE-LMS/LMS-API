@@ -114,4 +114,50 @@ public class AuditLogMapperUnitTest {
         .containsEntry("username", "alice")
         .containsEntry("passwordHash", "[PROTECTED]");
   }
+
+  @Test
+  @DisplayName("SCORE_UPDATE: toResponse loại bỏ mảng changes nhưng giữ nguyên các trường tóm tắt")
+  void testToResponseStripsChangesOnScoreUpdate() {
+    AuditLog stored =
+        AuditLog.builder()
+            .id("507f1f77bcf86cd799439011")
+            .action(AuditAction.SCORE_UPDATE)
+            .before(
+                Map.of(
+                    "sectionCode",
+                    "SEC-01",
+                    "overwrittenCount",
+                    2,
+                    "changedCount",
+                    2,
+                    "changes",
+                    java.util.List.of(Map.of("studentCode", "SV001", "rawScore", 5.0))))
+            .after(
+                Map.of(
+                    "sectionCode",
+                    "SEC-01",
+                    "insertedCount",
+                    1,
+                    "overwrittenCount",
+                    2,
+                    "changedCount",
+                    2,
+                    "changes",
+                    java.util.List.of(Map.of("studentCode", "SV001", "rawScore", 8.0))))
+            .reason("Phúc khảo")
+            .build();
+
+    AuditLogResponse response = mapper.toResponse(stored);
+
+    assertThat(response.getBefore())
+        .asInstanceOf(InstanceOfAssertFactories.map(String.class, Object.class))
+        .containsEntry("sectionCode", "SEC-01")
+        .containsEntry("overwrittenCount", 2)
+        .doesNotContainKey("changes");
+    assertThat(response.getAfter())
+        .asInstanceOf(InstanceOfAssertFactories.map(String.class, Object.class))
+        .containsEntry("insertedCount", 1)
+        .containsEntry("changedCount", 2)
+        .doesNotContainKey("changes");
+  }
 }

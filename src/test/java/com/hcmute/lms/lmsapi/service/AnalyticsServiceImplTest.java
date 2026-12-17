@@ -1202,4 +1202,76 @@ class AnalyticsServiceImplTest {
     when(aggregateResultRepository.findByRunIdAndLevel("run_success_1", ResultLevel.CLO))
         .thenReturn(List.of(agg));
   }
+
+  @Test
+  @DisplayName(
+      "COURSE_SECTIONS & COURSE_LECTURER: phân trang cột (page/size/totalElements) và giữ export đầy đủ")
+  void courseSectionsAndLecturer_columnPaginationAndFullExport() {
+    Clo clo1 = Clo.builder().id("clo1").code("CLO1").build();
+    CourseSection sec1 =
+        CourseSection.builder()
+            .id("sec1")
+            .courseId("crs_algo")
+            .code("SEC-01")
+            .lecturerIds(List.of("lec1"))
+            .build();
+    CourseSection sec2 =
+        CourseSection.builder()
+            .id("sec2")
+            .courseId("crs_algo")
+            .code("SEC-02")
+            .lecturerIds(List.of("lec2"))
+            .build();
+    when(calculationRunRepository.findById("run_success_1")).thenReturn(Optional.of(successRun));
+    when(courseSectionRepository.findByCourseId("crs_algo")).thenReturn(List.of(sec1, sec2));
+    when(scopeAuthorizationService.canAccessLoadedSection(any(), any(), any())).thenReturn(true);
+    when(mongoTemplate.find(any(Query.class), eq(Clo.class))).thenReturn(List.of(clo1));
+    when(aggregateResultRepository.findByRunIdAndLevel("run_success_1", ResultLevel.CLO))
+        .thenReturn(List.of());
+
+    AnalyticsQueryRequest reqSections =
+        AnalyticsQueryRequest.builder()
+            .dimension(AnalyticsDimension.COURSE_SECTIONS)
+            .courseId("crs_algo")
+            .runId("run_success_1")
+            .page(1)
+            .size(1)
+            .build();
+
+    AnalyticsMatrixResponse pagedSections =
+        analyticsService.getAnalyticsMatrix(reqSections, adminPrincipal);
+    assertThat(pagedSections.getColumns()).hasSize(1);
+    assertThat(pagedSections.getColumns().get(0).getCode()).isEqualTo("SEC-02");
+    assertThat(pagedSections.getPage()).isEqualTo(1);
+    assertThat(pagedSections.getSize()).isEqualTo(1);
+    assertThat(pagedSections.getTotalElements()).isEqualTo(2L);
+    assertThat(pagedSections.getTotalPages()).isEqualTo(2);
+    assertThat(pagedSections.getLast()).isTrue();
+
+    when(matrixCsvExporter.exportToCsv(any()))
+        .thenAnswer(
+            inv -> {
+              AnalyticsMatrixResponse exported = inv.getArgument(0);
+              return exported.getColumns().stream()
+                  .map(MatrixHeader::getCode)
+                  .reduce((a, b) -> a + "," + b)
+                  .orElse("")
+                  .getBytes(StandardCharsets.UTF_8);
+            });
+    String exported =
+        new String(
+            analyticsService.exportAnalyticsMatrixCsv(reqSections, adminPrincipal),
+            StandardCharsets.UTF_8);
+    assertThat(exported).isEqualTo("SEC-01,SEC-02");
+
+    AnalyticsQueryRequest invalidSize =
+        AnalyticsQueryRequest.builder()
+            .dimension(AnalyticsDimension.COURSE_LECTURER)
+            .courseId("crs_algo")
+            .page(0)
+            .size(101)
+            .build();
+    assertThatThrownBy(() -> analyticsService.getAnalyticsMatrix(invalidSize, adminPrincipal))
+        .isInstanceOf(com.hcmute.lms.lmsapi.exception.PageableValidationException.class);
+  }
 }

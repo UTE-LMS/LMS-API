@@ -101,7 +101,8 @@ Ghi chú:
 | GET | `/api/v1/users/{id}` | ADMIN | Xem chi tiết người dùng |
 | PUT | `/api/v1/users/{id}` | ADMIN | Cập nhật thông tin/vai trò (không đổi username/password) |
 | PUT | `/api/v1/users/{id}/status` | ADMIN | Khóa hoặc mở khóa tài khoản (khi khóa: tăng `tokenVersion`) |
-| GET | `/api/v1/audit-logs` | ADMIN | Xem nhật ký thao tác (US-04): phân trang, lọc `action`, `entity`, `entityId`, `userId`, `from`, `to` |
+| GET | `/api/v1/audit-logs` | ADMIN, DEAN, VICE_DEAN | Xem nhật ký thao tác (US-04): phân trang, lọc `action`, `entity`, `entityId`, `userId`, `facultyId`, `from`, `to`; với `SCORE_UPDATE` chỉ trả thống kê tóm tắt (`changedCount`, `overwrittenCount`, `insertedCount`), loại bỏ mảng `changes` |
+| GET | `/api/v1/audit-logs/{id}/score-diffs` | ADMIN, DEAN, VICE_DEAN | Lấy chi tiết từng ô điểm thay đổi của nhật ký `SCORE_UPDATE` có phân trang (`page` mặc định `0`, `size` mặc định `50`, tối đa `100`) và lọc tùy chọn `search`, `cloCode`, `itemCode` |
 
 ## 7. Quyết định Kiến trúc (ADR 0003)
 

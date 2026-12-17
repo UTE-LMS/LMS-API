@@ -126,8 +126,26 @@ public class EnrollmentServiceImpl implements EnrollmentService {
   }
 
   @Override
-  public List<StudentEnrollmentBriefResponse> getEnrollmentsBySections(
+  public PageResponse<StudentEnrollmentBriefResponse> getEnrollmentsBySections(
       Collection<String> sectionIds, EnrollmentStatus status, UserPrincipal principal) {
+    return getEnrollmentsBySections(
+        sectionIds,
+        status,
+        null,
+        PageableValidationUtils.DEFAULT_PAGE,
+        PageableValidationUtils.DEFAULT_SIZE,
+        principal);
+  }
+
+  @Override
+  public PageResponse<StudentEnrollmentBriefResponse> getEnrollmentsBySections(
+      Collection<String> sectionIds,
+      EnrollmentStatus status,
+      String search,
+      int page,
+      int size,
+      UserPrincipal principal) {
+    PageableValidationUtils.validate(page, size);
     if (sectionIds == null || sectionIds.isEmpty()) {
       throw new BusinessRuleViolationException("Danh sách lớp học phần không được để trống");
     }
@@ -152,7 +170,7 @@ public class EnrollmentServiceImpl implements EnrollmentService {
             ? enrollmentRepository.findBySectionIdIn(distinctSectionIds)
             : enrollmentRepository.findBySectionIdInAndStatus(distinctSectionIds, status);
     if (enrollments.isEmpty()) {
-      return List.of();
+      return PageResponse.of(List.of(), page, size, 0L);
     }
 
     Map<String, Student> students =
@@ -168,22 +186,40 @@ public class EnrollmentServiceImpl implements EnrollmentService {
           .add(enrollment.getSectionId());
     }
 
-    return sectionIdsByStudent.entrySet().stream()
-        .map(
-            entry -> {
-              Student student = students.get(entry.getKey());
-              return StudentEnrollmentBriefResponse.builder()
-                  .studentId(entry.getKey())
-                  .studentCode(student != null ? student.getStudentCode() : null)
-                  .studentName(student != null ? student.getFullName() : null)
-                  .sectionIds(List.copyOf(entry.getValue()))
-                  .build();
-            })
-        .sorted(
-            Comparator.comparing(
-                StudentEnrollmentBriefResponse::getStudentCode,
-                Comparator.nullsLast(Comparator.naturalOrder())))
-        .toList();
+    String keyword =
+        search != null && !search.isBlank() ? search.trim().toLowerCase(Locale.ROOT) : null;
+
+    List<StudentEnrollmentBriefResponse> items =
+        sectionIdsByStudent.entrySet().stream()
+            .filter(
+                entry -> {
+                  if (keyword == null) {
+                    return true;
+                  }
+                  Student student = students.get(entry.getKey());
+                  if (student == null) {
+                    return false;
+                  }
+                  return containsIgnoreCase(student.getStudentCode(), keyword)
+                      || containsIgnoreCase(student.getFullName(), keyword);
+                })
+            .map(
+                entry -> {
+                  Student student = students.get(entry.getKey());
+                  return StudentEnrollmentBriefResponse.builder()
+                      .studentId(entry.getKey())
+                      .studentCode(student != null ? student.getStudentCode() : null)
+                      .studentName(student != null ? student.getFullName() : null)
+                      .sectionIds(List.copyOf(entry.getValue()))
+                      .build();
+                })
+            .sorted(
+                Comparator.comparing(
+                    StudentEnrollmentBriefResponse::getStudentCode,
+                    Comparator.nullsLast(Comparator.naturalOrder())))
+            .toList();
+
+    return PageResponse.slice(items, page, size, Function.identity());
   }
 
   @Override

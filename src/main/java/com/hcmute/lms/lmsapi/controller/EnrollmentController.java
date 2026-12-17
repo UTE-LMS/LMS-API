@@ -2,6 +2,7 @@ package com.hcmute.lms.lmsapi.controller;
 
 import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
 import com.hcmute.lms.lmsapi.dto.common.CsvImportResultResponse;
+import com.hcmute.lms.lmsapi.dto.common.PageResponse;
 import com.hcmute.lms.lmsapi.dto.score.AssessmentScoreTemplate;
 import com.hcmute.lms.lmsapi.dto.section.EnrollmentImportResponse;
 import com.hcmute.lms.lmsapi.dto.section.EnrollmentListResponse;
@@ -65,12 +66,16 @@ public class EnrollmentController {
 
   @GetMapping("/sections/enrollments")
   @PreAuthorize("hasAnyRole('ADMIN', 'DEAN', 'VICE_DEAN', 'LECTURER')")
-  public ResponseEntity<List<StudentEnrollmentBriefResponse>> getEnrollmentsBySections(
+  public ResponseEntity<PageResponse<StudentEnrollmentBriefResponse>> getEnrollmentsBySections(
       @RequestParam(name = "sectionIds") List<String> sectionIds,
       @RequestParam(name = "status", required = false) EnrollmentStatus status,
+      @RequestParam(name = "search", required = false) String search,
+      @RequestParam(name = "page", defaultValue = "0") int page,
+      @RequestParam(name = "size", defaultValue = "20") int size,
       @AuthenticationPrincipal UserPrincipal principal) {
     return ResponseEntity.ok(
-        enrollmentService.getEnrollmentsBySections(sectionIds, status, principal));
+        enrollmentService.getEnrollmentsBySections(
+            sectionIds, status, search, page, size, principal));
   }
 
   @PostMapping(
