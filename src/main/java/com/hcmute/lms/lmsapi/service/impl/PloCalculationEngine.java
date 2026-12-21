@@ -105,7 +105,7 @@ class PloCalculationEngine {
                   .status(ResultStatus.COMPUTED)
                   .value(value)
                   .passThreshold(threshold)
-                  .passed(value >= threshold)
+                  .passed(ThresholdComparison.meetsThreshold(value, threshold))
                   .completeness(
                       StudentResult.Completeness.builder()
                           .requiredCount(childPis.size())
