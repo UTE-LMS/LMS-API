@@ -1,16 +1,18 @@
 # Dữ liệu mẫu LMS-API (seed cho partner)
 
-File `lms-data.archive.gz` (~1.2MB) là `mongodump --archive --gzip` của database
-`learning_outcomes` tại thời điểm 2026-12-10 (369k+ documents ở 27 collection,
-đã gồm 300 chương và backfill `chapterIds` 705/706 bài theo ADR 0020 + mục 4).
-File này **không** chứa mật khẩu
-của người dùng thật — collection `users` trong dump mang hash BCrypt của tài
-khoản demo/dev local, partner dùng để đăng nhập demo hoặc tự tạo admin mới.
+File `lms-data.archive.gz` là `mongodump --archive --gzip` của database
+`learning_outcomes` cục bộ ngày 2026-12-21, sau khi xóa phiên bản FINTECH
+`2025.v1` và dữ liệu riêng của phiên bản đó. FINTECH `2024.v2` vẫn ở trạng thái
+`ARCHIVED`. Đây là mốc dữ liệu để phục hồi môi trường kiểm thử.
 
 > CẢNH BÁO: dump chứa điểm số/sinh viên/giảng viên của môi trường local.
 > Chỉ chia sẻ trong nhóm đồ án, không public, không commit lên repo public.
 
 ## Cách nạp (máy partner)
+
+Lệnh `mongorestore --drop` bên dưới ghi đè các collection có trong bản dump.
+Sao lưu dữ liệu hiện tại trước khi chạy. Các collection chỉ tồn tại trong DB
+đích mà không có trong dump không được tự động xóa.
 
 1. Build và chạy Mongo replica set như thường lệ (xem `docker/mongo/`,
    `README.md`): image `lms-mongo` chỉ chứa schema (`database_import.js`),
@@ -30,9 +32,13 @@ khoản demo/dev local, partner dùng để đăng nhập demo hoặc tự tạo
 
 3. Chạy backend như thường lệ; `InitialAdminSeeder` tự bỏ qua vì đã có users.
 
-Kiểm chứng nhanh sau khi nạp:
+Kiểm chứng nhanh sau khi nạp, trong `mongosh`:
 
-```powershell
-mongosh "mongodb://localhost:27018/learning_outcomes?directConnection=true" --eval "db.assessments.countDocuments({chapterIds:{$exists:true,$ne:[]}})"
-# kỳ vọng: 705 (1 bài test ITEST còn rỗng vì syllabus của nó không có CLO/chương)
+```javascript
+const fintech = db.programs.findOne({code: 'FINTECH'});
+db.program_versions.find({programId: fintech._id}, {version: 1, status: 1});
+// Mốc 2026-12-21: chỉ còn 2024.v2 (ARCHIVED).
 ```
+
+`docker/mongo/Dockerfile.dump` hiện dùng tệp dump có ngày 2026-12-11 riêng,
+không tự lấy mốc `lms-data.archive.gz` mới này.
