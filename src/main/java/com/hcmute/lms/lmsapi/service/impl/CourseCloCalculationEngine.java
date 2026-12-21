@@ -85,7 +85,7 @@ class CourseCloCalculationEngine {
         if (!matchedScores.isEmpty()) {
           double sumScore = matchedScores.stream().mapToDouble(Score::getRawScore).sum();
           double value = clamp01(sumScore / maxTotal);
-          boolean passed = value >= threshold;
+          boolean passed = ThresholdComparison.meetsThreshold(value, threshold);
           List<AssessmentCloResult.ScoreInput> inputs =
               matchedScores.stream()
                   .map(
@@ -246,7 +246,7 @@ class CourseCloCalculationEngine {
                   .status(ResultStatus.COMPUTED)
                   .value(value)
                   .passThreshold(threshold)
-                  .passed(value >= threshold)
+                  .passed(ThresholdComparison.meetsThreshold(value, threshold))
                   .completeness(
                       StudentResult.Completeness.builder()
                           .requiredCount(contributing.size())

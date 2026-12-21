@@ -1688,3 +1688,11 @@ epository/ProgramRepository.java, service/impl/StudentImportHelper.java, Student
   - `.\mvnw.cmd -B clean spotless:apply spotless:check test-compile spotbugs:check pmd:cpd-check test "-Dtest=EnrollmentServiceImplTest,AuditLogQueryServiceImplTest,AuditLogMapperUnitTest,AnalyticsServiceImplTest,ImportErrorLimitUtilsTest,GlobalExceptionHandlerTest"`: `BUILD SUCCESS`, Spotless 551/551 clean, SpotBugs 0 bugs / 0 errors, PMD CPD pass, 81/81 tests pass (0 failures, 0 errors, 0 skipped).
 - **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
 - **Commit / PR:** chưa commit
+
+### Phiên 2026-12-21 — so sánh ngưỡng đo lường
+
+- Sinh viên yêu cầu: minhat5 (chờ xác nhận IBS/IT). Công cụ: Codex (GPT-6).
+- Yêu cầu: xử lý sai số double khi xét ngưỡng và kiểm thử.
+- AI sửa/tạo: `ThresholdComparison.java`, ba calculation engine, `ThresholdComparisonTest.java`, `doc/de-van-dap/f06-so-sanh-nguong.md` và nhật ký này. Sinh viên: chờ rà soát.
+- Kiểm chứng: Maven chạy 19 test của ThresholdComparisonTest, CourseCloCalculationEngineTest, ProgramOutcomeCalculationEngineTest, CalculationServiceImplTest: 0 lỗi, 0 bỏ qua; `spotless:check` thành công sau khi sửa định dạng xuống dòng hai tệp mới. Chưa chạy toàn bộ test hoặc verify.
+- Commit: chưa commit; sinh viên cập nhật sau khi commit.
