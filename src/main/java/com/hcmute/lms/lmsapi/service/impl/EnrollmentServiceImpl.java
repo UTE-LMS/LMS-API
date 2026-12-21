@@ -60,6 +60,8 @@ public class EnrollmentServiceImpl implements EnrollmentService {
   @Autowired(required = false)
   private AuditService auditService;
 
+  private final CoverageNotificationReconciler coverageNotifications;
+
   @Override
   public EnrollmentListResponse getEnrollments(
       String sectionId, EnrollmentStatus status, String search, int page, int size) {
@@ -267,6 +269,7 @@ public class EnrollmentServiceImpl implements EnrollmentService {
     }
     Enrollment saved = enrollmentRepository.save(enrollment);
     recountEnrolled(section);
+    coverageNotifications.reconcileSection(section);
 
     log.info(
         "Ghi danh id=[{}] lớp=[{}] chuyển từ [{}] sang [{}] bởi user=[{}]",

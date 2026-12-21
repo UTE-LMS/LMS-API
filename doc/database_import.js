@@ -3,7 +3,7 @@
  *  KHỞI TẠO CƠ SỞ DỮ LIỆU MONGODB
  *  Hệ thống quản lý, đo lường và phân tích chuẩn đầu ra CTĐT
  *  (Learning Outcomes Management and Analytics System)
- *  Thiết kế: GiaiThich_CoSoDuLieu.md v0.7 + ADR 0024 (26 collections — thêm assessment_clo_results, tách mức đạt CLO bài kiểm tra khỏi calculation_runs)
+ *  Thiết kế: GiaiThich_CoSoDuLieu.md v0.7 + ADR 0024 và thông báo thiếu liên kết (28 collection trong script)
  * ============================================================================
  *
  *  CÁCH CHẠY (cần mongosh):
@@ -17,7 +17,7 @@
  *      $env:LOMS_DB = "learning_outcomes"; mongosh --file database_import.js
  *
  *  SCRIPT LÀM GÌ:
- *   1. Tạo 26 collection kèm quy tắc kiểm tra cấu trúc ($jsonSchema) và index.
+ *   1. Tạo 28 collection kèm quy tắc kiểm tra cấu trúc ($jsonSchema) và index.
  *   2. Phần nạp dữ liệu khởi tạo mẫu (mục 4) hiện đã được tắt (comment) để khi chạy Docker
  *      chỉ khởi tạo schema/index sạch, chỉ tự động tạo tài khoản ADMIN qua InitialAdminSeeder.
  *   Lưu ý:
@@ -337,6 +337,20 @@ const COLLECTIONS = {
       createdAt: DATE_N, updatedAt: DATE_N
     }),
     indexes: [[{ sectionId: 1, studentId: 1 }, { unique: true }]]
+  },
+
+  notifications: {
+    validator: schema(['recipientId', 'facultyId', 'sectionId', 'syllabusId', 'programVersionId', 'type', 'affectedStudentCount', 'createdAt'], {
+      recipientId: OID, facultyId: OID, sectionId: OID, syllabusId: OID, programVersionId: OID,
+      type: en('MISSING_CLO_PI_LINK'), title: STR_N, message: STR_N, affectedStudentCount: INT,
+      openKey: STR_N, version: INT, readAt: DATE_N, resolvedAt: DATE_N, createdAt: DATE_N, updatedAt: DATE_N
+    }),
+    indexes: [
+      [{ openKey: 1 }, { name: 'notification_open_key_unique', unique: true, sparse: true }],
+      [{ recipientId: 1, createdAt: -1 }, { name: 'notification_recipient_created_idx' }],
+      [{ syllabusId: 1, programVersionId: 1, resolvedAt: 1 }, { name: 'notification_coverage_idx' }],
+      [{ sectionId: 1, resolvedAt: 1 }, { name: 'notification_section_open_idx' }]
+    ]
   },
 
   // ----- Nhập điểm -----

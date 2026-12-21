@@ -59,6 +59,7 @@ class EnrollmentServiceImplTest {
   @Mock private CourseSectionRepository sectionRepository;
   @Mock private TermRepository termRepository;
   @Mock private ScopeAuthorizationService scopeAuthorizationService;
+  @Mock private CoverageNotificationReconciler coverageNotifications;
 
   private EnrollmentServiceImpl service;
 
@@ -66,14 +67,19 @@ class EnrollmentServiceImplTest {
   void setUp() {
     EnrollmentImportHelper enrollmentImportHelper =
         new EnrollmentImportHelper(
-            enrollmentRepository, studentRepository, sectionRepository, termRepository);
+            enrollmentRepository,
+            studentRepository,
+            sectionRepository,
+            termRepository,
+            coverageNotifications);
     service =
         new EnrollmentServiceImpl(
             enrollmentRepository,
             studentRepository,
             new EnrollmentMapperImpl(),
             enrollmentImportHelper,
-            scopeAuthorizationService);
+            scopeAuthorizationService,
+            coverageNotifications);
   }
 
   private CourseSection section(SectionStatus status) {
@@ -135,6 +141,7 @@ class EnrollmentServiceImplTest {
     ArgumentCaptor<CourseSection> saved = ArgumentCaptor.forClass(CourseSection.class);
     verify(sectionRepository).save(saved.capture());
     assertThat(saved.getValue().getEnrolledCount()).isEqualTo(1);
+    verify(coverageNotifications).reconcileSection(section);
   }
 
   @Test
@@ -308,6 +315,7 @@ class EnrollmentServiceImplTest {
     assertThat(response.getNewStudents()).isZero();
     assertThat(response.getReusedStudents()).isEqualTo(2);
     assertThat(response.getSectionEnrolledCount()).isEqualTo(2);
+    verify(coverageNotifications).reconcileSection(section);
     verify(studentRepository, never()).saveAll(any());
     verify(studentRepository, never()).save(any());
   }
