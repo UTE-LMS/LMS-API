@@ -66,6 +66,8 @@ class EnrollmentImportHelper {
   @Autowired(required = false)
   private ScopeAuthorizationService scopeAuthorizationService;
 
+  private final CoverageNotificationReconciler coverageNotifications;
+
   EnrollmentImportResponse importEnrollments(
       String sectionId, InputStream csv, String actorUsername) {
     CourseSection section = requireSection(sectionId);
@@ -102,6 +104,7 @@ class EnrollmentImportHelper {
             .toList();
     enrollmentRepository.saveAll(newEnrollments);
     recountEnrolled(section);
+    coverageNotifications.reconcileSection(section);
 
     log.info(
         "Nhập danh sách lớp=[{}] bởi user=[{}]: {} sinh viên đã ghi danh",
@@ -365,6 +368,7 @@ class EnrollmentImportHelper {
     }
 
     affectedSections.values().forEach(this::recountEnrolled);
+    affectedSections.values().forEach(coverageNotifications::reconcileSection);
     return CsvBestEffortImportSupport.buildAndAudit(
         auditService,
         totalRows,

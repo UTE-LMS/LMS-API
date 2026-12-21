@@ -70,6 +70,8 @@ public class CloPiLinkServiceImpl implements CloPiLinkService {
   @Autowired(required = false)
   private AuditService auditService;
 
+  private final CoverageNotificationReconciler coverageNotifications;
+
   private final ProgramCourseRepository programCourseRepository;
   private final CloPiLinkMapper cloPiLinkMapper;
   private final CloMapper cloMapper;
@@ -149,6 +151,8 @@ public class CloPiLinkServiceImpl implements CloPiLinkService {
     cloPiLinkRepository.deleteBySyllabusIdAndProgramVersionId(syllabusId, cleanPvId);
     List<CloPiLink> savedLinks =
         parsed.links().isEmpty() ? List.of() : cloPiLinkRepository.saveAll(parsed.links());
+
+    coverageNotifications.reconcileSyllabus(syllabusId);
 
     if (auditService != null) {
       Map<String, Object> afterPayload = new HashMap<>();
@@ -310,6 +314,7 @@ public class CloPiLinkServiceImpl implements CloPiLinkService {
   }
 
   @Override
+  @Transactional
   public CloPiLinkResponse createLink(String syllabusId, CloPiLinkRequest request) {
     Syllabus syllabus = requireSyllabus(syllabusId);
     if (syllabus.getStatus() == SyllabusStatus.ARCHIVED) {
@@ -370,25 +375,28 @@ public class CloPiLinkServiceImpl implements CloPiLinkService {
     }
 
     CloPiLink link = cloPiLinkMapper.toDocument(syllabusId, request);
+    CloPiLink saved;
     try {
-      CloPiLink saved = cloPiLinkRepository.save(link);
-      log.info(
-          "Tạo thành công liên kết CLO-PI id=[{}] giữa CLO [{}] và PI [{}]",
-          saved.getId(),
-          request.getCloId(),
-          request.getPiId());
-      AuditLogHelper.record(
-          auditService, AuditAction.CREATE, "clo_pi_links", saved.getId(), null, saved, null);
-      return cloPiLinkMapper.toResponse(saved, pi.getCode());
+      saved = cloPiLinkRepository.save(link);
     } catch (DuplicateKeyException ex) {
       throw conflict(
           String.format(
               "Liên kết giữa CLO id=[%s] và PI id=[%s] đã tồn tại",
               request.getCloId(), request.getPiId()));
     }
+    coverageNotifications.reconcileSyllabus(syllabusId);
+    log.info(
+        "Tạo thành công liên kết CLO-PI id=[{}] giữa CLO [{}] và PI [{}]",
+        saved.getId(),
+        request.getCloId(),
+        request.getPiId());
+    AuditLogHelper.record(
+        auditService, AuditAction.CREATE, "clo_pi_links", saved.getId(), null, saved, null);
+    return cloPiLinkMapper.toResponse(saved, pi.getCode());
   }
 
   @Override
+  @Transactional
   public void deleteLink(String id) {
     ObjectIdUtils.requireValid(id, "cloPiLinkId");
     CloPiLink link =
@@ -418,6 +426,9 @@ public class CloPiLinkServiceImpl implements CloPiLinkService {
       }
     }
     cloPiLinkRepository.deleteById(id);
+    if (link.getSyllabusId() != null) {
+      coverageNotifications.reconcileSyllabus(link.getSyllabusId());
+    }
     log.info("Đã xóa liên kết CLO-PI id=[{}]", id);
     AuditLogHelper.record(auditService, AuditAction.DELETE, "clo_pi_links", id, null, null, null);
   }

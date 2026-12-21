@@ -4,7 +4,7 @@
 
 *(Learning Outcomes Management and Analytics System)*
 
-Công nghệ: Spring Boot – Angular – MongoDB · Phiên bản tài liệu: v0.7 (25 collections) · File đi kèm: `database_import.js`
+Công nghệ: Spring Boot – Angular – MongoDB · v0.7 và ADR 0024–0025 (28 collection trong script) · File đi kèm: `database_import.js`
 
 # 0. Thay đổi ở v0.7 (theo ADR 0014 & `dac-ta-thay-doi-nghiep-vu-va-phuong-an-tinh-clo.md`)
 
@@ -20,7 +20,7 @@ v0.7 tinh gọn cơ sở dữ liệu từ 29 xuống **25 collection** và loạ
 
 # 1. Mục đích và phạm vi
 
-Tài liệu mô tả chi tiết **25 collection** của cơ sở dữ liệu MongoDB, đồng bộ 1–1 với `doc/database_import.js` và `doc/dac-ta-thay-doi-nghiep-vu-va-phuong-an-tinh-clo.md`.
+Tài liệu mô tả cơ sở dữ liệu MongoDB theo `doc/database_import.js`; script hiện khai báo 28 collection, gồm `assessment_clo_results` theo ADR 0024 và `notifications` theo ADR 0025.
 
 **Phạm vi đã chốt:** hệ thống chỉ **tiếp nhận và đo lường chuẩn đầu ra 4 cấp độ (`ASSESSMENT_CLO`, `CLO`, `PI`, `PLO`) từ kết quả đánh giá sau khi thi**. Hệ thống **không tổ chức thi**, **không lưu nội dung câu hỏi/đề thi/đáp án**, **không chấm điểm tổng kết bài kiểm tra** và **không xét điểm qua môn học phần (`COURSE`)**.
 
@@ -137,6 +137,10 @@ users, audit_logs: dùng chung cho toàn hệ thống
 - `course_sections`: `code` (unique), `courseId`, `syllabusId`, `termId`, `lecturerIds[]`, `enrolledCount`, `status` (`OPEN | CLOSED | LOCKED`).
 - `students`: `studentCode` (unique), `facultyId` (liên kết Khoa quản lý sinh viên), `cohort`, `programVersionId` (nullable; phiên bản CTĐT của sinh viên — nguồn để đo cấp PI/PLO đúng cho khóa/khoa của sinh viên khi nhiều khóa khác nhau học chung một lớp; `null` với dữ liệu cũ thì chỉ tính tới cấp CLO. Khi import, ghi theo mã nghiệp vụ `programCode` + `programVersion` mà người dùng thấy trên giao diện, hệ thống tự tra sang ObjectId lưu ở đây; bỏ trống cả hai thì suy từ `applicableCohort` của khóa), `fullName`, `status`.
 - `enrollments`: `{ sectionId, studentId }` (unique), `status` (`ENROLLED | WITHDRAWN`), `enrolledAt`. Tập sinh viên có `status = ENROLLED` của lớp là mẫu số $N_{\text{section}}$.
+
+### Thông báo thiếu liên kết CLO–PI (ADR 0025)
+
+`notifications` lưu mỗi người nhận một bản ghi, gồm `recipientId`, `facultyId`, `sectionId`, `syllabusId`, `programVersionId`, `type`, `affectedStudentCount`, `readAt`, `resolvedAt`, `createdAt`, `updatedAt` và phiên bản cập nhật. `openKey` có chỉ mục unique sparse để hạn chế trùng cảnh báo đang mở. Danh sách sinh viên bị ảnh hưởng được truy vấn từ ghi danh hiện tại, không lưu lặp trong thông báo.
 
 ## Nhóm F — Nhập điểm CLO
 

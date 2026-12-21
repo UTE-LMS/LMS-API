@@ -58,6 +58,7 @@ class CloPiLinkServiceImplTest {
   @Mock private CloPiLinkMapper cloPiLinkMapper;
   @Mock private CloMapper cloMapper;
   @Mock private PiMapper piMapper;
+  @Mock private CoverageNotificationReconciler coverageNotifications;
 
   @InjectMocks private CloPiLinkServiceImpl cloPiLinkService;
 

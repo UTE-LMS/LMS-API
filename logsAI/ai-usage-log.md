@@ -281,6 +281,7 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
   - Assertion giả định `Query.limit(-1).skip(-1)` cho giá trị -1; thực tế `isLimited()` = false. Sửa test theo hành vi thật.
 - **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
 - **Commit / PR:** chưa commit.
+
  PR nên ghi `Closes #18`; sinh viên IBS review.
 
 ---
@@ -1688,6 +1689,28 @@ epository/ProgramRepository.java, service/impl/StudentImportHelper.java, Student
   - `.\mvnw.cmd -B clean spotless:apply spotless:check test-compile spotbugs:check pmd:cpd-check test "-Dtest=EnrollmentServiceImplTest,AuditLogQueryServiceImplTest,AuditLogMapperUnitTest,AnalyticsServiceImplTest,ImportErrorLimitUtilsTest,GlobalExceptionHandlerTest"`: `BUILD SUCCESS`, Spotless 551/551 clean, SpotBugs 0 bugs / 0 errors, PMD CPD pass, 81/81 tests pass (0 failures, 0 errors, 0 skipped).
 - **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
 - **Commit / PR:** chưa commit
+# Phiên 2026-12-21: Thông báo thiếu liên kết CLO–PI
+
+- **Sinh viên yêu cầu:** `minhat5` (chờ xác nhận IBS/IT).
+- **Công cụ / mô hình:** Codex (GPT-6).
+- **Yêu cầu:** Lưu thông báo thiếu liên kết CLO–PI cho người quản lý.
+- **File AI tạo/sửa:** document, repository, controller, DTO, service và test `CoverageNotification*`; tích hợp vào import ghi danh và quản lý liên kết; `doc/database_import.js`, `doc/GiaiThich_CoSoDuLieu.md`, ADR 0025.
+- **Kiểm chứng:** compile thành công; bộ kiểm thử ghi danh, liên kết và thông báo chạy 36 test thành công, trong đó có 2 test Spring với MongoDB tạm; sau đó chạy lại 5 test đối chiếu, bao gồm ca hai CTĐT khác khoa, đều thành công. SpotBugs 0 lỗi và PMD CPD qua sau khi tách dữ liệu test bị lặp. Script schema chạy trên MongoDB tạm; chỉ mục unique từ chối hai cảnh báo mở trùng. Các container tạm đã dừng.
+- **Lỗi và sửa:** lần compile đầu bị sandbox từ chối tạo `target/classes`, chạy lại với quyền phù hợp thành công; chạy script trên một container khi nó còn khởi tạo gây xung đột tạo collection, chạy lại sau khởi tạo thành công; CPD phát hiện test lặp, đã tách phần dựng dữ liệu chung và chạy lại.
+- **Giới hạn cần rà soát:** chưa kiểm thử tải và xung đột giao dịch đồng thời từ nhiều tiến trình. Đối chiếu lại dữ liệu cũ và phân công người nhận bằng API quản trị theo ADR.
+- **Sinh viên đã sửa/rà soát:** chờ sinh viên rà soát.
+- **Commit / PR:** chưa commit.
+
+# Phiên 2026-12-21: Kiểm thử luồng thông báo qua API
+
+- **Sinh viên yêu cầu:** `minhat5` (chờ xác nhận IBS/IT).
+- **Công cụ / mô hình:** Codex.
+- **Yêu cầu:** Kiểm thử đầu-cuối backend thông báo thiếu liên kết CLO–PI.
+- **File AI tạo:** `src/test/java/com/hcmute/lms/lmsapi/controller/CoverageNotificationFlowIT.java`.
+- **Kiểm chứng:** Chạy PMD CPD và bộ test liên quan trên MongoDB replica set tạm, tách khỏi database dự án: 38 test, 0 lỗi, BUILD SUCCESS. Luồng API kiểm tra ghi danh hai CTĐT, phân quyền, trạng thái đọc và xử lý khi import liên kết. Container thử nghiệm đã dừng.
+- **Giới hạn:** MockMvc kiểm thử đầu-cuối backend trong tiến trình; chưa kiểm thử qua giao diện trình duyệt, tải hoặc xung đột đồng thời.
+- **Sinh viên đã sửa/rà soát:** chờ sinh viên rà soát.
+- **Commit / PR:** chưa commit.
 
 ### Phiên 2026-12-21 — so sánh ngưỡng đo lường
 

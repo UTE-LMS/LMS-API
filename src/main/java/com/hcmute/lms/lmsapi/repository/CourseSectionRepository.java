@@ -34,6 +34,8 @@ public interface CourseSectionRepository extends MongoRepository<CourseSection, 
 
   boolean existsBySyllabusId(String syllabusId);
 
+  List<CourseSection> findBySyllabusId(String syllabusId);
+
   List<CourseSection> findByTermId(String termId);
 
   List<CourseSection> findByTermIdIn(Collection<String> termIds);
