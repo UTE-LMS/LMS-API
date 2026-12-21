@@ -1719,3 +1719,11 @@ epository/ProgramRepository.java, service/impl/StudentImportHelper.java, Student
 - AI sửa/tạo: `ThresholdComparison.java`, ba calculation engine, `ThresholdComparisonTest.java`, `doc/de-van-dap/f06-so-sanh-nguong.md` và nhật ký này. Sinh viên: chờ rà soát.
 - Kiểm chứng: Maven chạy 19 test của ThresholdComparisonTest, CourseCloCalculationEngineTest, ProgramOutcomeCalculationEngineTest, CalculationServiceImplTest: 0 lỗi, 0 bỏ qua; `spotless:check` thành công sau khi sửa định dạng xuống dòng hai tệp mới. Chưa chạy toàn bộ test hoặc verify.
 - Commit: chưa commit; sinh viên cập nhật sau khi commit.
+
+### Phiên 2026-12-21 — cập nhật mốc phục hồi dữ liệu test
+
+- Sinh viên yêu cầu: minhat5 (chờ xác nhận IBS/IT). Công cụ: Codex (GPT-6).
+- Yêu cầu: xóa FINTECH 2025.v1 và đóng gói dữ liệu để khôi phục khi kiểm thử.
+- Đã tạo dump trước và sau khi xóa tại `data/backups/`; cập nhật `data/lms-data.archive.gz` và `data/README.md`. Tệp dump đang được Git theo dõi; không push dữ liệu khi chưa rà soát quyền chia sẻ. Sinh viên: chờ rà soát.
+- Kiểm chứng: transaction xóa 1 phiên bản, 9 PLO, 27 PI, 46 liên kết học phần; mongorestore bản dump vào container MongoDB độc lập thành công, không còn các bản ghi này, FINTECH 2024.v2 còn ARCHIVED. Container thử nghiệm đã xóa. Chưa kiểm thử khôi phục tệp điểm gốc ngoài MongoDB.
+- Commit: chưa commit.
