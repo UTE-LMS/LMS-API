@@ -37,7 +37,7 @@ Gồm **25 collection chính** (đã loại bỏ `ml_experiments`, `question_ban
 | **Nhóm** | **Collection** |
 |---|---|
 | A. Người dùng | `users` |
-| B. Chương trình đào tạo | `programs`, `program_versions`, `plos`, `pis`, `courses`, `program_courses`, `course_pi_contributions` |
+| B. Chương trình đào tạo | `programs`, `program_versions`, `plos`, `pis`, `courses`, `program_courses` |
 | C. Học phần & CLO | `syllabi`, `clos`, `clo_pi_links` |
 | D. Bài đánh giá & Ma trận CLO | `assessments` |
 | E. Học kỳ, lớp, sinh viên | `terms`, `course_sections`, `students`, `enrollments` |
@@ -50,7 +50,7 @@ Gồm **25 collection chính** (đã loại bỏ `ml_experiments`, `question_ban
 ```
 programs ─< program_versions ─┬─< plos (passThreshold) ─< pis (weight, passThreshold)
                               ├─< program_courses >─ courses
-                              └─< course_pi_contributions (I/R/M) >─ courses, pis
+                              └─< pis.courseIds >─ courses
 ```
 
 ```
@@ -101,10 +101,10 @@ users, audit_logs: dùng chung cho toàn hệ thống
 - Đã bỏ cột `targetPassRate` (thay bằng `passThreshold` bắt buộc).
 - Chỉ mục: `{ programVersionId: 1, code: 1 }` (unique), `{ ploId: 1 }`.
 
-### 3.6 `courses`, 3.7 `program_courses`, 3.8 `course_pi_contributions`
+### 3.6 `courses`, 3.7 `program_courses` và quan hệ học phần–PI
 - `courses`: `code` (unique), `name`, `credits`, `facultyId`, `assignedLecturerIds[]` (danh sách giảng viên **cùng Khoa** được Khoa/Admin chỉ định biên soạn đề cương và bài đánh giá mẫu; backend từ chối `422 LECTURER_FACULTY_MISMATCH` nếu khác Khoa), `isActive`, `extra`.
 - `program_courses`: `{ programVersionId, courseId }` (unique), `semester`, `credits`, `type` (`COMPULSORY | ELECTIVE`), `category`, `prerequisiteCourseIds[]`, `previousCourseIds[]`.
-- `course_pi_contributions`: `{ programVersionId, courseId, piId }` (unique), `contribution` (`I | R | M`, không dùng làm trọng số tính điểm).
+- Quan hệ học phần–PI được lưu tại `pis.courseIds`, nhập từ `courseCodes` trên từng dòng PI của file chương trình (ADR 0026). Đây không phải trọng số; không lưu mức I/R/M.
 
 ## Nhóm C — Học phần & CLO
 

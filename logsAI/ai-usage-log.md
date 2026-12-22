@@ -1727,3 +1727,17 @@ epository/ProgramRepository.java, service/impl/StudentImportHelper.java, Student
 - Đã tạo dump trước và sau khi xóa tại `data/backups/`; cập nhật `data/lms-data.archive.gz` và `data/README.md`. Tệp dump đang được Git theo dõi; không push dữ liệu khi chưa rà soát quyền chia sẻ. Sinh viên: chờ rà soát.
 - Kiểm chứng: transaction xóa 1 phiên bản, 9 PLO, 27 PI, 46 liên kết học phần; mongorestore bản dump vào container MongoDB độc lập thành công, không còn các bản ghi này, FINTECH 2024.v2 còn ARCHIVED. Container thử nghiệm đã xóa. Chưa kiểm thử khôi phục tệp điểm gốc ngoài MongoDB.
 - Commit: chưa commit.
+
+### Phiên 2026-12-22 — kiểm tra PI hợp lệ theo học phần
+
+- Sinh viên yêu cầu: minhat5 (IT). Công cụ: Codex (GPT-6).
+- Yêu cầu: lưu học phần của từng PI khi import chương trình, giới hạn ánh xạ CLO–PI và hiển thị PI hợp lệ trong file mẫu.
+- AI sửa backend, validator, kiểm thử, tài liệu CSDL và ADR 0026; giao diện được sửa trong worktree riêng của repo LMS-UI. Sinh viên chờ rà soát; chưa commit.
+- Kiểm chứng: 13 unit test và 2 integration test liên quan chạy thành công trên cơ sở MongoDB thử riêng có validator; thử lại 13 unit test sau khi thêm kiểm tra bảo vệ sheet Excel. Đã cập nhật validator cho `learning_outcomes`, kiểm tra `pis.courseIds`; đã xóa cơ sở thử do phiên này tạo. Không chạy toàn bộ bộ kiểm thử.
+- Lỗi AI tự phát hiện: ban đầu trả lời nhầm hệ thống còn I/R/M vì dựa vào tài liệu cũ; đã đối chiếu lại mã và chỉnh tài liệu. Trong giao diện, lần đầu gọi `.set` trên đối tượng tham số thường gây lỗi biên dịch; đã sửa thành object và chạy lại test, build, lint.
+
+### Phiên 2026-12-22 — cập nhật Tomcat khắc phục CVE-2026-118028
+
+- Sinh viên yêu cầu: minhat5 (IT). Công cụ: Codex (GPT-6). Yêu cầu: xử lý lỗi Trivy trong CI của PR backend.
+- AI sửa `pom.xml`, đặt `tomcat.version` 11.0.29 cho toàn bộ module Tomcat embedded; Spring Boot và các cổng CI giữ nguyên. Bản vá theo [Apache Tomcat security](https://tomcat.apache.org/security-11.html). Sinh viên chờ rà soát; chưa commit.
+- Kiểm chứng: Maven dependency tree xác nhận core, el, websocket ở 11.0.29. `mvn verify` thành công trên MongoDB thử riêng: 1.039 test, 0 lỗi, 0 bỏ qua; Spotless, SpotBugs, CPD và JaCoCo thành công. Trivy 0.76.1 quét JAR với bộ lọc HIGH/CRITICAL, ignore-unfixed như CI: 0 phát hiện. Chưa có kết quả CI cho commit mới.

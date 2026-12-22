@@ -11,6 +11,7 @@ Các bất biến dưới đây **chính là** mục tiêu đã thống nhất; 
 - Backend kiểm tra quyền và dữ liệu trước khi xử lý. Quyền theo `users.roleAssignments` (vai trò + phạm vi);
   ẩn nút ở UI không thay cho kiểm tra ở backend.
 - MongoDB không có khóa ngoại: tầng service phải kiểm tra tham chiếu (`cloId` tồn tại và thuộc cùng `syllabusId`, cặp `CLO–PI` nằm trong `clo_pi_links`…) trước khi ghi.
+- Khi tạo ánh xạ CLO–PI, học phần của đề cương phải nằm trong `pis.courseIds` của PI thuộc phiên bản CTĐT tương ứng; `courseIds` được import từ `courseCodes` trên từng dòng PI (ADR 0026).
 - Xác nhận nhập điểm cần transaction nhiều document → MongoDB chạy replica set (cả dev và CI). Dev: image
   `docker/mongo/` (README).
 - **Bài đánh giá (`assessments`) do Giảng viên lớp học phần tự khóa ma trận** (CSDL v0.7, ADR 0014):
@@ -40,7 +41,7 @@ Các bất biến dưới đây **chính là** mục tiêu đã thống nhất; 
 | Không đồng nhất | Hệ quả khi code |
 |---|---|
 | Mức Bloom ≠ điểm số | Lưu riêng `bloomLevel`, không có trường quy đổi sang điểm |
-| I/R/M ≠ trọng số | `course_pi_contributions` không được dùng làm trọng số; cấm map I=1, R=2, M=3 (ADR 0012) |
+| I/R/M ≠ trọng số | Không quy đổi I/R/M thành trọng số; `pis.courseIds` chỉ biểu thị quan hệ hợp lệ học phần–PI (ADR 0012, 0026) |
 | `capabilityLevelRaw` ≠ Bloom | Lưu nguyên giá trị nguồn, không diễn giải |
 | Hệ thống chỉ đo chuẩn đầu ra (4 cấp độ) | Không tính điểm bài kiểm tra tổng (`totalPoints`, `weightInCourse`), không xét điểm qua môn học phần (`level = COURSE` đã xóa) |
 | `ASSESSMENT_CLO` ≠ `CLO` toàn học phần | Phân biệt rõ qua `level` (`ASSESSMENT_CLO` vs `CLO`) và `assessmentId` (`!= null` vs `null`) |

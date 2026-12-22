@@ -35,6 +35,7 @@ import com.hcmute.lms.lmsapi.repository.SyllabusRepository;
 import com.hcmute.lms.lmsapi.service.AuditService;
 import com.hcmute.lms.lmsapi.service.CloPiLinkService;
 import com.hcmute.lms.lmsapi.util.ObjectIdUtils;
+import com.hcmute.lms.lmsapi.util.XlsxCsvConverter;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -123,6 +124,55 @@ public class CloPiLinkServiceImpl implements CloPiLinkService {
     }
     return new AssessmentScoreTemplate(
         "clo-pi-links-template.csv", sb.toString().getBytes(StandardCharsets.UTF_8));
+  }
+
+  @Override
+  public AssessmentScoreTemplate generateImportTemplate(
+      String syllabusId, String programVersionId, String format) {
+    Syllabus syllabus = requireSyllabus(syllabusId);
+    ObjectIdUtils.requireValid(programVersionId, "programVersionId");
+    programVersionRepository
+        .findById(programVersionId)
+        .orElseThrow(
+            () ->
+                new ResourceNotFoundException("Phiên bản CTĐT không tồn tại: " + programVersionId));
+    if (syllabus.getCourseId() == null
+        || !programCourseRepository.existsByProgramVersionIdAndCourseId(
+            programVersionId, syllabus.getCourseId())) {
+      throw new BusinessRuleViolationException("Học phần của đề cương không thuộc phiên bản CTĐT");
+    }
+    List<Pi> allowed =
+        piRepository.findByProgramVersionIdOrderByCodeAsc(programVersionId).stream()
+            .filter(
+                pi ->
+                    pi.getCourseIds() != null && pi.getCourseIds().contains(syllabus.getCourseId()))
+            .toList();
+    AssessmentScoreTemplate base = generateImportTemplateCsv(syllabusId);
+    String csv = new String(base.content(), StandardCharsets.UTF_8);
+    if ("xlsx".equalsIgnoreCase(format)) {
+      StringBuilder reference = new StringBuilder("piCode,tenPI\n");
+      for (Pi pi : allowed) {
+        reference
+            .append(csvField(pi.getCode()))
+            .append(',')
+            .append(csvField(pi.getContentShort()))
+            .append('\n');
+      }
+      Map<String, byte[]> sheets = new LinkedHashMap<>();
+      sheets.put("Nhap lieu", base.content());
+      sheets.put("PI tham khao - khong sua", reference.toString().getBytes(StandardCharsets.UTF_8));
+      return new AssessmentScoreTemplate(
+          "clo-pi-links-template.xlsx",
+          XlsxCsvConverter.fromMultiSheetCsv(sheets, Set.of("PI tham khao - khong sua")));
+    }
+    String codes = allowed.stream().map(Pi::getCode).collect(Collectors.joining("; "));
+    String[] lines = csv.split("\\r\\n");
+    StringBuilder enriched = new StringBuilder(lines[0]).append(",PI_hop_le_tham_khao\r\n");
+    for (int i = 1; i < lines.length; i++) {
+      enriched.append(lines[i]).append(',').append(csvField(codes)).append("\r\n");
+    }
+    return new AssessmentScoreTemplate(
+        "clo-pi-links-template.csv", enriched.toString().getBytes(StandardCharsets.UTF_8));
   }
 
   @Override
@@ -275,6 +325,8 @@ public class CloPiLinkServiceImpl implements CloPiLinkService {
             "Dòng " + rowNum + ": không tìm thấy PI '" + piCode + "' trong phiên bản CTĐT đã chọn");
       }
 
+      requireCourseAllowed(pi, syllabus.getCourseId());
+
       double weight = CsvTextParser.parseUnitDouble(rawWeight, "linkWeight", rowNum);
       String pairKey = cloCode + "::" + piCode;
       if (!seenPairs.add(pairKey)) {
@@ -367,6 +419,8 @@ public class CloPiLinkServiceImpl implements CloPiLinkService {
               request.getPiId(), request.getProgramVersionId()));
     }
 
+    requireCourseAllowed(pi, syllabus.getCourseId());
+
     if (cloPiLinkRepository.existsByCloIdAndPiId(request.getCloId(), request.getPiId())) {
       throw conflict(
           String.format(
@@ -393,6 +447,13 @@ public class CloPiLinkServiceImpl implements CloPiLinkService {
     AuditLogHelper.record(
         auditService, AuditAction.CREATE, "clo_pi_links", saved.getId(), null, saved, null);
     return cloPiLinkMapper.toResponse(saved, pi.getCode());
+  }
+
+  private static void requireCourseAllowed(Pi pi, String courseId) {
+    if (courseId == null || pi.getCourseIds() == null || !pi.getCourseIds().contains(courseId)) {
+      throw new BusinessRuleViolationException(
+          "PI " + pi.getCode() + " không được khai báo cho học phần trong phiên bản CTĐT");
+    }
   }
 
   @Override

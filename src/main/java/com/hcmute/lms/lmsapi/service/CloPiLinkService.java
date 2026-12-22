@@ -24,6 +24,9 @@ public interface CloPiLinkService {
 
   AssessmentScoreTemplate generateImportTemplateCsv(String syllabusId);
 
+  AssessmentScoreTemplate generateImportTemplate(
+      String syllabusId, String programVersionId, String format);
+
   CloPiLinkImportResponse previewImportLinks(
       String syllabusId, String programVersionId, MultipartFile file);
 

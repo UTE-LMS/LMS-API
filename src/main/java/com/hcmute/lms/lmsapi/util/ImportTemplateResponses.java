@@ -32,7 +32,9 @@ public final class ImportTemplateResponses {
     byte[] content = template.content();
     String mediaType;
     if ("xlsx".equals(normalized)) {
-      content = XlsxCsvConverter.fromCsv(content);
+      if (!fileName.toLowerCase(Locale.ROOT).endsWith(ImportFiles.XLSX_EXTENSION)) {
+        content = XlsxCsvConverter.fromCsv(content);
+      }
       fileName = withExtension(fileName, ImportFiles.XLSX_EXTENSION);
       mediaType = XLSX_MEDIA_TYPE;
     } else if ("csv".equals(normalized)) {

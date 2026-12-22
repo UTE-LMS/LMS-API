@@ -30,9 +30,13 @@ import com.hcmute.lms.lmsapi.repository.ProgramCourseRepository;
 import com.hcmute.lms.lmsapi.repository.ProgramVersionRepository;
 import com.hcmute.lms.lmsapi.repository.SyllabusRepository;
 import com.hcmute.lms.lmsapi.service.ScopeAuthorizationService;
+import com.hcmute.lms.lmsapi.util.XlsxCsvConverter;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Optional;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.bson.types.ObjectId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -180,10 +184,73 @@ class CloPiLinkServiceImplTest {
   }
 
   @Test
+  void templateShowsOnlyPisAssignedToCourse() throws IOException {
+    String courseId = new ObjectId().toHexString();
+    syllabus.setCourseId(courseId);
+    pi.setCourseIds(List.of(courseId));
+    Pi other = Pi.builder().code("PI9.1").courseIds(List.of(new ObjectId().toHexString())).build();
+    when(syllabusRepository.findById(syllabusId)).thenReturn(Optional.of(syllabus));
+    when(programVersionRepository.findById(programVersionId))
+        .thenReturn(Optional.of(ProgramVersion.builder().id(programVersionId).build()));
+    when(programCourseRepository.existsByProgramVersionIdAndCourseId(programVersionId, courseId))
+        .thenReturn(true);
+    when(cloRepository.findBySyllabusIdOrderByCodeAsc(syllabusId))
+        .thenReturn(List.of(Clo.builder().code("CLO1").build()));
+    when(piRepository.findByProgramVersionIdOrderByCodeAsc(programVersionId))
+        .thenReturn(List.of(pi, other));
+
+    AssessmentScoreTemplate csv =
+        cloPiLinkService.generateImportTemplate(syllabusId, programVersionId, "csv");
+    assertThat(new String(csv.content(), StandardCharsets.UTF_8))
+        .contains("PI1.1")
+        .doesNotContain("PI9.1");
+    AssessmentScoreTemplate xlsx =
+        cloPiLinkService.generateImportTemplate(syllabusId, programVersionId, "xlsx");
+    assertThat(XlsxCsvConverter.getSheetNames(xlsx.content()))
+        .containsExactly("Nhap lieu", "PI tham khao - khong sua");
+    try (XSSFWorkbook workbook = new XSSFWorkbook(new ByteArrayInputStream(xlsx.content()))) {
+      assertThat(workbook.getSheet("PI tham khao - khong sua").getProtect()).isTrue();
+      assertThat(workbook.getSheet("Nhap lieu").getProtect()).isFalse();
+    }
+    assertThat(
+            new String(
+                XlsxCsvConverter.toCsvBySheetName(xlsx.content(), "PI tham khao - khong sua"),
+                StandardCharsets.UTF_8))
+        .contains("PI1.1")
+        .doesNotContain("PI9.1");
+  }
+
+  @Test
+  void previewRejectsPiNotAssignedToCourse() {
+    String courseId = new ObjectId().toHexString();
+    syllabus.setCourseId(courseId);
+    clo.setCode("CLO1");
+    when(syllabusRepository.findById(syllabusId)).thenReturn(Optional.of(syllabus));
+    when(programVersionRepository.findById(programVersionId))
+        .thenReturn(Optional.of(ProgramVersion.builder().id(programVersionId).build()));
+    when(programCourseRepository.existsByProgramVersionIdAndCourseId(programVersionId, courseId))
+        .thenReturn(true);
+    when(cloRepository.findBySyllabusIdOrderByCodeAsc(syllabusId)).thenReturn(List.of(clo));
+    when(piRepository.findByProgramVersionIdOrderByCodeAsc(programVersionId))
+        .thenReturn(List.of(pi));
+    MockMultipartFile file =
+        new MockMultipartFile(
+            "file",
+            "links.csv",
+            "text/csv",
+            "cloCode,piCode,linkWeight\nCLO1,PI1.1,0.5\n".getBytes(StandardCharsets.UTF_8));
+    assertThatThrownBy(
+            () -> cloPiLinkService.previewImportLinks(syllabusId, programVersionId, file))
+        .isInstanceOf(BusinessRuleViolationException.class)
+        .hasMessageContaining("không được khai báo");
+  }
+
+  @Test
   @DisplayName(
       "previewImportLinks không ghi DB; importLinks chỉ thay thế đúng (syllabusId, programVersionId)")
   void previewAndImportLinks_ReplacesOnlySelectedProgramVersion() {
     String courseId = new ObjectId().toHexString();
+    pi.setCourseIds(List.of(courseId));
     syllabus =
         Syllabus.builder()
             .id(syllabusId)

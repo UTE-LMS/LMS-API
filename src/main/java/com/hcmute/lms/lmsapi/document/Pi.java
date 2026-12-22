@@ -1,6 +1,7 @@
 package com.hcmute.lms.lmsapi.document;
 
 import java.time.Instant;
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -35,6 +36,9 @@ public class Pi {
 
   @Field(name = "ploId", targetType = FieldType.OBJECT_ID)
   private String ploId;
+
+  @Field(name = "courseIds", targetType = FieldType.OBJECT_ID)
+  private List<String> courseIds;
 
   @Field("code")
   private String code;

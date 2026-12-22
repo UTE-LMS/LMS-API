@@ -11,6 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellStyle;
 import org.apache.poi.ss.usermodel.CellType;
@@ -123,6 +124,11 @@ public final class XlsxCsvConverter {
 
   /** Ghi nhiều trang tính (tên trang tính -> nội dung CSV) thành một tệp {@code .xlsx}. */
   public static byte[] fromMultiSheetCsv(Map<String, byte[]> sheets) {
+    return fromMultiSheetCsv(sheets, Set.of());
+  }
+
+  /** Tạo workbook và khóa các trang chỉ dùng để tham khảo. */
+  public static byte[] fromMultiSheetCsv(Map<String, byte[]> sheets, Set<String> readOnlySheets) {
     try (Workbook workbook = new XSSFWorkbook();
         ByteArrayOutputStream out = new ByteArrayOutputStream()) {
       CellStyle headerStyle = workbook.createCellStyle();
@@ -132,6 +138,9 @@ public final class XlsxCsvConverter {
 
       for (Map.Entry<String, byte[]> entry : sheets.entrySet()) {
         writeCsvSheet(workbook, entry.getKey(), entry.getValue(), headerStyle);
+        if (readOnlySheets.contains(entry.getKey())) {
+          workbook.getSheet(entry.getKey()).protectSheet("");
+        }
       }
       workbook.write(out);
       return out.toByteArray();

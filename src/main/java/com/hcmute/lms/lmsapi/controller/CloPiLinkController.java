@@ -59,17 +59,22 @@ public class CloPiLinkController {
   @GetMapping(
       value = "/syllabi/{syllabusId}/clo-pi-links/import-template",
       produces = {ImportTemplateResponses.CSV_MEDIA_TYPE, ImportTemplateResponses.XLSX_MEDIA_TYPE})
-  @PreAuthorize("hasAnyRole('ADMIN', 'DEAN', 'VICE_DEAN')")
+  @PreAuthorize(
+      "hasRole('ADMIN') or (hasAnyRole('DEAN', 'VICE_DEAN') and @scopeAuthorizationService.canAccessProgramVersion(authentication.principal, #programVersionId, T(com.hcmute.lms.lmsapi.enums.AccessType).WRITE))")
   public ResponseEntity<byte[]> getImportTemplate(
       @PathVariable("syllabusId")
           @Pattern(regexp = ID_PATTERN, message = "ID đề cương phải là ObjectId 24 ký tự hex")
           String syllabusId,
+      @RequestParam("programVersionId")
+          @Pattern(regexp = ID_PATTERN, message = "ID phiên bản CTĐT phải là ObjectId 24 ký tự hex")
+          String programVersionId,
       @RequestParam(name = "format", defaultValue = "csv") String format) {
     log.info(
         "API request: GET /api/v1/syllabi/{}/clo-pi-links/import-template format=[{}]",
         syllabusId,
         format);
-    AssessmentScoreTemplate template = cloPiLinkService.generateImportTemplateCsv(syllabusId);
+    AssessmentScoreTemplate template =
+        cloPiLinkService.generateImportTemplate(syllabusId, programVersionId, format);
     return ImportTemplateResponses.of(template, format);
   }
 
