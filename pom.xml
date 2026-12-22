@@ -28,6 +28,8 @@
     </scm>
     <properties>
         <java.version>25</java.version>
+        <!-- CVE-2026-118028: dùng bản vá Tomcat 11 đồng bộ cho các module embedded. -->
+        <tomcat.version>11.0.29</tomcat.version>
 
         <!-- Phiên bản công cụ chất lượng (ADR 0005, doc/quality/README.md). Ghim cụ thể, không dùng LATEST. -->
         <jacoco.version>0.8.15</jacoco.version>
