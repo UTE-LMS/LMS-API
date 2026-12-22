@@ -175,7 +175,7 @@ Cập nhật các phương thức hiện có và bổ sung các phương thức 
 ### 6.2. Gán `clo-pi-links` qua luồng Import CSV/XLSX (không gán tay)
 - **`CloPiLinkController.java` & `CloPiLinkService` / `CloPiLinkServiceImpl`:**
   - `GET /api/v1/syllabi/{syllabusId}/clo-pi-links`: thêm `@RequestParam(value = "programVersionId", required = false)` để lọc liên kết theo đúng CTĐT khi cần.
-  - `GET /api/v1/syllabi/{syllabusId}/clo-pi-links/import-template?format=csv|xlsx`: tải tệp mẫu CSV/XLSX gồm các cột `cloCode, piCode, linkWeight`, **tự động điền sẵn toàn bộ danh sách `cloCode`** hiện có của `syllabusId` (sắp xếp theo mã tăng dần) và để trống 2 cột `piCode`, `linkWeight` để người dùng chỉ việc điền ánh xạ (nếu 1 CLO nối nhiều PI thì nhân thêm dòng cùng `cloCode`).
+  - `GET /api/v1/syllabi/{syllabusId}/clo-pi-links/import-template?programVersionId={id}&format=csv|xlsx`: tải mẫu đã điền các `cloCode`; người dùng điền `piCode`, `linkWeight` và thêm dòng nếu CLO nối nhiều PI. Excel có sheet `PI tham khao - khong sua` được khóa chống sửa nhầm; CSV có cột `PI_hop_le_tham_khao`. Danh sách lấy từ học phần của đề cương và PI đã khai báo trong phiên bản CTĐT (ADR 0026), không dùng dữ liệu trong cột tham khảo để kiểm tra import.
   - `POST /api/v1/syllabi/{syllabusId}/clo-pi-links/import/preview?programVersionId=...`: kiểm tra hợp lệ và xem trước kết quả ánh xạ mà chưa ghi xuống CSDL.
   - `POST /api/v1/syllabi/{syllabusId}/clo-pi-links/import?programVersionId=...`: nhập hàng loạt ánh xạ `CLO – PI` cho riêng cặp `(syllabusId, programVersionId)`, chỉ thay thế các `clo_pi_links` thuộc đúng `programVersionId` đó (không ảnh hưởng CTĐT/khoa khác).
 - **Phân quyền & kiểm tra nghiệp vụ:**

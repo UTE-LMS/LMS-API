@@ -150,6 +150,7 @@ const COLLECTIONS = {
   pis: {
     validator: schema(['programVersionId', 'ploId', 'code', 'weight', 'passThreshold'], {
       programVersionId: OID, ploId: OID,
+      courseIds: { bsonType: 'array', items: OID },
       code: { bsonType: 'string', pattern: '^PI[1-9][0-9]*\\.[1-9][0-9]*$' },
       nameOriginalTerm: STR_N,
       contentOriginal: STR_N, contentShort: STR_N,

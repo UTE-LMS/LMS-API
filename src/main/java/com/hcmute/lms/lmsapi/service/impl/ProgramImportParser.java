@@ -166,8 +166,12 @@ class ProgramImportParser {
           parseCapabilityLevel(
               CsvTextParser.cell(piCsv.headerIndex(), row, "piCapabilityLevel"),
               "Sheet 'PIs', dòng " + rowNum + ": piCapabilityLevel");
-      pis.add(new PiDraft(ploCode, piCode, piName, piWeight, piThreshold, piCapabilityLevel));
-      collectCourseCodes(CsvTextParser.cell(piCsv.headerIndex(), row, "courseCodes"), courseCodes);
+      Set<String> piCourses = new LinkedHashSet<>();
+      collectCourseCodes(CsvTextParser.cell(piCsv.headerIndex(), row, "courseCodes"), piCourses);
+      courseCodes.addAll(piCourses);
+      pis.add(
+          new PiDraft(
+              ploCode, piCode, piName, piWeight, piThreshold, piCapabilityLevel, piCourses));
     }
 
     validatePloWeightSums(plos.keySet(), pis);
@@ -243,8 +247,12 @@ class ProgramImportParser {
           parseCapabilityLevel(
               CsvTextParser.cell(parsed.headerIndex(), row, "piCapabilityLevel"),
               "Dòng " + rowNum + ": piCapabilityLevel");
-      pis.add(new PiDraft(ploCode, piCode, piName, piWeight, piThreshold, piCapabilityLevel));
-      collectCourseCodes(CsvTextParser.cell(parsed.headerIndex(), row, "courseCodes"), courseCodes);
+      Set<String> piCourses = new LinkedHashSet<>();
+      collectCourseCodes(CsvTextParser.cell(parsed.headerIndex(), row, "courseCodes"), piCourses);
+      courseCodes.addAll(piCourses);
+      pis.add(
+          new PiDraft(
+              ploCode, piCode, piName, piWeight, piThreshold, piCapabilityLevel, piCourses));
     }
 
     validatePloWeightSums(plos.keySet(), pis);
@@ -385,7 +393,8 @@ class ProgramImportParser {
       String name,
       double weight,
       double passThreshold,
-      Integer capabilityLevelRaw) {}
+      Integer capabilityLevelRaw,
+      Set<String> courseCodes) {}
 
   record ParsedProgramData(
       List<PloDraft> plos, List<PiDraft> pis, Set<String> courseCodes, List<String> warnings) {}

@@ -284,6 +284,12 @@ public class ProgramImportServiceImpl implements ProgramImportService {
           Pi.builder()
               .programVersionId(pvId)
               .ploId(parentPlo.getId())
+              .courseIds(
+                  d.courseCodes().stream()
+                      .map(courseRepository::findByCode)
+                      .flatMap(Optional::stream)
+                      .map(Course::getId)
+                      .toList())
               .code(d.code())
               .contentOriginal(d.name().isEmpty() ? null : d.name())
               .contentShort(d.name().isEmpty() ? d.code() : d.name())

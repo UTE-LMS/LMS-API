@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.verify;
 
 import com.hcmute.lms.lmsapi.document.Course;
 import com.hcmute.lms.lmsapi.document.Pi;
@@ -38,6 +39,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockMultipartFile;
@@ -172,6 +174,10 @@ class ProgramImportServiceImplTest {
     assertThat(res.getPiCount()).isEqualTo(2);
     assertThat(res.getCourseCount()).isEqualTo(1);
     assertThat(res.getWarnings()).isEmpty();
+    ArgumentCaptor<List<Pi>> captor = ArgumentCaptor.captor();
+    verify(piRepository).saveAll(captor.capture());
+    assertThat(captor.getValue())
+        .allSatisfy(pi -> assertThat(pi.getCourseIds()).containsExactly(COURSE_ID));
   }
 
   @Test
@@ -194,6 +200,10 @@ class ProgramImportServiceImplTest {
 
     assertThat(res.getPloCount()).isEqualTo(1);
     assertThat(res.getPiCount()).isEqualTo(2);
+    ArgumentCaptor<List<Pi>> captor = ArgumentCaptor.captor();
+    verify(piRepository).saveAll(captor.capture());
+    assertThat(captor.getValue().get(0).getCourseIds()).containsExactly(COURSE_ID);
+    assertThat(captor.getValue().get(1).getCourseIds()).isEmpty();
   }
 
   @Test
