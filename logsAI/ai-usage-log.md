@@ -1755,3 +1755,10 @@ epository/ProgramRepository.java, service/impl/StudentImportHelper.java, Student
 - Yêu cầu: xử lý lỗi Trivy trong CI của PR #135 (`CVE-2026-59414`, CRITICAL trên `org.springframework.boot:spring-boot-security:4.1.2`, bản vá `4.1.3`).
 - AI sửa: `pom.xml`, nâng `spring-boot-starter-parent` từ `4.1.2` lên `4.1.3` (giữ nguyên `<tomcat.version>11.0.29</tomcat.version>`). Sinh viên: chờ rà soát; chưa commit.
 - Kiểm chứng: `.\mvnw.cmd -B test -Dtest="ProgramVersionServiceImplTest,SyllabusServiceImplTest" spotless:check` thành công (21 test, 0 lỗi, 0 bỏ qua; `spotless:check` 0 vi phạm); `dependency:tree` xác nhận `org.springframework.boot:spring-boot-security:4.1.3` và các module `tomcat-embed-*` ở `11.0.29`. Chưa chạy `trivy` cục bộ hoặc toàn bộ `mvn verify` (chờ chạy trên CI sau khi push).
+
+### Phiên 2026-12-24 — trả kèm courseIds và courses trong PiResponse
+
+- Sinh viên yêu cầu: minhat5 (IT). Công cụ: Antigravity (Gemini).
+- Yêu cầu: bổ sung danh sách học phần gắn với PI (`courseIds` và `courses`: `id`, `code`, `name`) trong `PiResponse` của `GET /api/v1/program-versions/{programVersionId}/pis` (và `GET .../{id}`) để giao diện gom được danh sách môn theo PLO dựa vào PI.
+- AI sửa: `PiResponse.java` (thêm `courseIds`, `courses` và nested DTO `CourseSummary`), `PiMapperImpl.java` (map `courseIds`), `PiServiceImpl.java` (batch-load `CourseRepository.findAllById` và enrich `courses` sắp theo `code` tăng dần), `PiServiceImplTest.java` (bổ sung test kiểm chứng batch-load và bỏ qua ID không tồn tại). Sinh viên: chờ rà soát; chưa commit.
+- Kiểm chứng: `.\mvnw.cmd -B test -Dtest="PiServiceImplTest,SyllabusDetailEnrichmentTest,ProgramImportServiceImplTest,CloPiLinkServiceImplTest" spotless:check` thành công: 21 test, 0 lỗi, 0 bỏ qua; `spotless:check` 0 vi phạm. Chưa chạy toàn bộ bộ integration test / `verify`.

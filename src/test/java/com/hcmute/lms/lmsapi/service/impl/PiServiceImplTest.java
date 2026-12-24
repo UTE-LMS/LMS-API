@@ -7,6 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.hcmute.lms.lmsapi.document.Course;
 import com.hcmute.lms.lmsapi.document.Pi;
 import com.hcmute.lms.lmsapi.document.ProgramVersion;
 import com.hcmute.lms.lmsapi.dto.program.PiRequest;
@@ -14,6 +15,7 @@ import com.hcmute.lms.lmsapi.dto.program.PiResponse;
 import com.hcmute.lms.lmsapi.enums.ProgramVersionStatus;
 import com.hcmute.lms.lmsapi.exception.BusinessRuleViolationException;
 import com.hcmute.lms.lmsapi.mapper.PiMapper;
+import com.hcmute.lms.lmsapi.repository.CourseRepository;
 import com.hcmute.lms.lmsapi.repository.PiRepository;
 import com.hcmute.lms.lmsapi.repository.PloRepository;
 import com.hcmute.lms.lmsapi.repository.ProgramReferenceRepository;
@@ -38,6 +40,8 @@ class PiServiceImplTest {
   @Mock private PiRepository piRepository;
 
   @Mock private PloRepository ploRepository;
+
+  @Mock private CourseRepository courseRepository;
 
   @Mock private ProgramVersionRepository programVersionRepository;
 
@@ -78,6 +82,40 @@ class PiServiceImplTest {
     when(piMapper.toResponse(pi)).thenReturn(PiResponse.builder().id(PI_ID).code("PI1.1").build());
 
     assertThat(service.getPi(VERSION_ID, PI_ID).getCode()).isEqualTo("PI1.1");
+    verify(courseRepository, never()).findAllById(any());
+  }
+
+  @Test
+  @DisplayName("getPis và getPi trả kèm courseIds và courses (id, code, name) đã batch-load")
+  void getPis_enrichesCourseIdsAndCourseSummaries() {
+    String courseId1 = "671dcba5f123456789abc011";
+    String courseId2 = "671dcba5f123456789abc012";
+    String missingCourseId = "671dcba5f123456789abc099";
+    Pi pi =
+        Pi.builder()
+            .id(PI_ID)
+            .programVersionId(VERSION_ID)
+            .ploId(PLO_ID)
+            .code("PI1.1")
+            .courseIds(List.of(courseId2, courseId1, missingCourseId))
+            .build();
+    Course c1 = Course.builder().id(courseId1).code("CS101").name("Nhập môn lập trình").build();
+    Course c2 = Course.builder().id(courseId2).code("CS202").name("Cấu trúc dữ liệu").build();
+
+    when(programVersionRepository.findById(VERSION_ID))
+        .thenReturn(Optional.of(version(ProgramVersionStatus.ACTIVE)));
+    when(piRepository.findByProgramVersionIdOrderByCodeAsc(VERSION_ID)).thenReturn(List.of(pi));
+    when(piMapper.toResponseList(List.of(pi)))
+        .thenReturn(List.of(PiResponse.builder().id(PI_ID).ploId(PLO_ID).code("PI1.1").build()));
+    when(courseRepository.findAllById(any())).thenReturn(List.of(c2, c1));
+
+    List<PiResponse> result = service.getPis(VERSION_ID);
+
+    assertThat(result).hasSize(1);
+    assertThat(result.get(0).getCourseIds()).containsExactly(courseId2, courseId1, missingCourseId);
+    assertThat(result.get(0).getCourses())
+        .extracting(PiResponse.CourseSummary::getCode)
+        .containsExactly("CS101", "CS202");
   }
 
   @Test
