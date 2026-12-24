@@ -1748,3 +1748,10 @@ epository/ProgramRepository.java, service/impl/StudentImportHelper.java, Student
 - Yêu cầu: đổi thứ tự sắp xếp danh sách phiên bản CTĐT (`GET /api/v1/program-versions`) và danh sách đề cương (`GET /api/v1/courses/{courseId}/syllabi`, `GET /api/v1/program-versions/{programVersionId}/syllabi`) từ tăng dần sang giảm dần theo bản mới nhất.
 - AI sửa: `ProgramVersionServiceImpl.java` (`version DESC, createdAt DESC`), `SyllabusRepository.java`, `SyllabusServiceImpl.java` (`version DESC` và `courseId ASC, version DESC`), cùng unit test `ProgramVersionServiceImplTest.java` và `SyllabusServiceImplTest.java`. Sinh viên: chờ rà soát; chưa commit.
 - Kiểm chứng: `.\mvnw.cmd test -Dtest="ProgramVersionServiceImplTest,SyllabusServiceImplTest" spotless:check` thành công: 21 test (8 + 13), 0 lỗi, 0 bỏ qua; `spotless:check` 0 vi phạm. Chưa chạy toàn bộ bộ integration test / `verify`.
+
+### Phiên 2026-12-24 — cập nhật Spring Boot 4.1.3 khắc phục CVE-2026-59414
+
+- Sinh viên yêu cầu: minhat5 (IT). Công cụ: Antigravity (Gemini).
+- Yêu cầu: xử lý lỗi Trivy trong CI của PR #135 (`CVE-2026-59414`, CRITICAL trên `org.springframework.boot:spring-boot-security:4.1.2`, bản vá `4.1.3`).
+- AI sửa: `pom.xml`, nâng `spring-boot-starter-parent` từ `4.1.2` lên `4.1.3` (giữ nguyên `<tomcat.version>11.0.29</tomcat.version>`). Sinh viên: chờ rà soát; chưa commit.
+- Kiểm chứng: `.\mvnw.cmd -B test -Dtest="ProgramVersionServiceImplTest,SyllabusServiceImplTest" spotless:check` thành công (21 test, 0 lỗi, 0 bỏ qua; `spotless:check` 0 vi phạm); `dependency:tree` xác nhận `org.springframework.boot:spring-boot-security:4.1.3` và các module `tomcat-embed-*` ở `11.0.29`. Chưa chạy `trivy` cục bộ hoặc toàn bộ `mvn verify` (chờ chạy trên CI sau khi push).
