@@ -19,6 +19,7 @@ public class PiMapperImpl implements PiMapper {
         .id(pi.getId())
         .programVersionId(pi.getProgramVersionId())
         .ploId(pi.getPloId())
+        .courseIds(pi.getCourseIds() != null ? List.copyOf(pi.getCourseIds()) : List.of())
         .code(pi.getCode())
         .nameOriginalTerm(pi.getNameOriginalTerm())
         .contentOriginal(pi.getContentOriginal())
