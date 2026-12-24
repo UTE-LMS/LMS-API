@@ -188,6 +188,8 @@ class ApiContractIntegrationTest extends IntegrationTestBase {
             "id",
             "programVersionId",
             "ploId",
+            "courseIds",
+            "courses",
             "code",
             "nameOriginalTerm",
             "contentOriginal",
