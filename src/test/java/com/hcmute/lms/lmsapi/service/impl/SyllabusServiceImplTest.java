@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.hcmute.lms.lmsapi.document.Course;
+import com.hcmute.lms.lmsapi.document.ProgramCourse;
 import com.hcmute.lms.lmsapi.document.Syllabus;
 import com.hcmute.lms.lmsapi.document.Term;
 import com.hcmute.lms.lmsapi.dto.syllabus.SyllabusRequest;
@@ -115,18 +116,44 @@ class SyllabusServiceImplTest {
             .build();
 
     when(courseRepository.existsById(courseId)).thenReturn(true);
-    when(syllabusRepository.findByCourseIdOrderByVersionAsc(courseId))
+    when(syllabusRepository.findByCourseIdOrderByVersionDesc(courseId))
         .thenReturn(List.of(syllabus));
     when(courseRepository.findAllById(any())).thenReturn(List.of(course));
     when(termRepository.findAllById(any())).thenReturn(List.of(fromTerm, toTerm));
     when(syllabusMapper.toResponse(syllabus, course, fromTerm, toTerm)).thenReturn(enriched);
 
     List<SyllabusResponse> result = syllabusService.getSyllabi(courseId);
+    verify(syllabusRepository).findByCourseIdOrderByVersionDesc(courseId);
     assertThat(result).hasSize(1);
     assertThat(result.get(0).getVersion()).isEqualTo("2024.1");
     assertThat(result.get(0).getCourseCode()).isEqualTo("CS101");
     assertThat(result.get(0).getEffectiveFromTermCode()).isEqualTo("2025-HK1");
     assertThat(result.get(0).getEffectiveToTermCode()).isEqualTo("2026-HK2");
+  }
+
+  @Test
+  @DisplayName(
+      "getSyllabiByProgramVersion: Truy vấn đề cương sắp xếp theo courseId tăng dần, version giảm dần")
+  void getSyllabiByProgramVersion_OrdersNewestVersionFirst() {
+    String programVersionId = new ObjectId().toHexString();
+    ProgramCourse programCourse =
+        ProgramCourse.builder().programVersionId(programVersionId).courseId(courseId).build();
+
+    when(programVersionRepository.existsById(programVersionId)).thenReturn(true);
+    when(programCourseRepository.findByProgramVersionIdOrderBySemesterAscCourseIdAsc(
+            programVersionId))
+        .thenReturn(List.of(programCourse));
+    when(syllabusRepository.findByCourseIdInOrderByCourseIdAscVersionDesc(List.of(courseId)))
+        .thenReturn(List.of(syllabus));
+    when(courseRepository.findAllById(any())).thenReturn(List.of());
+    when(syllabusMapper.toResponse(syllabus, null, null, null)).thenReturn(response);
+
+    List<SyllabusResponse> result =
+        syllabusService.getSyllabiByProgramVersion(programVersionId, null, null, null, null);
+
+    verify(syllabusRepository).findByCourseIdInOrderByCourseIdAscVersionDesc(List.of(courseId));
+    assertThat(result).hasSize(1);
+    assertThat(result.get(0).getVersion()).isEqualTo("2024.1");
   }
 
   @Test

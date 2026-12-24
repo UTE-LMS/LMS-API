@@ -19,9 +19,9 @@ public interface SyllabusRepository extends MongoRepository<Syllabus, String> {
 
   List<Syllabus> findByCourseIdAndStatus(String courseId, SyllabusStatus status);
 
-  List<Syllabus> findByCourseIdOrderByVersionAsc(String courseId);
+  List<Syllabus> findByCourseIdOrderByVersionDesc(String courseId);
 
-  List<Syllabus> findByCourseIdInOrderByCourseIdAscVersionAsc(Collection<String> courseIds);
+  List<Syllabus> findByCourseIdInOrderByCourseIdAscVersionDesc(Collection<String> courseIds);
 
   boolean existsByCourseId(String courseId);
 

@@ -31,14 +31,17 @@ import org.bson.Document;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.aggregation.Aggregation;
 import org.springframework.data.mongodb.core.aggregation.AggregationResults;
+import org.springframework.data.mongodb.core.query.Query;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("ProgramVersionServiceImpl Unit Tests (F02 / US-05)")
@@ -234,8 +237,45 @@ class ProgramVersionServiceImplTest {
 
     PageResponse<ProgramVersionResponse> result = service.getProgramVersions(0, 20, null);
 
+    ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
+    verify(programVersionRepository).findAll(pageableCaptor.capture());
+    assertThat(pageableCaptor.getValue().getSort())
+        .isEqualTo(Sort.by(Sort.Direction.DESC, "version", "createdAt"));
     assertThat(result.getContent()).hasSize(1);
     assertThat(result.getContent().get(0).getProgramCode()).isEqualTo("CNTT");
     assertThat(result.getContent().get(0).getPloCount()).isEqualTo(5L);
+  }
+
+  @Test
+  @DisplayName(
+      "getProgramVersions: có bộ lọc vẫn sắp xếp theo version giảm dần, createdAt giảm dần")
+  void getProgramVersions_filtered_sortsByVersionDescCreatedAtDesc() {
+    ProgramVersion pv = existing(ProgramVersionStatus.ACTIVE);
+    Program program = sampleProgram();
+    when(mongoTemplate.count(any(Query.class), eq(ProgramVersion.class))).thenReturn(1L);
+    when(mongoTemplate.find(any(Query.class), eq(ProgramVersion.class))).thenReturn(List.of(pv));
+    when(programRepository.findAllById(any())).thenReturn(List.of(program));
+    when(mongoTemplate.aggregate(
+            any(Aggregation.class),
+            org.mockito.ArgumentMatchers.<Class<?>>any(),
+            eq(Document.class)))
+        .thenReturn(new AggregationResults<>(List.of(), new Document()));
+    when(programVersionMapper.toResponse(pv, program, 0L, 0L))
+        .thenReturn(
+            ProgramVersionResponse.builder()
+                .id(VERSION_ID)
+                .programId(PROGRAM_ID)
+                .version("2026")
+                .build());
+
+    PageResponse<ProgramVersionResponse> result =
+        service.getProgramVersions(0, 20, null, null, null, ProgramVersionStatus.ACTIVE, null);
+
+    ArgumentCaptor<Query> queryCaptor = ArgumentCaptor.forClass(Query.class);
+    verify(mongoTemplate).find(queryCaptor.capture(), eq(ProgramVersion.class));
+    Document sortDoc = queryCaptor.getValue().getSortObject();
+    assertThat(sortDoc.getInteger("version")).isEqualTo(-1);
+    assertThat(sortDoc.getInteger("createdAt")).isEqualTo(-1);
+    assertThat(result.getContent()).hasSize(1);
   }
 }
