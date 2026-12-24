@@ -81,7 +81,8 @@ public class ProgramVersionServiceImpl implements ProgramVersionService {
       ProgramVersionStatus status,
       String search) {
     PageableValidationUtils.validate(page, size);
-    Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.ASC, "version"));
+    Pageable pageable =
+        PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "version", "createdAt"));
 
     String cleanProgramId = trimToNull(programId);
     String cleanFacultyId = trimToNull(facultyId);

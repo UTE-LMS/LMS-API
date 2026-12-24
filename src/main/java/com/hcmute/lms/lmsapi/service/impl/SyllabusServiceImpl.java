@@ -63,7 +63,7 @@ public class SyllabusServiceImpl implements SyllabusService {
   public List<SyllabusResponse> getSyllabi(
       String courseId, SyllabusStatus status, String effectiveFromTermId, String search) {
     requireCourse(courseId);
-    List<Syllabus> syllabi = syllabusRepository.findByCourseIdOrderByVersionAsc(courseId);
+    List<Syllabus> syllabi = syllabusRepository.findByCourseIdOrderByVersionDesc(courseId);
     return toResponses(filterSyllabi(syllabi, null, status, effectiveFromTermId, search));
   }
 
@@ -94,7 +94,7 @@ public class SyllabusServiceImpl implements SyllabusService {
     }
 
     List<Syllabus> syllabi =
-        syllabusRepository.findByCourseIdInOrderByCourseIdAscVersionAsc(courseIds);
+        syllabusRepository.findByCourseIdInOrderByCourseIdAscVersionDesc(courseIds);
     return toResponses(filterSyllabi(syllabi, courseId, status, effectiveFromTermId, search));
   }
 
