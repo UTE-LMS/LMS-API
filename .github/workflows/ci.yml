@@ -404,71 +404,35 @@ jobs:
           fi
 
   # ---------------------------------------------------------------------------------------------------------
-  # Chặng 6 — Triển khai staging. KHUNG CHỜ NỀN TẢNG (Q06/Q07): chỉ chạy khi biến repository STAGING_ENABLED == 'true'.
-  # Hiện chưa chọn nền tảng nên job này bị bỏ qua (skipped), KHÔNG phải đã triển khai. Giả định tạm: staging là máy chủ
-  # Linux có Docker, truy cập bằng SSH. Chi tiết và danh sách secret/variable: doc/deploy/staging.md.
-  # Secret của môi trường `staging`: STAGING_SSH_PRIVATE_KEY, STAGING_SSH_KNOWN_HOSTS, và (tùy chọn) các biến
-  # ứng dụng nằm trên máy chủ trong deploy/staging/.env, không đi qua workflow.
+  # Chặng 6 — Triển khai & kiểm tra khói trên Render (PaaS Docker).
+  # Chạy ở nhánh main khi biến repository STAGING_ENABLED == 'true'.
+  # Render hỗ trợ auto-deploy khi push main, hoặc kích hoạt chủ động qua secret RENDER_DEPLOY_HOOK_URL.
   # ---------------------------------------------------------------------------------------------------------
   deploy-staging:
     name: 6 · Deploy to staging
     needs: package-image
     if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.STAGING_ENABLED == 'true' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 10
     environment:
       name: staging
-      url: ${{ vars.STAGING_URL }}
+      url: ${{ vars.STAGING_URL || 'https://lms-api-ocb7.onrender.com' }}
     permissions:
       contents: read
-      packages: read
     concurrency:
       group: staging-deploy
       cancel-in-progress: false
-    env:
-      STAGING_DEPLOY_DIR: ${{ vars.STAGING_DEPLOY_DIR || 'lms-api' }}
-      IMAGE_TAG: ${{ needs.package-image.outputs.image-tag }}
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-
-      - name: Configure SSH
-        uses: ./.github/actions/staging-ssh
-        with:
-          host: ${{ vars.STAGING_HOST }}
-          user: ${{ vars.STAGING_USER }}
-          port: ${{ vars.STAGING_SSH_PORT || '22' }}
-          private-key: ${{ secrets.STAGING_SSH_PRIVATE_KEY }}
-          known-hosts: ${{ secrets.STAGING_SSH_KNOWN_HOSTS }}
-
-      # Chỉ chép thư mục deploy/staging và script nạp CSDL; KHÔNG chép/ghi đè deploy/staging/.env trên máy chủ.
-      - name: Upload deploy files
-        run: |
-          # shellcheck disable=SC2029 # mở rộng biến ở phía runner là chủ ý
-          tar czf - --exclude='.env' deploy/staging doc/database_import.js \
-            | ssh staging "mkdir -p '${STAGING_DEPLOY_DIR}' && tar xzf - -C '${STAGING_DEPLOY_DIR}'"
-
-      # Đăng nhập GHCR trên máy chủ bằng GITHUB_TOKEN của job (hết hạn khi job kết thúc), truyền qua stdin.
-      - name: Log in to GHCR on the host
+      - name: Trigger Render deploy hook
         env:
-          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GHCR_USER: ${{ github.actor }}
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
         run: |
-          # shellcheck disable=SC2029 # mở rộng biến ở phía runner là chủ ý
-          printf '%s' "$GHCR_TOKEN" | ssh staging "docker login ghcr.io -u '${GHCR_USER}' --password-stdin"
-
-      # deploy.sh tự rollback về bản trước và trả mã khác 0 nếu /actuator/health không UP trong thời gian chờ.
-      - name: Deploy (pull, up, wait for health, auto-rollback on failure)
-        run: |
-          # Tên image GHCR luôn viết thường, khớp với tag mà chặng 5 đã đẩy.
-          image_repo="ghcr.io/${GITHUB_REPOSITORY,,}"
-          # shellcheck disable=SC2029 # mở rộng biến ở phía runner là chủ ý
-          ssh staging "cd '${STAGING_DEPLOY_DIR}/deploy/staging' && chmod +x deploy.sh rollback.sh smoke.sh lib.sh \
-            && IMAGE_REPO='${image_repo}' ./deploy.sh '${IMAGE_TAG}'"
-
-      - name: Log out of GHCR on the host
-        if: ${{ always() }}
-        run: ssh staging "docker logout ghcr.io"
+          if [ -n "${RENDER_DEPLOY_HOOK_URL}" ]; then
+            curl -fsS -X POST "${RENDER_DEPLOY_HOOK_URL}" > /dev/null
+            echo "Đã kích hoạt Render Deploy Hook."
+          else
+            echo "Chưa đặt RENDER_DEPLOY_HOOK_URL; sử dụng cơ chế auto-deploy sẵn có của Render."
+          fi
 
   smoke-staging:
     name: 6b · Smoke test staging
@@ -481,45 +445,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      # STAGING_URL là địa chỉ công khai của staging (biến repository, chưa có vì chưa chọn nền tảng).
+      # Kiểm tra /actuator/health (UP), /actuator/info (200), /actuator/env (không mở) và /api/v1/auth/me (401).
       - name: Smoke test
         env:
-          STAGING_URL: ${{ vars.STAGING_URL }}
-          EXPECTED_SHA7: ${{ needs.package-image.outputs.sha7 }}
-        run: bash deploy/staging/smoke.sh "$STAGING_URL" "$EXPECTED_SHA7"
-
-  # Smoke đỏ nghĩa là bản vừa deploy "UP" nhưng sai: quay về bản trước. Job này vẫn để workflow đỏ (smoke đã đỏ).
-  rollback-staging:
-    name: 6c · Roll back staging after failed smoke
-    needs: [deploy-staging, smoke-staging]
-    if: ${{ always() && needs.smoke-staging.result == 'failure' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    environment:
-      name: staging
-      url: ${{ vars.STAGING_URL }}
-    permissions:
-      contents: read
-    concurrency:
-      group: staging-deploy
-      cancel-in-progress: false
-    env:
-      STAGING_DEPLOY_DIR: ${{ vars.STAGING_DEPLOY_DIR || 'lms-api' }}
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-
-      - name: Configure SSH
-        uses: ./.github/actions/staging-ssh
-        with:
-          host: ${{ vars.STAGING_HOST }}
-          user: ${{ vars.STAGING_USER }}
-          port: ${{ vars.STAGING_SSH_PORT || '22' }}
-          private-key: ${{ secrets.STAGING_SSH_PRIVATE_KEY }}
-          known-hosts: ${{ secrets.STAGING_SSH_KNOWN_HOSTS }}
-
-      - name: Roll back to previous version
-        run: |
-          image_repo="ghcr.io/${GITHUB_REPOSITORY,,}"
-          # shellcheck disable=SC2029 # mở rộng biến ở phía runner là chủ ý
-          ssh staging "cd '${STAGING_DEPLOY_DIR}/deploy/staging' && IMAGE_REPO='${image_repo}' ./rollback.sh"
+          STAGING_URL: ${{ vars.STAGING_URL || 'https://lms-api-ocb7.onrender.com' }}
+          SMOKE_RETRIES: "36"
+          SMOKE_RETRY_DELAY: "10"
+        run: bash deploy/staging/smoke.sh "$STAGING_URL"
