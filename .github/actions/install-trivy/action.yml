@@ -25,7 +25,7 @@ runs:
         archive="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
         dir="${RUNNER_TEMP}/trivy"
         mkdir -p "$dir"
-        curl -fsSL --retry 3 -o "${dir}/${archive}" \
+        curl -fsSL --proto '=https' --tlsv1.2 --retry 3 -o "${dir}/${archive}" \
           "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/${archive}"
         echo "${TRIVY_SHA256}  ${dir}/${archive}" | sha256sum --check --strict -
         tar -xzf "${dir}/${archive}" -C "$dir" trivy

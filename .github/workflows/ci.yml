@@ -67,14 +67,9 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
-    env:
-      # Có giá trị thì mới chạy Sonar. Không có secret (như hiện tại) thì bước Sonar bị BỎ QUA và KHÔNG có kết quả Sonar.
-      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
-        with:
-          fetch-depth: 0 # Sonar cần lịch sử để xác định "new code"
 
       - name: Setup Java 25 and Maven (cache + mirror)
         uses: ./.github/actions/setup-maven
@@ -90,25 +85,6 @@ jobs:
             com.github.spotbugs:spotbugs-maven-plugin:check \
             org.apache.maven.plugins:maven-pmd-plugin:cpd-check
 
-      - name: SonarQube/SonarCloud analysis
-        if: ${{ env.SONAR_TOKEN != '' }}
-        env:
-          SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL || 'https://sonarcloud.io' }}
-          SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION }}
-          SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
-        run: |
-          ./mvnw -B -ntp -DskipTests compile org.sonarsource.scanner.maven:sonar-maven-plugin:5.8.0.7211:sonar \
-            -Dsonar.host.url="$SONAR_HOST_URL" \
-            -Dsonar.organization="$SONAR_ORGANIZATION" \
-            -Dsonar.projectKey="$SONAR_PROJECT_KEY" \
-            -Dsonar.qualitygate.wait=true
-
-      - name: Report that Sonar was skipped
-        if: ${{ env.SONAR_TOKEN == '' }}
-        run: |
-          echo "::notice title=Sonar skipped::Chưa có secret SONAR_TOKEN nên KHÔNG chạy Sonar. Không được coi là đã quét Sonar."
-          echo "Sonar: BỎ QUA (chưa có secret SONAR_TOKEN). Chưa có kết quả Sonar." >> "$GITHUB_STEP_SUMMARY"
-
   # ---------------------------------------------------------------------------------------------------------
   # Chặng 3 — Test + cổng coverage. Giữ cách dựng MongoDB replica set rs0 của CI cũ (kernel, SERVER-121912/125742).
   # `verify` gồm cổng JaCoCo ≥ 70% khai báo trong pom.xml. Lưu ý: ở pom hiện tại cổng đặt haltOnFailure=false nên CHƯA chặn;
@@ -123,9 +99,13 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # Sonar cần lịch sử đầy đủ để xác định "new code"
 
       - name: Setup Java 25 and Maven (cache + mirror)
         uses: ./.github/actions/setup-maven
@@ -218,6 +198,26 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: SonarQube/SonarCloud analysis (with JaCoCo coverage)
+        if: ${{ env.SONAR_TOKEN != '' }}
+        env:
+          SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL || 'https://sonarcloud.io' }}
+          SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION }}
+          SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
+        run: |
+          ./mvnw -B -ntp org.sonarsource.scanner.maven:sonar-maven-plugin:5.8.0.7211:sonar \
+            -Dsonar.host.url="$SONAR_HOST_URL" \
+            -Dsonar.organization="$SONAR_ORGANIZATION" \
+            -Dsonar.projectKey="$SONAR_PROJECT_KEY" \
+            -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml \
+            -Dsonar.qualitygate.wait=true
+
+      - name: Report that Sonar was skipped
+        if: ${{ env.SONAR_TOKEN == '' }}
+        run: |
+          echo "::notice title=Sonar skipped::Chưa có secret SONAR_TOKEN nên KHÔNG chạy Sonar. Không được coi là đã quét Sonar."
+          echo "Sonar: BỎ QUA (chưa có secret SONAR_TOKEN). Chưa có kết quả Sonar." >> "$GITHUB_STEP_SUMMARY"
+
   # ---------------------------------------------------------------------------------------------------------
   # Chặng 4a — Quét secret trên toàn bộ lịch sử Git.
   # Dùng binary gitleaks CLI ghim phiên bản + SHA-256, KHÔNG dùng gitleaks/gitleaks-action vì action đó đòi license
@@ -242,7 +242,7 @@ jobs:
         run: |
           set -euo pipefail
           archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
-          curl -fsSL --retry 3 -o "${RUNNER_TEMP}/${archive}" \
+          curl -fsSL --proto '=https' --tlsv1.2 --retry 3 -o "${RUNNER_TEMP}/${archive}" \
             "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${archive}"
           echo "${GITLEAKS_SHA256}  ${RUNNER_TEMP}/${archive}" | sha256sum --check --strict -
           mkdir -p "${RUNNER_TEMP}/gitleaks"
@@ -324,11 +324,11 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
       - name: Compute image metadata
         id: meta
-        uses: docker/metadata-action@v6
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
         with:
           images: ghcr.io/${{ github.repository }}
           flavor: latest=false
@@ -338,7 +338,7 @@ jobs:
 
       # Build một lần vào docker daemon cục bộ để quét TRƯỚC khi đẩy lên registry.
       - name: Build image (local, for scanning)
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: .
           load: true
@@ -363,7 +363,7 @@ jobs:
 
       - name: Log in to GHCR
         if: ${{ env.PUSH_IMAGE == 'true' }}
-        uses: docker/login-action@v4
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -372,7 +372,7 @@ jobs:
       # Cùng Dockerfile, cùng build-args, lớp đã nằm trong cache nên bước này chỉ gắn tag và đẩy.
       - name: Push image to GHCR
         if: ${{ env.PUSH_IMAGE == 'true' }}
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: .
           push: true
