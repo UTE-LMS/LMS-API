@@ -17,7 +17,7 @@ public interface AuditLogRepository
 
   /**
    * Tìm kiếm nhật ký kiểm toán theo thực thể và sắp xếp giảm dần theo thời gian. Tận dụng tối đa
-   * chỉ mục compound {'entity.collection': 1, 'entity.id': 1, 'at': -1}.
+   * chỉ mục compound {'entity.collection': 1, 'entity._id': 1, 'at': -1}.
    */
   List<AuditLog> findByEntityCollectionAndEntityIdOrderByAtDesc(String collection, String id);
 

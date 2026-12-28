@@ -1,8 +1,12 @@
 package com.hcmute.lms.lmsapi.controller;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.not;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -11,15 +15,24 @@ import com.hcmute.lms.lmsapi.document.AuditEntity;
 import com.hcmute.lms.lmsapi.document.AuditLog;
 import com.hcmute.lms.lmsapi.enums.AuditAction;
 import com.hcmute.lms.lmsapi.enums.Role;
+import com.hcmute.lms.lmsapi.repository.impl.AuditLogRepositoryCustomImpl;
 import com.hcmute.lms.lmsapi.support.ApiTestSupport;
 import com.hcmute.lms.lmsapi.testsupport.IntegrationTestBase;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
+import org.bson.Document;
 import org.bson.types.ObjectId;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.convert.QueryMapper;
+import org.springframework.data.mongodb.core.index.MongoPersistentEntityIndexResolver;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 
@@ -180,6 +193,67 @@ class AuditLogApiIntegrationTest extends IntegrationTestBase {
         .andExpect(jsonPath("$.totalElements").value(1))
         .andExpect(jsonPath("$.content[0].entity.id").value("e2"))
         .andExpect(jsonPath("$.content[0].entity.collection").value(entityCollection));
+  }
+
+  @Test
+  @DisplayName("US-04/AC-2, TD-34: lọc theo entityId dùng trọn chỉ mục, chỉ đọc đúng dòng khớp")
+  void filterByEntityIdUsesCompoundIndex() {
+    String entityId = new ObjectId().toHexString();
+    save(T2, actorA, AuditAction.UPDATE, entityId, null, null, null);
+    MongoTemplate spyTemplate = spy(mongo());
+
+    var page =
+        new AuditLogRepositoryCustomImpl(spyTemplate)
+            .searchLogs(null, entityCollection, entityId, null, null, null, PageRequest.of(0, 20));
+
+    assertThat(page.getContent()).hasSize(1);
+    assertThat(page.getContent().get(0).getEntity().getId()).isEqualTo(entityId);
+
+    // Lấy đúng truy vấn repository đã gửi, đổi tên trường như MongoTemplate rồi hỏi explain().
+    ArgumentCaptor<Query> sent = ArgumentCaptor.forClass(Query.class);
+    verify(spyTemplate).find(sent.capture(), eq(AuditLog.class));
+    Document filter =
+        new QueryMapper(mongo().getConverter())
+            .getMappedObject(
+                sent.getValue().getQueryObject(),
+                mongo().getConverter().getMappingContext().getPersistentEntity(AuditLog.class));
+    Document stats =
+        mongo()
+            .executeCommand(
+                new Document(
+                        "explain",
+                        new Document("find", "audit_logs")
+                            .append("filter", filter)
+                            .append("sort", sent.getValue().getSortObject()))
+                    .append("verbosity", "executionStats"))
+            .get("executionStats", Document.class);
+
+    // Collection này có 4 dòng: chỉ mục lệch tên trường sẽ phải đọc cả 4 khóa thay vì 1.
+    assertThat(stats)
+        .as("CSDL cũ cần chạy doc/migrations/fix-audit-entity-index.js")
+        .containsEntry("nReturned", 1)
+        .containsEntry("totalKeysExamined", 1)
+        .containsEntry("totalDocsExamined", 1);
+  }
+
+  @Test
+  @DisplayName("TD-34: chỉ mục khai báo trên AuditLog trùng chỉ mục thật trong MongoDB")
+  void declaredIndexesMatchDatabase() {
+    List<Document> declared = new ArrayList<>();
+    new MongoPersistentEntityIndexResolver(mongo().getConverter().getMappingContext())
+        .resolveIndexFor(AuditLog.class)
+        .forEach(index -> declared.add(index.getIndexKeys()));
+    List<Document> actual =
+        mongo()
+            .getCollection("audit_logs")
+            .listIndexes()
+            .map(i -> i.get("key", Document.class))
+            .into(new ArrayList<>());
+    actual.remove(new Document("_id", 1));
+
+    assertThat(actual)
+        .as("CSDL cũ cần chạy doc/migrations/fix-audit-entity-index.js")
+        .containsExactlyInAnyOrderElementsOf(declared);
   }
 
   @Test

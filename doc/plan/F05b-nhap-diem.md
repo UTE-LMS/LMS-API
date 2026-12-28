@@ -67,7 +67,7 @@ thái còn lại `rawScore = null`; `BLANK ⇒ rawScore = 0`; `rawScore ≤ maxS
 | US-24/AC-1 | Xác nhận lô `VALIDATED` → `CONFIRMED`: toàn bộ `scores`, trạng thái lô, trạng thái bài (nếu lô đầu) và `audit_logs` được ghi cùng nhau |
 | US-24/AC-2 | Lỗi giữa chừng (ví dụ ghi điểm thứ k thất bại) → rollback: không có `scores`, lô không `CONFIRMED`, không có `audit_logs` (test trên replica set) |
 | US-24/AC-3 | Lô `HAS_ERRORS` không xác nhận được; lô `CONFIRMED` không xác nhận lại |
-| US-24/AC-4 | Hủy lô: `ROLLED_BACK`, các `scores` của lô (nếu đã xác nhận) bị gỡ **chỉ khi** chưa có `calculation_runs` chính thức dùng chúng **[ĐỀ XUẤT]** |
+| US-24/AC-4 | Hủy lô chưa xác nhận: `ROLLED_BACK`. Gỡ lô đã xác nhận (ADR 0027): bắt buộc lý do; điểm lô thêm bị xóa, điểm lô ghi đè trở về giá trị trước đó, trong một transaction, **chỉ khi** chưa có `calculation_runs` chính thức dùng chúng, chưa bị lô sau ghi đè và đủ dữ liệu để khôi phục chính xác |
 | US-25/AC-1 (MR) | Sửa một điểm có lý do + `revision` đúng → cập nhật, `revision + 1`, `audit_logs` có `before`/`after`/`reason` |
 | US-25/AC-2 (MR) | `revision` lệch (người khác sửa trước) → 409; thiếu lý do → 400; học kỳ khóa → từ chối |
 | Chung | Người dùng ngoài phạm vi lớp → 403; mỗi `scores` truy được `importBatchId` + `sourceRow` |
@@ -133,7 +133,7 @@ GVHD xác nhận**; mục nào đổi thì sửa mã kèm test tương ứng. Ba
 | D12 | Trùng checksum chỉ tính với lô `CONFIRMED` cùng (lớp, bài) → 409. Lô chưa xác nhận/đã hủy không chặn tải lại | US-21/AC-3 ("đã CONFIRMED") |
 | D13 | Lô `HAS_ERRORS` không xác nhận được; **không** xác nhận phần hợp lệ. Muốn nhập tiếp thì sửa tệp rồi tải lô mới | Quy tắc 9, chọn mặc định an toàn |
 | D14 | Xác nhận = một `@Transactional`: ghi lô `CONFIRMED` (khóa lạc quan `revision`) → `insert` các `scores` (`revision = 1`, `maxScore` snapshot, `sourceRow`, `importBatchId`) → bài `APPROVED` → `SCORE_ENTERED` (chỉ lô đầu; `isLocked` giữ `true`) → `audit_logs` `IMPORT_CONFIRM`. Hai người xác nhận đồng thời: một thành công, người kia 409/422 | US-24; đã kiểm chứng rollback trên replica set (chèn lỗi giữa chừng) |
-| D15 | Hủy lô (`/rollback`) chỉ cho `UPLOADED`/`VALIDATED`/`HAS_ERRORS`. Lô `CONFIRMED` → 422 (**chưa làm** gỡ điểm đã xác nhận, TD-36) | Gỡ điểm cần quyết định `audit_logs.action` (enum đóng, TD-31) và kiểm tra `calculation_runs` chính thức (F06 chưa có) |
+| D15 | `/rollback`: lô `UPLOADED`/`VALIDATED`/`HAS_ERRORS` chỉ đổi trạng thái, không cần lý do. Lô `CONFIRMED` được gỡ theo [ADR 0027](../adr/0027-go-lo-nhap-diem-da-xac-nhan.md): bắt buộc `reason`; 422 khi điểm đã dùng trong lượt tính chính thức, lượt tính đang chạy, bị lô sau ghi đè, lớp `LOCKED`, hoặc lô `OVERWRITE` cũ chưa lưu giá trị trước đó | Giá trị cũ lưu ở `scores.previousVersions`; audit dùng lại `STATUS_CHANGE` và `SCORE_UPDATE`, không thêm `AuditAction` |
 | D16 | Phân quyền: ghi (tải, kiểm tra, xác nhận, hủy) = `hasRole('LECTURER')` **và** `canAccessSection(WRITE)`/`canAccessImportBatch(WRITE)`; ADMIN **không** được ghi (đúng plan §6, giống F04). Đọc = quyền đọc lớp (LECTURER của lớp, ADMIN, PROGRAM_MANAGER trong scope, QA) | Plan §6 "LECTURER (lớp mình)"; id lô lạ → 403 (fail-closed, như TD-22) |
 | D17 | `audit_logs` `IMPORT_CONFIRM`: `entity = {import_batches, <id>}`, `before.status = VALIDATED`, `after = {status, scoreCount, assessmentId, assessmentStatus}`, không `reason`; `userId` là `ObjectId` của người xác nhận | `entity.id` lưu thành `entity._id` (TD-34) |
 
@@ -146,17 +146,20 @@ GVHD xác nhận**; mục nào đổi thì sửa mã kèm test tương ứng. Ba
 | GET | `/sections/{sectionId}/assessments/{assessmentId}/import-batches` | đọc lớp | `ImportBatchResponse[]`, mới nhất trước |
 | GET | `/import-batches/{id}` | đọc lớp của lô | `ImportBatchResponse` |
 | GET | `/import-batches/{id}/errors?page=0&size=20` | đọc lớp của lô | `PageResponse<ImportRowErrorResponse>` sắp theo `rowNumber` (size 1..100) |
+| GET | `/import-batches/{id}/attainment-preview` | đọc lớp của lô | 200 `ImportBatchAttainmentPreviewResponse`: mức đạt CLO dự kiến nếu xác nhận lô, không ghi gì (ADR 0028). 422 nếu lô không `VALIDATED`, lớp/bài không cho nhập điểm, dữ liệu đã đổi hoặc CLO thiếu ngưỡng đạt |
 | POST | `/import-batches/{id}/validate` | LECTURER của lớp | 200 `ImportBatchResponse` (`VALIDATED` hoặc `HAS_ERRORS` + `stats`) |
 | POST | `/import-batches/{id}/confirm` | LECTURER của lớp | 200 `ImportBatchResponse` (`CONFIRMED`); với `OVERWRITE` cập nhật điểm tại chỗ, ghi `audit_logs` (`IMPORT_CONFIRM` + `SCORE_UPDATE` kèm `reason`), đánh dấu các `calculation_runs` (`SUCCESS`) chứa lớp thành `isStale = true`; 422 nếu không phải `VALIDATED`, lớp/học kỳ đã khóa hoặc dữ liệu đã đổi; 409 nếu xung đột đồng thời |
-| POST | `/import-batches/{id}/rollback` | LECTURER của lớp | 200 `ImportBatchResponse` (`ROLLED_BACK`); 422 nếu đã `CONFIRMED`/đã hủy |
+| POST | `/import-batches/{id}/rollback` | LECTURER của lớp | Thân tùy chọn `{reason}`; 200 `ImportBatchResponse` (`ROLLED_BACK`). Lô `CONFIRMED`: bắt buộc `reason` (1–500 ký tự, thiếu → 400), gỡ điểm theo ADR 0027, 422 kèm mã quy tắc nếu không đủ điều kiện, 409 nếu xung đột đồng thời; 422 nếu lô đã hủy |
 | GET | `/assessments/{id}/scores` & `/sections/{sectionId}/assessments/{assessmentId}/scores` | đọc bài đánh giá / lớp | `AssessmentScorePageResponse` phân trang theo sinh viên (`content`, `sectionCode`, `itemColumns`, `studentPassed`), bổ sung `cloColumns` (`cloId`, `cloCode`, `passThreshold`) và `studentCloAttainments` (`Map<studentId, Map<cloId, StudentCloAttainmentDto>>` gồm `resultId`, `status`, `value`, `passThreshold`, `passed`) truy vấn batch 1 lần theo trang hiện tại; trả `{}` khi chưa có kết quả attainment |
 | GET | `/assessments/{id}/scores/export` & `/sections/{sectionId}/assessments/{assessmentId}/scores/export` | đọc bài đánh giá / lớp | Xuất CSV (`format=csv`) hoặc XLSX (`format=xlsx`) toàn bộ bảng điểm (lọc theo `search` nếu có), kèm cột `<cloCode> (%)` và `<cloCode> (Kết quả)` cho từng CLO; hiển thị `-` / `Thiếu dữ liệu` / `Không áp dụng` khi chưa có hoặc thiếu dữ liệu (không xuất `0%`) |
 
 `ImportBatchResponse`: `id, sectionId, assessmentId, fileName, fileChecksum, fileRef, sourceSystem, columnMapping{studentColumn, items[{column, itemId, cloId}]},
-reimportPolicy, reason, status, stats{totalRows, validRows, errorRows, scoreCount}|null, uploadedBy, confirmedBy, confirmedAt, createdAt`.
+reimportPolicy, reason, status, stats{totalRows, validRows, errorRows, scoreCount, insertedCount?, overwrittenCount?}|null, uploadedBy, confirmedBy, confirmedAt, createdAt`.
+`ImportBatchAttainmentPreviewResponse`: `batchId, assessmentId, reimportPolicy, newScoreCount, overwrittenScoreCount, changedScoreCount,
+current|null, expected`; `current`/`expected` cùng dạng `AssessmentAttainmentSummaryResponse` của ADR 0024.
 `ImportRowErrorResponse`: `rowNumber, column|null, errorType, rawValue|null, message`. Mã lỗi: 400 (thiếu tham số, tệp/ánh xạ sai), 401, 403, 404
 (bài không thuộc lớp), 409 (tệp đã CONFIRMED, xung đột đồng thời), 422 (điều kiện nhập, trạng thái lô, `reimportPolicy`/EXCEL chưa hỗ trợ).
-Giới hạn kích thước tệp là mặc định của Spring (`spring.servlet.multipart.max-file-size` = 1 MB); chưa chỉnh.
+Giới hạn kích thước tệp: 10 MB một tệp, 21 MB một yêu cầu, cấu hình bằng `UPLOAD_MAX_FILE_SIZE`, `UPLOAD_MAX_REQUEST_SIZE` (TD-39; con số là đề xuất, chờ xác nhận); vượt giới hạn trả 400 `VALIDATION_ERROR`.
 
 ### 11.3 AC ↔ test
 
@@ -180,14 +183,15 @@ Viết tắt lớp test (`src/test/java/com/hcmute/lms/lmsapi/…`): `UIT` = `co
 | US-24/AC-1 | Có | `CIT#us24_ac1_confirmWritesEverythingTogether`, `#us24_ac1_onlyFirstBatchChangesAssessmentStatus`, `#studentsAbsentFromFileHaveNoScores`, `#us24_confirmRechecksEnrollment`; `PIT` (5.000 dòng) |
 | US-24/AC-2 (rollback trên replica set) | Có | `RIT#us24_ac2_failureWhileWritingScoresRollsEverythingBack`, `#us24_ac2_failureAtTheLastStepRollsEverythingBack`, `#us24_ac2_batchCanBeConfirmedAfterARolledBackAttempt`; `CIT#us24_concurrentConfirmOnlyOneWins` |
 | US-24/AC-3 | Có | `CIT#us24_ac3_onlyValidatedBatchCanBeConfirmed` |
-| US-24/AC-4 (hủy lô) | **Một phần**: hủy lô chưa xác nhận có; gỡ điểm của lô đã xác nhận **chưa làm** (TD-36) | `CIT#us24_ac4_rollbackOnlyUnconfirmedBatches` |
+| US-24/AC-4 (hủy lô, gỡ lô đã xác nhận) | Có (ADR 0027) | `CIT#us24_ac4_unconfirmedBatchesRollBackWithoutReason`; `integration/ImportBatchUndoConfirmedIntegrationTest` (khôi phục lô thêm mới/ghi đè, từng lý do từ chối, quyền, audit, lỗi giữa chừng, đồng thời, nhập lại) |
 | US-25 (sửa điểm chỉ qua re-import `OVERWRITE` có lý do & khóa trạng thái) | **Đã có mã & test** (`ImportBatchController`, `ImportBatchServiceImpl`, `ScoreRowValidator`, `ScoreModificationGuard`) — không mở sửa trực tiếp trên UI | `ImportBatchOverwriteIntegrationTest` (`OPEN`/`CLOSED`, sau `endDate` khi kỳ vẫn `OPEN`, `OVERWRITE` bắt buộc `reason`, ghi đè + thêm sinh viên, `audit_logs` `IMPORT_CONFIRM` + `SCORE_UPDATE`, `isStale = true`, `SectionStatus.LOCKED`, `TermStatus.CLOSED` vẫn cho phép, `Assessment`/`Syllabus`/`ProgramVersion` khóa, `403`, vượt `maxScore`); `ScoreRowValidatorTest#overwriteAllowsExistingDbKeysButStillRejectsInFileDuplicates`; `ScoreModificationGuardTest` |
+| ADR 0028/AC-1…AC-7 (xem trước mức đạt CLO trước khi xác nhận) | Có | `ImportBatchAttainmentPreviewIntegrationTest` (dự kiến bằng kết quả sau xác nhận ở lần nhập đầu và `OVERWRITE`, không ghi gì, thiếu ngưỡng, sai trạng thái, dữ liệu đã đổi, lớp khóa, 401/403) |
 | Chung (403 ngoài lớp; truy vết `importBatchId` + `sourceRow`) | Có | `UIT#authorizationOnUpload`; `VIT#authorizationOnBatchEndpoints`; `CIT#authorizationOnConfirmAndRollback`; `SCA`; `CIT#us24_ac1_confirmWritesEverythingTogether` |
 
 ### 11.4 Chưa làm và câu hỏi còn mở
 
 - `UPDATE_BLANK_ONLY`: chờ Q19 (bị từ chối 422). Chưa có mặc định `reimportPolicy` (`REJECT_ON_CONFLICT` và `OVERWRITE` đã hỗ trợ).
 - Vắng/chưa chấm/miễn (`ABSENT`, `NOT_GRADED`, `EXEMPT`) và việc "vắng có vào mẫu số không": chờ Q13.
-- Excel: chờ ADR (TD-32). Gỡ điểm lô đã xác nhận: TD-36. Đồng bộ Moodle, `TOTAL_ONLY`: không làm.
+- Excel: chờ ADR (TD-32). Đồng bộ Moodle, `TOTAL_ONLY`: không làm.
 - Q16 (nguồn nhập): hiện nhận CSV từ bất kỳ nguồn nào; `MOODLE_EXPORT` chỉ là nhãn, không có phân tích cấu trúc riêng của tệp Moodle.
 - Nơi lưu tệp trên staging/production và thời hạn giữ tệp: xem câu hỏi mở trong ADR 0013.

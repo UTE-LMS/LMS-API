@@ -55,8 +55,8 @@ public class CloServiceImpl implements CloService {
   public CloResponse createClo(String syllabusId, CloRequest request) {
     Syllabus syllabus = requireSyllabus(syllabusId);
 
-    // TD-27 / US-10/AC-3: Chỉ đề cương DRAFT mới cho phép thêm CLO (khóa cứng khi CONFIRMED hoặc
-    // ARCHIVED)
+    // TD-27 / US-10/AC-3: chỉ khóa CLO khi đề cương ARCHIVED. SyllabusStatus không còn DRAFT (ADR
+    // 0022, Bối cảnh) và đề cương mới được tạo ở CONFIRMED, nên CONFIRMED vẫn cho thêm/sửa/xóa CLO.
     if (syllabus.getStatus() == SyllabusStatus.ARCHIVED) {
       throw new BusinessRuleViolationException(
           "Không thể thêm CLO mới khi đề cương đã ở trạng thái ARCHIVED");
@@ -91,7 +91,7 @@ public class CloServiceImpl implements CloService {
     Clo clo = requireClo(id);
     Syllabus syllabus = requireSyllabus(clo.getSyllabusId());
 
-    // TD-27 / US-10/AC-3: Chỉ đề cương DRAFT mới cho phép sửa CLO
+    // TD-27 / US-10/AC-3: chỉ khóa khi ARCHIVED, CONFIRMED vẫn sửa được (xem createClo)
     if (syllabus.getStatus() == SyllabusStatus.ARCHIVED) {
       throw new BusinessRuleViolationException(
           "Không thể sửa nội dung CLO khi đề cương đã ở trạng thái ARCHIVED");
@@ -140,7 +140,7 @@ public class CloServiceImpl implements CloService {
     Clo clo = requireClo(id);
     Syllabus syllabus = requireSyllabus(clo.getSyllabusId());
 
-    // TD-27 / US-10/AC-3: Chỉ đề cương DRAFT mới cho phép xóa CLO
+    // TD-27 / US-10/AC-3: chỉ khóa khi ARCHIVED, CONFIRMED vẫn xóa được (xem createClo)
     if (syllabus.getStatus() == SyllabusStatus.ARCHIVED) {
       throw new BusinessRuleViolationException(
           "Không thể xóa CLO khi đề cương đã ở trạng thái ARCHIVED");

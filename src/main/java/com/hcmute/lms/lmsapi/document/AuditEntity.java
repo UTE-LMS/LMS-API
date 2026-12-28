@@ -6,8 +6,12 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * Định danh đối tượng/collection chịu tác động trong nhật ký kiểm toán. Khớp với chỉ mục: {
- * 'entity.collection': 1, 'entity.id': 1, at: -1 }
+ * Định danh đối tượng/collection chịu tác động trong nhật ký kiểm toán.
+ *
+ * <p>Spring Data coi thuộc tính tên {@code id} là khóa nên lưu thành {@code entity._id}, và đổi
+ * chuỗi ObjectId hợp lệ thành ObjectId. Truy vấn qua {@code AuditLog.class} viết {@code entity.id}
+ * vẫn đúng vì được đổi tên tương ứng; chỉ mục và truy vấn trực tiếp vào MongoDB phải dùng {@code
+ * entity._id}: { 'entity.collection': 1, 'entity._id': 1, at: -1 }.
  */
 @Data
 @Builder

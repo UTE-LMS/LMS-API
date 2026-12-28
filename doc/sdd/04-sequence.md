@@ -1,6 +1,6 @@
 # Sơ đồ tuần tự (sequence) của các luồng chính trong mã nguồn
 
-> **Cập nhật đối chiếu mã thực tế ngày 2026-12-14.** Các luồng dưới đây phản ánh đúng các lớp đang chạy trong `src/main/java`.
+> **Cập nhật đối chiếu mã thực tế ngày 2026-12-26.** Các luồng dưới đây phản ánh đúng các lớp đang chạy trong `src/main/java`.
 
 Quy ước mã lỗi (`ErrorCode`, `GlobalExceptionHandler`): `400 VALIDATION_ERROR`, `401 UNAUTHORIZED`, `403 FORBIDDEN`, `404 NOT_FOUND`, `409 CONFLICT`, `422 BUSINESS_RULE_VIOLATION`, `500 INTERNAL_ERROR`; thân lỗi là `ErrorResponse`.
 
@@ -33,9 +33,10 @@ sequenceDiagram
     else Username/Password
         SVC->>UR: findByUsername(...) + BCrypt.matches (có DUMMY_HASH chống timing attack)
     end
-    SVC->>JE: encode JWT (sub=userId, tokenVersion)
+    SVC->>SVC: kiểm tra tài khoản ACTIVE
     SVC->>AU: record(LOGIN, users/userId, userId, ip)
     AU->>DB: insert audit_logs
+    SVC->>JE: encode JWT (sub=userId, tokenVersion)
     SVC-->>C: 200 OK { accessToken, user: UserProfileResponse }
 ```
 
@@ -83,16 +84,27 @@ sequenceDiagram
     AS->>AU: record(ASSESSMENT_LOCK, before={status:DRAFT}, after=saved)
 
     GV->>AC: POST /sections/{s}/assessments/{a}/import-batches (CSV/XLSX)
-    AC->>IB: createBatch(...) -> validateBatch(...)
+    AC->>IB: createBatch(...) (lý do bắt buộc nếu OVERWRITE)
+    IB->>DB: lưu tệp gốc và import_batches (UPLOADED)
+
+    GV->>AC: POST /import-batches/{id}/validate
+    AC->>IB: validateBatch(id)
     IB->>IB: ScoreRowValidator (ô trống/vắng = 0.0, score <= maxScore)
-    IB->>DB: lưu import_batches (VALIDATED) & import_row_errors
+    IB->>DB: import_batches (VALIDATED / HAS_ERRORS) & import_row_errors
+
+    GV->>AC: GET /import-batches/{id}/attainment-preview
+    AC->>IB: previewAttainment(id)
+    IB->>DB: đọc điểm đang lưu, ghi danh, CLO (không ghi)
+    IB-->>GV: mức đạt CLO dự kiến, chưa lưu (ADR 0028)
 
     GV->>AC: POST /import-batches/{id}/confirm
-    AC->>IB: confirmBatch(id, reason) (@Transactional)
+    AC->>IB: confirmBatch(id) (@Transactional)
+    IB->>IB: kiểm tra lại trạng thái và toàn bộ dòng
     IB->>CP: confirm(...)
-    CP->>DB: ghi scores (unique section+assessment+item+clo+student)
-    CP->>DB: cập nhật assessment -> SCORE_ENTERED, batch -> CONFIRMED
-    CP->>AU: record(IMPORT_CONFIRM / SCORE_UPDATE, before, after, reason)
+    CP->>DB: batch -> CONFIRMED, ghi scores (unique section+assessment+item+clo+student)
+    CP->>DB: assessment -> SCORE_ENTERED, tính lại assessment_clo_results (ADR 0024)
+    CP->>AU: record(IMPORT_CONFIRM, thêm SCORE_UPDATE khi ghi đè)
+    CP->>DB: đánh dấu isStale cho các lượt tính bị ảnh hưởng
     CP-->>GV: 200 Batch CONFIRMED
 ```
 
@@ -114,9 +126,11 @@ sequenceDiagram
 
     U->>CC: POST /api/v1/calculation-runs
     CC->>CS: triggerCalculation(request, actorId)
-    CS->>DB: Tải sections, enrollments, assessments, scores, clos, terms
-    CS->>E12: computeLevel1AssessmentClo(...) -> computeLevel2CourseClo(...)
-    E12-->>CS: Kết quả ASSESSMENT_CLO & CLO (nếu thiếu passThreshold -> 422)
+    CS->>DB: Tạo calculation_runs (PROCESSING), từ chối 422 nếu lockKey đang chạy
+    Note over CS: Phần tính chạy ở luồng nền
+    CS->>DB: Tải sections, enrollments, assessments, assessment_clo_results, clos, terms
+    CS->>E12: computeLevel2CourseClo(...)
+    E12-->>CS: Kết quả cấp CLO
     loop Theo từng programVersionId
         CS->>PH: loadProgramCalculationInputs(pvId, sectionCloResults)
         PH->>DB: Tải pis, plos, clo_pi_links, clo->courseId
@@ -125,5 +139,11 @@ sequenceDiagram
     CS->>PH: bulkInsertInBatches(studentResults, aggregateResults)
     PH->>DB: Bulk insert vào student_results & aggregate_results
     CS->>AU: record(RUN_CALCULATION)
-    CS-->>U: 201 CalculationRunResponse
+    alt Xong trong app.calculation.sync-wait-ms
+        CS-->>U: 201 CalculationRunResponse (SUCCESS / FAILED)
+    else Chưa xong
+        CS-->>U: 202 CalculationRunResponse (PROCESSING)
+    end
 ```
+
+Lỗi trong lúc tính (ví dụ thiếu `passThreshold`) không trả 422: lượt tính chuyển sang `FAILED` kèm `errorMessage`.

@@ -118,6 +118,7 @@ không để staging chạy bản cũ mà không biết.
 | `INITIAL_ADMIN_USERNAME`, `INITIAL_ADMIN_EMAIL`, `INITIAL_ADMIN_PASSWORD` | không | rỗng | chỉ dùng khi collection `users` rỗng. Phải *tồn tại* (có thể rỗng): nếu không có biến nào, Spring báo `Circular placeholder reference` và ứng dụng không khởi động. Image đặt sẵn rỗng |
 | `GOOGLE_CLIENT_ID` | không | rỗng (tắt đăng nhập Google) | OAuth client ID loại Web (`<số>-<chuỗi>.apps.googleusercontent.com`), giá trị công khai. Phải trùng `GOOGLE_CLIENT_ID` của frontend. Xem ADR 0016. Không cần client secret |
 | `APP_CORS_ALLOWED_ORIGINS` | không | rỗng (không origin nào) | origin của frontend, phân tách bằng dấu phẩy; khóa `app.cors.allowed-origins` có trong mã (`SecurityConfig`) nhưng chưa có trong file mẫu. Đã kiểm chứng đặt/không đặt |
+| `UPLOAD_MAX_FILE_SIZE`, `UPLOAD_MAX_REQUEST_SIZE` | không | `10MB`, `21MB` | giới hạn một tệp và cả yêu cầu (TD-39, con số chờ xác nhận); đổi thì đổi cả `IMPORT_MAX_BYTES` của LMS-UI |
 | `MANAGEMENT_ENDPOINT_HEALTH_SHOWDETAILS` | không | `never` (compose) | mẫu cấu hình là `always` |
 | `LOGGING_STRUCTURED_FORMAT_CONSOLE` | không | `ecs` (compose) | `ecs`, `logstash`, `gelf` hoặc rỗng |
 | `JAVA_TOOL_OPTIONS` | không | `-XX:MaxRAMPercentage=75.0` (image) | tham số JVM |

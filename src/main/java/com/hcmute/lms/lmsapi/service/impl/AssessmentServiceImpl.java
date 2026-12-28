@@ -12,6 +12,7 @@ import com.hcmute.lms.lmsapi.dto.assessment.AssessmentRequest;
 import com.hcmute.lms.lmsapi.dto.assessment.AssessmentResponse;
 import com.hcmute.lms.lmsapi.dto.assessment.AssessmentUpdateRequest;
 import com.hcmute.lms.lmsapi.dto.assessment.CoverageResponse;
+import com.hcmute.lms.lmsapi.dto.score.AssessmentScoreSummaryResponse;
 import com.hcmute.lms.lmsapi.dto.score.AssessmentScoreTemplate;
 import com.hcmute.lms.lmsapi.dto.section.SectionCloWeightTotalResponse;
 import com.hcmute.lms.lmsapi.enums.AssessmentScope;
@@ -444,6 +445,17 @@ public class AssessmentServiceImpl implements AssessmentService {
   public com.hcmute.lms.lmsapi.dto.score.AssessmentScorePageResponse getSectionAssessmentScores(
       String sectionId, String assessmentId, String search, int page, int size) {
     return scoreQueryHelper.getSectionAssessmentScores(sectionId, assessmentId, search, page, size);
+  }
+
+  @Override
+  public AssessmentScoreSummaryResponse getAssessmentScoreSummary(String id) {
+    return scoreQueryHelper.getAssessmentScoreSummary(id);
+  }
+
+  @Override
+  public AssessmentScoreSummaryResponse getSectionAssessmentScoreSummary(
+      String sectionId, String assessmentId) {
+    return scoreQueryHelper.getSectionAssessmentScoreSummary(sectionId, assessmentId);
   }
 
   @Override

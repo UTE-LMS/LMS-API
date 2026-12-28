@@ -6,6 +6,7 @@ import com.hcmute.lms.lmsapi.dto.assessment.AssessmentResponse;
 import com.hcmute.lms.lmsapi.dto.assessment.CoverageResponse;
 import com.hcmute.lms.lmsapi.dto.section.SectionCloWeightTotalResponse;
 import com.hcmute.lms.lmsapi.enums.AssessmentScope;
+import com.hcmute.lms.lmsapi.enums.AssessmentStatus;
 import com.hcmute.lms.lmsapi.mapper.AssessmentMapper;
 import com.hcmute.lms.lmsapi.mapper.impl.AssessmentMapperImpl;
 import com.hcmute.lms.lmsapi.repository.AssessmentRepository;
@@ -28,6 +29,9 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 class AssessmentQueryAssembler {
 
+  /** Sai số khi coi tổng trọng số một CLO trong lớp là đủ 100%. */
+  static final double FULL_WEIGHT_TOLERANCE = 1e-9;
+
   private final AssessmentRepository assessmentRepository;
   private final CloRepository cloRepository;
   private final AssessmentCoverageCalculator coverageCalculator;
@@ -48,15 +52,26 @@ class AssessmentQueryAssembler {
     if (assessment.getScope() == AssessmentScope.SECTION
         && assessment.getSectionId() != null
         && !assessment.getSectionId().isBlank()) {
-      response.setSectionCloWeightTotals(computeSectionCloWeightTotals(assessment));
+      List<Assessment> sectionAssessments =
+          assessmentRepository.findBySectionId(assessment.getSectionId());
+      response.setSectionCloWeightTotals(
+          computeSectionCloWeightTotals(assessment, sectionAssessments));
+      if (assessment.getStatus() == AssessmentStatus.DRAFT) {
+        response.setCloWeightSuggestions(
+            CloWeightSuggester.suggest(
+                assessment, sectionAssessments, cloCodesById(List.of(assessment))));
+      }
     }
     return response;
   }
 
   List<SectionCloWeightTotalResponse> computeSectionCloWeightTotals(Assessment current) {
-    List<Assessment> sectionAssessments =
-        assessmentRepository.findBySectionId(current.getSectionId());
+    return computeSectionCloWeightTotals(
+        current, assessmentRepository.findBySectionId(current.getSectionId()));
+  }
 
+  private List<SectionCloWeightTotalResponse> computeSectionCloWeightTotals(
+      Assessment current, List<Assessment> sectionAssessments) {
     Map<String, Double> ownByClo = new HashMap<>();
     Map<String, Double> totalByClo = new HashMap<>();
     for (Assessment a : sectionAssessments) {
@@ -188,7 +203,7 @@ class AssessmentQueryAssembler {
   }
 
   private String weightStatus(double totalWeight) {
-    if (Math.abs(totalWeight - 1.0) < 1e-9) {
+    if (Math.abs(totalWeight - 1.0) < FULL_WEIGHT_TOLERANCE) {
       return "EXACT";
     }
     return totalWeight < 1.0 ? "UNDER" : "OVER";

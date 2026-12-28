@@ -7,6 +7,7 @@ import com.hcmute.lms.lmsapi.dto.assessment.AssessmentResponse;
 import com.hcmute.lms.lmsapi.dto.assessment.AssessmentUpdateRequest;
 import com.hcmute.lms.lmsapi.dto.assessment.CoverageResponse;
 import com.hcmute.lms.lmsapi.dto.score.AssessmentScorePageResponse;
+import com.hcmute.lms.lmsapi.dto.score.AssessmentScoreSummaryResponse;
 import com.hcmute.lms.lmsapi.dto.score.AssessmentScoreTemplate;
 import com.hcmute.lms.lmsapi.dto.section.SectionCloWeightTotalResponse;
 import java.util.List;
@@ -53,6 +54,11 @@ public interface AssessmentService {
 
   AssessmentScorePageResponse getSectionAssessmentScores(
       String sectionId, String assessmentId, String search, int page, int size);
+
+  AssessmentScoreSummaryResponse getAssessmentScoreSummary(String id);
+
+  AssessmentScoreSummaryResponse getSectionAssessmentScoreSummary(
+      String sectionId, String assessmentId);
 
   AssessmentScoreTemplate exportAssessmentScores(String id, String search);
 

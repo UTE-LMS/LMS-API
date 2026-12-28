@@ -2,6 +2,7 @@ package com.hcmute.lms.lmsapi.service;
 
 import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
 import com.hcmute.lms.lmsapi.dto.common.PageResponse;
+import com.hcmute.lms.lmsapi.dto.score.ImportBatchAttainmentPreviewResponse;
 import com.hcmute.lms.lmsapi.dto.score.ImportBatchCreateRequest;
 import com.hcmute.lms.lmsapi.dto.score.ImportBatchResponse;
 import com.hcmute.lms.lmsapi.dto.score.ImportFilePreviewResponse;
@@ -48,10 +49,21 @@ public interface ImportBatchService {
   ImportBatchResponse confirmBatch(String batchId, UserPrincipal actor);
 
   /**
-   * Hủy lô chưa xác nhận (UPLOADED, VALIDATED, HAS_ERRORS) thành ROLLED_BACK. Lô đã CONFIRMED chưa
-   * được gỡ (cần quyết định về audit action và kiểm tra calculation_runs) nên trả 422.
+   * Mức đạt CLO dự kiến của bài nếu xác nhận lô VALIDATED này ngay bây giờ (ADR 0028). Dùng cùng
+   * bước kiểm tra lại và cùng phép tính với {@link #confirmBatch}, không ghi gì. Lô không ở
+   * VALIDATED, lớp/bài không cho nhập điểm, dữ liệu đã đổi hoặc CLO thiếu ngưỡng đạt: 422.
    */
-  ImportBatchResponse rollbackBatch(String batchId, UserPrincipal actor);
+  ImportBatchAttainmentPreviewResponse previewAttainment(String batchId);
+
+  /**
+   * Chuyển lô sang ROLLED_BACK. Lô chưa xác nhận (UPLOADED, VALIDATED, HAS_ERRORS) chỉ đổi trạng
+   * thái. Lô CONFIRMED được gỡ trong một transaction (ADR 0027): xóa điểm lô đã thêm, trả điểm lô
+   * đã ghi đè về giá trị trước đó, tính lại mức đạt CLO của bài và ghi audit; từ chối 422 khi điểm
+   * đã dùng trong lượt tính chính thức, đã bị lô sau ghi đè hoặc không đủ dữ liệu để khôi phục.
+   *
+   * @param reason bắt buộc với lô CONFIRMED (thiếu thì 400), tùy chọn với lô chưa xác nhận
+   */
+  ImportBatchResponse rollbackBatch(String batchId, String reason, UserPrincipal actor);
 
   ImportBatchResponse getBatch(String batchId);
 

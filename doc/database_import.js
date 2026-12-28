@@ -383,7 +383,15 @@ const COLLECTIONS = {
           rawScore: { bsonType: ['double', 'int', 'long', 'decimal'], minimum: 0 },
           maxScore: { bsonType: ['double', 'int', 'long', 'decimal'], minimum: 0, exclusiveMinimum: true },
           importBatchId: OID_N, sourceRow: INT_N,
-          updatedBy: OID_N, createdAt: DATE_N, updatedAt: DATE_N
+          updatedBy: OID_N, createdAt: DATE_N, updatedAt: DATE_N,
+          // Giá trị trước mỗi lần nhập OVERWRITE, mới nhất ở cuối; dùng khi gỡ lô đã xác nhận (ADR 0027)
+          previousVersions: arr({
+            bsonType: 'object', required: ['rawScore', 'maxScore'],
+            properties: {
+              rawScore: NUM, maxScore: NUM, importBatchId: OID_N, sourceRow: INT_N,
+              updatedBy: OID_N, updatedAt: DATE_N
+            }
+          })
         }),
         { $expr: { $lte: ['$rawScore', '$maxScore'] } }
       ]
@@ -535,7 +543,8 @@ const COLLECTIONS = {
                  'RUN_CALCULATION', 'LOGIN'),
       entity: OBJ, before: OBJ_N, after: OBJ_N, reason: STR_N, ip: STR_N
     }),
-    indexes: [[{ 'entity.collection': 1, 'entity.id': 1, at: -1 }], [{ userId: 1, at: -1 }], [{ facultyId: 1, at: -1 }]]
+    // entity._id: Spring Data lưu AuditEntity.id thành _id. CSDL cũ: chạy doc/migrations/fix-audit-entity-index.js
+    indexes: [[{ 'entity.collection': 1, 'entity._id': 1, at: -1 }], [{ userId: 1, at: -1 }], [{ facultyId: 1, at: -1 }]]
   }
 };
 

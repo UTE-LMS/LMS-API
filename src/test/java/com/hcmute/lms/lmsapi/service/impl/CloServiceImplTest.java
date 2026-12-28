@@ -3,6 +3,8 @@ package com.hcmute.lms.lmsapi.service.impl;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -114,18 +116,7 @@ class CloServiceImplTest {
   }
 
   @Test
-  @DisplayName("createClo: Chặn thêm CLO khi đề cương đã ARCHIVED")
-  void createClo_WhenSyllabusConfirmed_ThrowsBusinessRuleViolation() {
-    syllabus.setStatus(SyllabusStatus.ARCHIVED);
-    when(syllabusRepository.findById(syllabusId)).thenReturn(Optional.of(syllabus));
-
-    assertThatThrownBy(() -> cloService.createClo(syllabusId, request))
-        .isInstanceOf(BusinessRuleViolationException.class)
-        .hasMessageContaining("ARCHIVED");
-  }
-
-  @Test
-  @DisplayName("createClo: Chặn thêm CLO khi đề cương đã ARCHIVED (TD-27)")
+  @DisplayName("US-10/AC-3: createClo bị chặn khi đề cương ARCHIVED (TD-27)")
   void createClo_WhenSyllabusArchived_ThrowsBusinessRuleViolation() {
     syllabus.setStatus(SyllabusStatus.ARCHIVED);
     when(syllabusRepository.findById(syllabusId)).thenReturn(Optional.of(syllabus));
@@ -160,8 +151,9 @@ class CloServiceImplTest {
   }
 
   @Test
-  @DisplayName("createClo: Tạo CLO thành công")
+  @DisplayName("US-10/AC-3: createClo được phép khi đề cương CONFIRMED (TD-27)")
   void createClo_Success() {
+    syllabus.setStatus(SyllabusStatus.CONFIRMED);
     when(syllabusRepository.findById(syllabusId)).thenReturn(Optional.of(syllabus));
     when(cloRepository.existsBySyllabusIdAndCode(syllabusId, "CLO1")).thenReturn(false);
     when(cloMapper.toDocument(syllabusId, courseId, request)).thenReturn(clo);
@@ -175,8 +167,8 @@ class CloServiceImplTest {
   }
 
   @Test
-  @DisplayName("updateClo: Chặn sửa CLO khi đề cương đã ARCHIVED")
-  void updateClo_WhenSyllabusConfirmed_ThrowsBusinessRuleViolation() {
+  @DisplayName("US-10/AC-3: updateClo bị chặn khi đề cương ARCHIVED (TD-27)")
+  void updateClo_WhenSyllabusArchived_ThrowsBusinessRuleViolation() {
     syllabus.setStatus(SyllabusStatus.ARCHIVED);
     when(cloRepository.findById(cloId)).thenReturn(Optional.of(clo));
     when(syllabusRepository.findById(syllabusId)).thenReturn(Optional.of(syllabus));
@@ -189,8 +181,9 @@ class CloServiceImplTest {
   }
 
   @Test
-  @DisplayName("updateClo: Cập nhật thành công khi đề cương DRAFT")
+  @DisplayName("US-10/AC-3: updateClo được phép khi đề cương CONFIRMED (TD-27)")
   void updateClo_Success() {
+    syllabus.setStatus(SyllabusStatus.CONFIRMED);
     when(cloRepository.findById(cloId)).thenReturn(Optional.of(clo));
     when(syllabusRepository.findById(syllabusId)).thenReturn(Optional.of(syllabus));
     when(cloRepository.save(any(Clo.class))).thenReturn(clo);
@@ -200,6 +193,7 @@ class CloServiceImplTest {
 
     CloResponse result = cloService.updateClo(cloId, updateReq);
     assertThat(result).isNotNull();
+    assertThat(clo.getBloomLevel()).isEqualTo(4);
     verify(cloRepository).save(clo);
   }
 
@@ -216,8 +210,23 @@ class CloServiceImplTest {
   }
 
   @Test
-  @DisplayName("deleteClo: Xóa thành công khi đề cương DRAFT và chưa liên kết")
+  @DisplayName("US-10/AC-3: deleteClo bị chặn khi đề cương ARCHIVED (TD-27)")
+  void deleteClo_WhenSyllabusArchived_ThrowsBusinessRuleViolation() {
+    syllabus.setStatus(SyllabusStatus.ARCHIVED);
+    when(cloRepository.findById(cloId)).thenReturn(Optional.of(clo));
+    when(syllabusRepository.findById(syllabusId)).thenReturn(Optional.of(syllabus));
+
+    assertThatThrownBy(() -> cloService.deleteClo(cloId))
+        .isInstanceOf(BusinessRuleViolationException.class)
+        .hasMessageContaining("ARCHIVED");
+    verify(cloRepository, never()).deleteById(anyString());
+  }
+
+  @Test
+  @DisplayName(
+      "US-10/AC-3: deleteClo được phép khi đề cương CONFIRMED và CLO chưa liên kết PI (TD-27)")
   void deleteClo_Success() {
+    syllabus.setStatus(SyllabusStatus.CONFIRMED);
     when(cloRepository.findById(cloId)).thenReturn(Optional.of(clo));
     when(syllabusRepository.findById(syllabusId)).thenReturn(Optional.of(syllabus));
     when(cloPiLinkRepository.existsByCloId(cloId)).thenReturn(false);

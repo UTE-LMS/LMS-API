@@ -70,6 +70,12 @@ app.demo.fill-existing.dry-run=${APP_DEMO_FILL_EXISTING_DRY_RUN:false}
 app.score-import.storage-dir=${SCORE_IMPORT_STORAGE_DIR:./data/score-import}
 
 # ==============================================================================
+# GIỚI HẠN DUNG LƯỢNG TẢI TỆP (TD-39)
+# Mặc định 10 MB một tệp, 21 MB một yêu cầu, khai báo trong upload-defaults.properties (được commit, luôn có hiệu lực).
+# Đổi bằng biến môi trường UPLOAD_MAX_FILE_SIZE và UPLOAD_MAX_REQUEST_SIZE, không cần thêm khóa ở tệp này.
+# ==============================================================================
+
+# ==============================================================================
 # TÍNH TOÁN ĐO LƯỜNG CHUẨN ĐẦU RA BẤT ĐỒNG BỘ (F06)
 # ==============================================================================
 app.calculation.sync-wait-ms=${APP_CALCULATION_SYNC_WAIT_MS:5000}

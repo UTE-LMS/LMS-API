@@ -26,7 +26,7 @@ import org.springframework.data.mongodb.core.mapping.FieldType;
 @CompoundIndexes({
   @CompoundIndex(
       name = "entity_collection_id_at_desc",
-      def = "{'entity.collection': 1, 'entity.id': 1, 'at': -1}"),
+      def = "{'entity.collection': 1, 'entity._id': 1, 'at': -1}"),
   @CompoundIndex(name = "user_id_at_desc", def = "{'userId': 1, 'at': -1}"),
   @CompoundIndex(name = "faculty_id_at_desc", def = "{'facultyId': 1, 'at': -1}")
 })
@@ -53,7 +53,7 @@ public class AuditLog {
   @Field(name = "action")
   private AuditAction action;
 
-  /** Thực thể bị tác động { collection, id } */
+  /** Thực thể bị tác động, lưu thành { collection, _id } (xem {@link AuditEntity}) */
   @Field(name = "entity")
   private AuditEntity entity;
 

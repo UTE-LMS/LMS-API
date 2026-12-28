@@ -33,6 +33,13 @@ public class CoverageResponse {
   @JsonInclude(JsonInclude.Include.NON_NULL)
   private List<SectionCloWeightTotalResponse> sectionCloWeightTotals;
 
+  /**
+   * Trọng số gợi ý cho từng CLO của bài (ADR 0028); chỉ có ở endpoint /coverage khi bài là bản lớp
+   * còn DRAFT. Chỉ để gợi ý: giảng viên phải tự áp dụng rồi lưu.
+   */
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private List<CloWeightSuggestionResponse> cloWeightSuggestions;
+
   @Data
   @Builder
   @NoArgsConstructor

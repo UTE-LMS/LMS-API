@@ -10,7 +10,7 @@
 ## Bối Cảnh và Mục Đích Tài Liệu
 
 Tài liệu này chuẩn bị bộ câu hỏi và câu trả lời học thuật chuyên sâu phục vụ buổi bảo vệ Đồ án tốt nghiệp trước Hội đồng đánh giá khoa học cho phân hệ **F03** và bước làm trước của **F05a (US-18: Học kỳ)**. Nội dung được cấu trúc song song theo hai góc nhìn bổ trợ mật thiết cho nhau:
-- **Góc nhìn Sinh viên chuyên ngành Công nghệ thông tin (IT):** Tập trung vào thiết kế cơ sở dữ liệu NoSQL tối ưu hóa cho truy vấn phân tán, phân rã quan hệ Many-to-Many giữa Học phần và Phiên bản CTĐT thông qua collection trung gian `program_courses`, toàn vẹn tham chiếu cấp dịch vụ (Application-level Referential Integrity), kiểm soát truy cập phân tầng theo phạm vi quản trị (`ScopeAuthorizationService` - fail-closed), cơ chế bảo vệ xóa an toàn (Restrict Delete), xác thực tính toàn vẹn thời gian niên khóa giữa `terms` và `syllabi`, và đóng băng đề cương `CONFIRMED`.
+- **Góc nhìn Sinh viên chuyên ngành Công nghệ thông tin (IT):** Tập trung vào thiết kế cơ sở dữ liệu NoSQL tối ưu hóa cho truy vấn phân tán, phân rã quan hệ Many-to-Many giữa Học phần và Phiên bản CTĐT thông qua collection trung gian `program_courses`, toàn vẹn tham chiếu cấp dịch vụ (Application-level Referential Integrity), kiểm soát truy cập phân tầng theo phạm vi quản trị (`ScopeAuthorizationService` - fail-closed), cơ chế bảo vệ xóa an toàn (Restrict Delete), xác thực tính toàn vẹn thời gian niên khóa giữa `terms` và `syllabi`, và khóa CLO của đề cương `ARCHIVED`.
 - **Góc nhìn Sinh viên chuyên ngành Kinh doanh số (IBS):** Tập trung vào triết lý Giáo dục dựa trên chuẩn đầu ra (Outcome-Based Education - OBE), tính tái sử dụng và quản trị danh mục học phần cấp trường (Course Master Catalog Management), thiết kế cấu trúc chương trình đào tạo phân tầng, ràng buộc logic lộ trình học tập (Học phần tiên quyết và học trước), tính bất biến lịch sử của đề cương môn học theo từng niên khóa, khung thẩm định ma trận CLO–PI chuẩn mực, và nguyên tắc không giả mạo số liệu/chuẩn đầu ra khi chưa được Khoa phê duyệt.
 
 ---
@@ -146,7 +146,7 @@ Dưới góc độ quản trị đào tạo và kinh doanh số, US-09 giải qu
    - **Gán học phần vào CTĐT `program_courses`:** Là tài nguyên gắn liền với một phiên bản CTĐT cụ thể. Do đó, các endpoint tại `/api/v1/program-versions/{programVersionId}/courses` được bảo vệ bằng SpEL:  
      `@PreAuthorize("@scopeAuthorizationService.canAccessProgramVersion(principal, #programVersionId)")`
    - **Thẩm định liên kết CLO-PI:** Được phân quyền chặt chẽ cho vai trò `QA_OFFICER` theo phạm vi ngành đào tạo (`programIds`).
-   - **Phân quyền đề cương và chuẩn đầu ra theo ADR 0010 (thay thế ADR 0009):** Admin gán danh mục môn cho Trưởng bộ môn (`DEPARTMENT_HEAD`). Trưởng bộ môn phân công môn cho Giảng viên (`LECTURER`) biên soạn đề cương và CLO ở trạng thái `DRAFT`. Trưởng bộ môn là người thẩm định và duyệt `CONFIRMED`. Trưởng ngành (`PROGRAM_MANAGER`) chỉ thiết lập liên kết CLO–PI (`clo_pi_links`) cho ngành của mình. Xem chi tiết tại Câu hỏi 11.
+   - **Phân quyền đề cương và chuẩn đầu ra theo ADR 0010 (thay thế ADR 0009):** Admin gán danh mục môn cho Trưởng bộ môn (`DEPARTMENT_HEAD`). Trưởng bộ môn phân công môn cho Giảng viên (`LECTURER`) biên soạn đề cương và CLO ở trạng thái `DRAFT`. Trưởng bộ môn là người thẩm định và duyệt `CONFIRMED`. *(Lịch sử: `DRAFT` và bước duyệt nay đã bỏ, xem Câu hỏi 8.)* Trưởng ngành (`PROGRAM_MANAGER`) chỉ thiết lập liên kết CLO–PI (`clo_pi_links`) cho ngành của mình. Xem chi tiết tại Câu hỏi 11.
 2. **Cơ chế Fail-Closed (Đóng mặc định):**
    - Nếu `principal` không có quyền (ví dụ `STUDENT`, `LECTURER`), hoặc `PROGRAM_MANAGER` cố tình can thiệp vào `programVersionId` của một ngành khác ngoài danh sách `scope.programIds` được cấp phép, Spring Security sẽ chặn lại ngay tại tầng Filter và trả về HTTP 403 `FORBIDDEN`.
 
@@ -165,7 +165,7 @@ Dưới góc độ quản trị đào tạo và kinh doanh số, US-09 giải qu
 2. **Hiện thực trọn vẹn các User Story cốt lõi của F03 (US-10, US-11, US-12):**
    - **US-10 (Đề cương môn học - `syllabi` / Issue #21):**
      - Nhờ có collection `terms` được triển khai trước, [SyllabusServiceImpl.java](file:///D:/Code/Project/LMS-API/src/main/java/com/hcmute/lms/lmsapi/service/impl/SyllabusServiceImpl.java) đã tích hợp `TermRepository` để giải quyết trọn vẹn **US-10/AC-2**: kiểm tra sự tồn tại của `effectiveFromTermId` và `effectiveToTermId` (HTTP 404 nếu không tìm thấy), đồng thời đối chiếu thời gian hiệu lực bảo đảm `effectiveToTermId` không được diễn ra trước `effectiveFromTermId` (HTTP 422 nếu niên khóa kết thúc đi trước niên khóa bắt đầu).
-     - Đảm bảo tính bất biến: Đề cương ở trạng thái `CONFIRMED` sẽ khóa không cho sửa đổi CLO của nó (US-10/AC-3).
+     - Khóa theo trạng thái: Đề cương ở trạng thái `ARCHIVED` không cho thêm/sửa/xóa CLO của nó (US-10/AC-3); `CONFIRMED` vẫn sửa được (xem Câu hỏi 8).
    - **US-11 (Chuẩn đầu ra học phần - `clos` / Issue #22):**
      - Quản lý danh mục CLO gắn theo từng đề cương cụ thể ([Clo.java](file:///D:/Code/Project/LMS-API/src/main/java/com/hcmute/lms/lmsapi/document/Clo.java)), mã định dạng `^CLO[0-9]+$`, thang đo Bloom cấp độ 1–6 (US-11/AC-1 & AC-3).
      - Ràng buộc Unique `(syllabusId, code)` ở cấp MongoDB engine: Chặn trùng mã CLO trong cùng một đề cương (HTTP 409), nhưng cho phép cùng mã ở hai đề cương khác nhau (US-11/AC-2).
@@ -187,7 +187,7 @@ Dưới góc độ quản trị đào tạo và kinh doanh số, US-09 giải qu
 2. **Ý nghĩa kiểm soát chất lượng đào tạo của chuỗi F03:**
    - Chuỗi nghiệp vụ `Học phần -> Đề cương -> CLO -> Liên kết CLO-PI` tạo thành một hành lang kiểm soát chất lượng chặt chẽ:
      - Giảng viên không thể tự ý bịa đặt chuẩn đầu ra hay đưa các yêu cầu vượt quá khung Bloom quy định.
-     - Sinh viên được bảo vệ quyền lợi thông qua nguyên tắc đóng băng đề cương `CONFIRMED`.
+     - Sinh viên được bảo vệ quyền lợi thông qua nguyên tắc phiên bản hóa đề cương và khóa CLO khi đề cương `ARCHIVED`.
      - Nhà trường kiểm soát được 100% việc câu hỏi thi đo lường đúng chỉ số PI đã cam kết trong chương trình đào tạo.
 
 ---
@@ -213,23 +213,26 @@ Dưới góc độ quản trị đào tạo và kinh doanh số, US-09 giải qu
 
 ---
 
-## Câu Hỏi 8: Vì sao Đề cương môn học (`syllabi`) phải được phiên bản hóa và áp dụng cơ chế đóng băng (Freeze / Immutability) khi ở trạng thái `CONFIRMED`?
+## Câu Hỏi 8: Vì sao Đề cương môn học (`syllabi`) phải được phiên bản hóa, và CLO bị khóa ở trạng thái nào?
+
+*(Cập nhật 2026-12-26: bản trước nói CLO khóa từ `CONFIRMED`; điều đó không còn đúng với mã.)*
 
 ### Trả lời — Góc nhìn Sinh viên Công nghệ thông tin (IT):
 
-1. **Bảo vệ Tính Bất Biến của Dữ liệu Lịch sử (Historical Data Immutability):**
-   - Khi một đề cương đã chuyển sang `CONFIRMED`, nó trở thành căn cứ pháp lý để tổ chức giảng dạy, ra đề thi và đo lường điểm số sinh viên.
-   - Nếu cho phép sửa hoặc xóa CLO của một đề cương đã `CONFIRMED`, các kỳ thi đã diễn ra hoặc bảng điểm của các học kỳ trước tham chiếu tới CLO đó sẽ bị sai lệch, mồ côi hoặc thay đổi kết quả đo lường trong quá khứ.
-2. **Cơ chế Ngăn Chặn ở Tầng Dịch vụ (US-10/AC-3):**
-   - Tại `CloServiceImpl`, mọi hành vi `createClo`, `updateClo`, `deleteClo` đều kiểm tra `syllabus.getStatus() == SyllabusStatus.CONFIRMED`.
-   - Nếu phát hiện đề cương đã `CONFIRMED`, hệ thống lập tức chặn lại và ném `BusinessRuleViolationException` (HTTP 422), buộc người quản lý phải tạo một phiên bản đề cương mới (`Syllabus` mới với version kế tiếp).
+1. **Vì sao phiên bản hóa:** Điểm và kết quả đo lường tham chiếu CLO bằng `_id`. Khi chuẩn đầu ra thay đổi, tạo `version` mới giúp lớp cũ vẫn gắn với tập CLO cũ.
+2. **Quy tắc khóa hiện hành (US-10/AC-3, TD-27):**
+   - Trạng thái chỉ còn `CONFIRMED` và `ARCHIVED` (ADR 0022, Bối cảnh). Đề cương import vào là `CONFIRMED` ngay, và phiên bản `CONFIRMED` cũ của học phần tự chuyển `ARCHIVED`.
+   - `CloServiceImpl` (`createClo`, `updateClo`, `deleteClo`) chỉ chặn khi `syllabus.getStatus() == SyllabusStatus.ARCHIVED` (HTTP 422). Nếu chặn cả `CONFIRMED` thì không còn trạng thái nào sửa được CLO.
+   - API hiện chỉ mở `GET` cho CLO; người dùng đổi CLO bằng cách import lại đề cương cùng `version` khi chưa `ARCHIVED` (ADR 0019).
+   - Liên kết CLO–PI khóa chặt hơn: đề cương `CONFIRMED` chỉ cho import lần đầu cho mỗi phiên bản CTĐT, sau đó import đè, thêm tay, xóa tay đều bị chặn (`CLO_PI_LINK_LOCKED`).
+3. **Giới hạn cần nói thẳng:** Import lại đề cương `CONFIRMED` xóa CLO cũ và tạo CLO với `_id` mới. Hệ thống chuyển liên kết CLO–PI và chương sang `_id` mới, nhưng **chưa** kiểm tra hay chuyển bài đánh giá và điểm đang tham chiếu `_id` cũ, và chưa đánh dấu lượt tính cũ là `isStale`. Khi lớp đã có bài đánh giá, cách an toàn là import với `version` mới (TD-27, phần còn lại).
 
 ---
 
 ### Trả lời — Góc nhìn Sinh viên Kinh doanh số (IBS):
 
-- Đề cương môn học là "hợp đồng học tập" giữa Nhà trường, Giảng viên và Sinh viên.
-- Việc đóng băng đề cương đảm bảo tính khách quan trong đánh giá chuẩn đầu ra. Giảng viên không thể tùy tiện thay đổi chuẩn đầu ra giữa chừng để "hợp thức hóa" kết quả thi của sinh viên. Mọi điều chỉnh về mục tiêu đào tạo bắt buộc phải thông qua quy trình tái thẩm định và ban hành phiên bản đề cương mới.
+- Đề cương môn học là "hợp đồng học tập" giữa Nhà trường, Giảng viên và Sinh viên, nên thay đổi chuẩn đầu ra giữa chừng ảnh hưởng tính khách quan của đánh giá.
+- Hệ thống hiện bảo vệ các đề cương đã lưu trữ. Với đề cương đang áp dụng (`CONFIRMED`), việc không đổi CLO sau khi đã có điểm là quy ước vận hành, chưa phải ràng buộc của phần mềm: thay đổi về mục tiêu đào tạo nên ban hành phiên bản đề cương mới.
 
 ---
 
@@ -292,7 +295,7 @@ Tuân thủ tuyệt đối **Quy tắc cứng số 2 (Không bịa minh chứng/
    - **Tách bạch quyền sở hữu và phạm vi quản trị:**
      - `ADMIN` (Phòng Đào tạo): Đơn vị duy nhất tạo/sửa/xóa môn học trong Master Catalog `courses`. Admin gán `courseIds` vào `scope.courseIds` của Trưởng bộ môn (`DEPARTMENT_HEAD`).
      - `DEPARTMENT_HEAD` (Trưởng bộ môn): Quản lý chuyên môn của các môn học thuộc bộ môn mình. Phân công môn học cho Giảng viên (`LECTURER`) trong bộ môn biên soạn đề cương bằng cách gán `courseId` vào `scope.courseIds` của Giảng viên. Trưởng bộ môn là người duy nhất có thẩm quyền thẩm định và duyệt chuyển trạng thái đề cương từ `DRAFT` sang `CONFIRMED`.
-     - `LECTURER` (Giảng viên bộ môn): Biên soạn nội dung đề cương (`syllabi`) và chuẩn đầu ra (`clos`) ở trạng thái `DRAFT` cho các môn học nằm trong `scope.courseIds` của mình. Giảng viên **không có quyền** tự duyệt đề cương sang `CONFIRMED`. Khi đề cương đã `CONFIRMED` hoặc `ARCHIVED`, giảng viên bị chặn hoàn toàn không được sửa CLO (HTTP 422).
+     - `LECTURER` (Giảng viên bộ môn): Biên soạn nội dung đề cương (`syllabi`) và chuẩn đầu ra (`clos`) ở trạng thái `DRAFT` cho các môn học nằm trong `scope.courseIds` của mình. Giảng viên **không có quyền** tự duyệt đề cương sang `CONFIRMED`. Khi đề cương đã `CONFIRMED` hoặc `ARCHIVED`, giảng viên bị chặn hoàn toàn không được sửa CLO (HTTP 422). *(Lịch sử theo ADR 0010; quy tắc hiện hành chỉ khóa ở `ARCHIVED`, xem Câu hỏi 8.)*
      - `PROGRAM_MANAGER` (Trưởng ngành): Không có quyền tạo môn học trong kho tổng, không có quyền can thiệp vào nội dung đề cương/CLO của bộ môn. PM tập trung vào cấp độ CTĐT: chọn môn đưa vào CTĐT (`program_courses`), xác định mức đóng góp I/R/M (`course_pi_contributions`), và thiết lập ma trận liên kết $CLO \to PI$ (`clo_pi_links`) theo `scope.programIds`.
      - `QA_OFFICER` (Cán bộ Đảm bảo chất lượng): Thẩm định tính tương thích sư phạm của các liên kết CLO–PI (`verification.status = VERIFIED`).
    - **Tối ưu hóa Hiệu năng & Bảo mật:**

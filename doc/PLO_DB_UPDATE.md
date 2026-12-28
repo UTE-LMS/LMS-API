@@ -464,8 +464,8 @@ Quản lý cấu trúc bài thi, đóng vai trò bản đặc tả (Blueprint) v
 * **Indexes:** `{ programVersionId: 1, status: 1 }`, `{ ownerId: 1 }`, `{ targetTermId: 1 }`.
 
 #### 3.29. `audit_logs`
-* **Fields:** `_id`, `at`: `Date`, `userId`: `ObjectId`, `action`: `Enum["SCORE_UPDATE", "IMPORT_CONFIRM", "ASSESSMENT_APPROVE", "ASSESSMENT_REJECT", "RUN_CALCULATION", "RULE_CONFIRM", "LOGIN"]`, `entity`: `{ collection: String, id: ObjectId }`, `before`: `Object`, `after`: `Object`, `reason`: `String`, `ip`: `String`.
-* **Indexes:** `{ "entity.collection": 1, "entity.id": 1 }`, `{ userId: 1, at: -1 }`.
+* **Fields:** `_id`, `at`: `Date`, `userId`: `ObjectId`, `action`: `Enum["SCORE_UPDATE", "IMPORT_CONFIRM", "ASSESSMENT_APPROVE", "ASSESSMENT_REJECT", "RUN_CALCULATION", "RULE_CONFIRM", "LOGIN"]`, `entity`: `{ collection: String, _id: ObjectId | String }`, `before`: `Object`, `after`: `Object`, `reason`: `String`, `ip`: `String`.
+* **Indexes:** `{ "entity.collection": 1, "entity._id": 1, at: -1 }`, `{ userId: 1, at: -1 }`.
 
 #### 3.30. `ml_experiments` (Đã loại bỏ — Ngoài phạm vi đồ án)
 * **Trạng thái:** Đã loại bỏ hoàn toàn khỏi thiết kế CSDL và `database_import.js` (xem TD-06).

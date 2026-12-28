@@ -67,8 +67,13 @@ class ImportBatchConfirmProcessor {
   private final AssessmentAttainmentProcessor attainmentProcessor;
   private final MongoTemplate mongoTemplate;
 
-  private record PendingScoreChange(
-      String scoreId, ScoreRowValidator.Draft draft, Double oldRawScore, String oldUpdatedBy) {}
+  /** Một điểm đổi giá trị, để ghi vào audit; {@code newRawScore} null khi điểm bị gỡ. */
+  record ScoreChange(
+      Score score,
+      Double oldRawScore,
+      String oldUpdatedBy,
+      Double newRawScore,
+      String newUpdatedBy) {}
 
   ImportBatchResponse confirm(
       ImportBatch batch,
@@ -81,15 +86,9 @@ class ImportBatchConfirmProcessor {
       UserPrincipal actor) {
     Instant now = Instant.now();
     AssessmentStatus assessmentBefore = assessment.getStatus();
-    batch.setStatus(ImportBatchStatus.CONFIRMED);
-    batch.setConfirmedBy(actor.getId());
-    batch.setConfirmedAt(now);
-    batch.setStats(stats);
-    ImportBatch saved = batchRepository.save(batch);
-
     List<Score> toInsert = new ArrayList<>();
     List<Score> toUpdate = new ArrayList<>();
-    List<PendingScoreChange> pendingChanges = new ArrayList<>();
+    List<ScoreChange> pendingChanges = new ArrayList<>();
     int changedCount = 0;
 
     if (policy == ReimportPolicy.OVERWRITE) {
@@ -106,20 +105,20 @@ class ImportBatchConfirmProcessor {
         String key = ScoreRowValidator.key(draft.studentId(), draft.itemId(), draft.cloId());
         Score existing = existingByKey.get(key);
         if (existing == null) {
-          toInsert.add(toScore(draft, saved, assessment, actor, now));
+          toInsert.add(toScore(draft, batch, assessment, actor, now));
         } else {
           Double oldRaw = existing.getRawScore();
           boolean modified = oldRaw == null || Double.compare(oldRaw, draft.rawScore()) != 0;
           if (modified) {
             changedCount++;
-            if (pendingChanges.size() < MAX_AUDIT_SAMPLE_CHANGES) {
-              pendingChanges.add(
-                  new PendingScoreChange(existing.getId(), draft, oldRaw, existing.getUpdatedBy()));
-            }
+            pendingChanges.add(
+                new ScoreChange(
+                    existing, oldRaw, existing.getUpdatedBy(), draft.rawScore(), actor.getId()));
           }
+          existing.keepCurrentVersion();
           existing.setRawScore(draft.rawScore());
           existing.setMaxScore(draft.maxScore());
-          existing.setImportBatchId(saved.getId());
+          existing.setImportBatchId(batch.getId());
           existing.setSourceRow(draft.sourceRow());
           existing.setUpdatedBy(actor.getId());
           existing.setUpdatedAt(now);
@@ -128,9 +127,17 @@ class ImportBatchConfirmProcessor {
       }
     } else {
       for (ScoreRowValidator.Draft draft : result.drafts()) {
-        toInsert.add(toScore(draft, saved, assessment, actor, now));
+        toInsert.add(toScore(draft, batch, assessment, actor, now));
       }
     }
+
+    stats.setInsertedCount(toInsert.size());
+    stats.setOverwrittenCount(toUpdate.size());
+    batch.setStatus(ImportBatchStatus.CONFIRMED);
+    batch.setConfirmedBy(actor.getId());
+    batch.setConfirmedAt(now);
+    batch.setStats(stats);
+    ImportBatch saved = batchRepository.save(batch);
 
     if (!toInsert.isEmpty()) {
       scoreRepository.insert(toInsert);
@@ -168,14 +175,19 @@ class ImportBatchConfirmProcessor {
           assessment,
           actor,
           auditReason,
-          toInsert.size(),
-          toUpdate.size(),
-          changedCount,
+          Map.of("overwrittenCount", toUpdate.size(), "changedCount", changedCount),
+          Map.of(
+              "insertedCount",
+              toInsert.size(),
+              "overwrittenCount",
+              toUpdate.size(),
+              "changedCount",
+              changedCount),
           pendingChanges);
     }
 
     if (!toInsert.isEmpty() || !toUpdate.isEmpty()) {
-      markAffectedCalculationRunsStale(section, policy, saved.getId(), auditReason);
+      markCalculationRunsStale(section, staleReason(section, policy, saved.getId(), auditReason));
     }
 
     log.info(
@@ -201,36 +213,30 @@ class ImportBatchConfirmProcessor {
     };
   }
 
-  private void recordScoreUpdateAudit(
+  /** Ghi audit SCORE_UPDATE; {@code changes} chỉ lưu tối đa {@value #MAX_AUDIT_SAMPLE_CHANGES}. */
+  void recordScoreUpdateAudit(
       ImportBatch saved,
       CourseSection section,
       Assessment assessment,
       UserPrincipal actor,
       String auditReason,
-      int insertedCount,
-      int overwrittenCount,
-      int changedCount,
-      List<PendingScoreChange> pendingChanges) {
-    List<Map<String, Object>> beforeChanges = new ArrayList<>(pendingChanges.size());
-    List<Map<String, Object>> afterChanges = new ArrayList<>(pendingChanges.size());
+      Map<String, Object> beforeCounts,
+      Map<String, Object> afterCounts,
+      List<ScoreChange> changes) {
+    List<ScoreChange> sample =
+        changes.subList(0, Math.min(changes.size(), MAX_AUDIT_SAMPLE_CHANGES));
+    List<Map<String, Object>> beforeChanges = new ArrayList<>(sample.size());
+    List<Map<String, Object>> afterChanges = new ArrayList<>(sample.size());
 
-    if (!pendingChanges.isEmpty()) {
+    if (!sample.isEmpty()) {
       Set<String> studentIds = new LinkedHashSet<>();
       Set<String> cloIds = new LinkedHashSet<>();
       Set<String> userIds = new LinkedHashSet<>();
-      for (PendingScoreChange change : pendingChanges) {
-        if (change.draft().studentId() != null && !change.draft().studentId().isBlank()) {
-          studentIds.add(change.draft().studentId());
-        }
-        if (change.draft().cloId() != null && !change.draft().cloId().isBlank()) {
-          cloIds.add(change.draft().cloId());
-        }
-        if (change.oldUpdatedBy() != null && !change.oldUpdatedBy().isBlank()) {
-          userIds.add(change.oldUpdatedBy());
-        }
-      }
-      if (actor.getId() != null && !actor.getId().isBlank()) {
-        userIds.add(actor.getId());
+      for (ScoreChange change : sample) {
+        addIfPresent(studentIds, change.score().getStudentId());
+        addIfPresent(cloIds, change.score().getCloId());
+        addIfPresent(userIds, change.oldUpdatedBy());
+        addIfPresent(userIds, change.newUpdatedBy());
       }
 
       Map<String, Student> studentsById =
@@ -257,15 +263,14 @@ class ImportBatchConfirmProcessor {
         }
       }
 
-      for (PendingScoreChange change : pendingChanges) {
-        ScoreRowValidator.Draft draft = change.draft();
-        Student student = studentsById.get(draft.studentId());
-        Clo clo = closById.get(draft.cloId());
-        String itemCode = itemCodesById.get(draft.itemId());
+      for (ScoreChange change : sample) {
+        Score score = change.score();
+        Student student = studentsById.get(score.getStudentId());
+        Clo clo = closById.get(score.getCloId());
+        String itemCode = itemCodesById.get(score.getItemId());
         beforeChanges.add(
             scoreChangeEntry(
-                change.scoreId(),
-                draft,
+                score,
                 student,
                 itemCode,
                 clo,
@@ -274,28 +279,24 @@ class ImportBatchConfirmProcessor {
                 resolveDisplayName(usersById.get(change.oldUpdatedBy()))));
         afterChanges.add(
             scoreChangeEntry(
-                change.scoreId(),
-                draft,
+                score,
                 student,
                 itemCode,
                 clo,
-                draft.rawScore(),
-                actor.getId(),
-                resolveDisplayName(usersById.get(actor.getId()))));
+                change.newRawScore(),
+                change.newUpdatedBy(),
+                resolveDisplayName(usersById.get(change.newUpdatedBy()))));
       }
     }
 
     Map<String, Object> beforeAudit = new LinkedHashMap<>();
     putAuditContext(beforeAudit, saved, section, assessment);
-    beforeAudit.put("overwrittenCount", overwrittenCount);
-    beforeAudit.put("changedCount", changedCount);
+    beforeAudit.putAll(beforeCounts);
     beforeAudit.put("changes", beforeChanges);
 
     Map<String, Object> afterAudit = new LinkedHashMap<>();
     putAuditContext(afterAudit, saved, section, assessment);
-    afterAudit.put("insertedCount", insertedCount);
-    afterAudit.put("overwrittenCount", overwrittenCount);
-    afterAudit.put("changedCount", changedCount);
+    afterAudit.putAll(afterCounts);
     afterAudit.put("changes", afterChanges);
 
     auditService.record(
@@ -306,6 +307,12 @@ class ImportBatchConfirmProcessor {
         auditReason,
         actor.getId(),
         null);
+  }
+
+  private static void addIfPresent(Set<String> ids, String id) {
+    if (id != null && !id.isBlank()) {
+      ids.add(id);
+    }
   }
 
   private static void putAuditContext(
@@ -327,8 +334,7 @@ class ImportBatchConfirmProcessor {
   }
 
   private Map<String, Object> scoreChangeEntry(
-      String scoreId,
-      ScoreRowValidator.Draft draft,
+      Score score,
       Student student,
       String itemCode,
       Clo clo,
@@ -341,30 +347,32 @@ class ImportBatchConfirmProcessor {
     entry.put("itemCode", itemCode);
     entry.put("cloCode", clo != null ? clo.getCode() : null);
     entry.put("rawScore", rawScore);
-    entry.put("maxScore", draft.maxScore());
+    entry.put("maxScore", score.getMaxScore());
     entry.put("updatedByName", updatedByName);
-    entry.put("scoreId", scoreId);
-    entry.put("studentId", draft.studentId());
-    entry.put("itemId", draft.itemId());
-    entry.put("cloId", draft.cloId());
+    entry.put("scoreId", score.getId());
+    entry.put("studentId", score.getStudentId());
+    entry.put("itemId", score.getItemId());
+    entry.put("cloId", score.getCloId());
     entry.put("updatedBy", updatedBy);
     return entry;
   }
 
-  private void markAffectedCalculationRunsStale(
+  private static String staleReason(
       CourseSection section, ReimportPolicy policy, String batchId, String reason) {
+    return policy == ReimportPolicy.OVERWRITE && reason != null
+        ? "Điểm lớp ["
+            + section.getCode()
+            + "] đã được ghi đè qua import (lô "
+            + batchId
+            + "): "
+            + reason
+        : "Lớp [" + section.getCode() + "] có dữ liệu điểm mới được nhập (lô " + batchId + ")";
+  }
+
+  void markCalculationRunsStale(CourseSection section, String staleReason) {
     if (section.getId() == null || !ObjectId.isValid(section.getId())) {
       return;
     }
-    String staleReason =
-        policy == ReimportPolicy.OVERWRITE && reason != null
-            ? "Điểm lớp ["
-                + section.getCode()
-                + "] đã được ghi đè qua import (lô "
-                + batchId
-                + "): "
-                + reason
-            : "Lớp [" + section.getCode() + "] có dữ liệu điểm mới được nhập (lô " + batchId + ")";
     Query staleQuery =
         new Query(
             Criteria.where("status")

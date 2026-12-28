@@ -4,6 +4,8 @@ Story: **US-37** tạo vấn đề và hành động cải tiến (C), **US-38**
 **NEW-02** đánh giá hiệu quả ở chu kỳ đo kế tiếp (MR). Giai đoạn P5. Chủ trì đề xuất: IBS (nội dung) + IT. Package: `improvement`.
 Phụ thuộc: `00`, `F01`, `F06`, `F07` (gắn với kết quả/báo cáo).
 
+> **Trạng thái: tạm hoãn.** `improvement_actions` có trong `doc/database_import.js`, chưa có `@Document`/module. Nội dung dưới đây là kế hoạch.
+
 ## 1. Mục tiêu
 
 Đóng vòng "đo lường → phát hiện vấn đề → hành động → đo lại": mỗi chỗ chưa đạt có thể trở thành một hành động cải tiến có người phụ trách, hạn, chỉ tiêu kỳ vọng, lịch sử trạng thái, và

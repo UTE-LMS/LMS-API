@@ -34,7 +34,7 @@ public interface AuditLogRepositoryCustom {
    *
    * @param userId ObjectId (hex) của người thực hiện
    * @param collection Tên collection của thực thể bị tác động ({@code entity.collection})
-   * @param entityId ID thực thể bị tác động ({@code entity.id})
+   * @param entityId ID thực thể bị tác động ({@code entity.id}, lưu ở {@code entity._id})
    * @param action Hành động kiểm toán
    * @param from Thời điểm bắt đầu (bao gồm)
    * @param to Thời điểm kết thúc (bao gồm)

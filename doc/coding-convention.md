@@ -27,16 +27,16 @@
 - Phong cách: **Google Java Style** (đã cài đặt và bắt buộc qua Spotless 3.10.4 + `google-java-format` 1.36.1 trong `./mvnw verify`).
 - **Kiến trúc phân tầng 3 lớp (3-Tier) & Package-by-Layer ở cấp gốc:**
   - `com.hcmute.lms.lmsapi.controller`: Tầng Presentation tiếp nhận HTTP, validate DTO, gọi Service; tuyệt đối không chứa logic nghiệp vụ, không gọi trực tiếp Repository, không trả đối tượng `document` ra ngoài.
-  - `com.hcmute.lms.lmsapi.dto.*`: Các lớp Data Transfer Object chia thành 9 sub-package theo miền nghiệp vụ (`common`, `auth`, `program`, `syllabus`, `section`, `assessment`, `score`, `calculation`, `analytics`); tách riêng hoàn toàn khỏi `document` theo SRP.
+  - `com.hcmute.lms.lmsapi.dto.*`: Các lớp Data Transfer Object chia thành 10 sub-package theo miền nghiệp vụ (`common`, `auth`, `program`, `syllabus`, `section`, `assessment`, `score`, `calculation`, `analytics`, `notification`); tách riêng hoàn toàn khỏi `document` theo SRP.
   - `com.hcmute.lms.lmsapi.service` & `com.hcmute.lms.lmsapi.service.impl`: Tầng Business Logic quản lý nghiệp vụ đo lường, biên giới giao dịch `@Transactional`; service là service thuần, không phụ thuộc Servlet.
   - `com.hcmute.lms.lmsapi.repository` & `com.hcmute.lms.lmsapi.repository.impl`: Tầng Data Access quản lý truy vấn MongoDB qua Spring Data MongoRepository và các truy vấn tùy biến nâng cao qua MongoTemplate (`*RepositoryCustom` / `*RepositoryCustomImpl`).
-  - `com.hcmute.lms.lmsapi.document`: Domain Models ánh xạ tài liệu MongoDB và đối tượng nhúng (`UserScope`, `RoleAssignment`).
-  - `com.hcmute.lms.lmsapi.enums`: Enum nghiệp vụ dùng chung giữa các tầng (`Role`, `UserStatus`, `AuditAction`, `AccessType`, `PloCategory`, `ProgramVersionStatus`, `VerificationStatus`, `PiContributionType`) theo đúng `$jsonSchema`; không đặt enum trong `dto` hay `document` (tránh phụ thuộc ngược tầng). `ErrorCode` là ngoại lệ, đặt ở `exception` vì gắn chặt với `AppException`.
+  - `com.hcmute.lms.lmsapi.document`: Domain Models ánh xạ tài liệu MongoDB và đối tượng nhúng (ví dụ `AssessmentItem`, `OutcomeMapping`).
+  - `com.hcmute.lms.lmsapi.enums`: Enum nghiệp vụ dùng chung giữa các tầng (`Role`, `UserStatus`, `AuditAction`, `AccessType`, `PloCategory`, `ProgramVersionStatus`…) theo đúng `$jsonSchema`; không đặt enum trong `dto` hay `document` (tránh phụ thuộc ngược tầng). `ErrorCode` là ngoại lệ, đặt ở `exception` vì gắn chặt với `AppException`.
   - `com.hcmute.lms.lmsapi.mapper` & `com.hcmute.lms.lmsapi.mapper.impl`: Chuyển đổi giữa DTO và Document, đảm nhiệm làm sạch/che giấu dữ liệu nhạy cảm (sanitization) theo SRP và DIP.
   - `com.hcmute.lms.lmsapi.exporter`: Xuất báo cáo/ma trận ra Excel/CSV (`MatrixExcelExporter` dùng Apache POI).
   - `com.hcmute.lms.lmsapi.exception`: Ngoại lệ nghiệp vụ (`AppException`, `BusinessRuleViolationException`, `ResourceNotFoundException`), `ErrorCode` enum và `@RestControllerAdvice` tập trung (`GlobalExceptionHandler`).
-  - `com.hcmute.lms.lmsapi.config`: Cấu hình Spring Beans (`MongoConfig`, `SecurityConfig`, `WebConfig`).
-  - `com.hcmute.lms.lmsapi.filter`: Bộ lọc HTTP (`CorrelationIdFilter` quản lý `X-Correlation-Id` và MDC).
+  - `com.hcmute.lms.lmsapi.config`: Cấu hình Spring Beans (`MongoConfig`, `SecurityConfig`, `JwtConfig`…).
+  - `com.hcmute.lms.lmsapi.filter`: Bộ lọc HTTP (`CorrelationIdFilter` quản lý `X-Correlation-Id` và MDC; `MustChangePasswordFilter` chặn API khi chưa đổi mật khẩu bắt buộc).
   - `com.hcmute.lms.lmsapi.util`: Hàm tiện ích tĩnh không giữ trạng thái (`ObjectIdUtils`, `PageableValidationUtils`, `StringNormalizationUtils`); không chứa logic nghiệp vụ.
   - `com.hcmute.lms.lmsapi.validator`: Bean Validation tùy biến và kiểm tra chính sách dùng lại (`PasswordPolicyValidator`, `@Utf8ByteLength`).
 - **Tuân thủ 5 nguyên lý SOLID:**
@@ -45,7 +45,7 @@
   - *ISP*: Interface nhỏ gọn, chuyên biệt theo vai trò.
   - *LSP*: Các class trong `.impl` hoàn toàn có thể thay thế cho Interface mà không làm thay đổi hành vi kỳ vọng của hệ thống.
 - **Quy tắc phụ thuộc một chiều:** `controller` → `service` (interface) → `repository` (interface) → `document`. Nghiêm cấm nhảy cóc tầng.
-- Tên: lớp `PascalCase`; phương thức/biến `camelCase`; hằng `UPPER_SNAKE_CASE`; bean/collection theo `snake_case` đúng như tài liệu CSDL (`course_sections`, `student_results`). Enum đặt tên như trong CSDL (`SCORED`, `BLANK`…).
+- Tên: lớp `PascalCase`; phương thức/biến `camelCase`; hằng `UPPER_SNAKE_CASE`; bean/collection theo `snake_case` đúng như tài liệu CSDL (`course_sections`, `student_results`). Enum đặt tên như trong CSDL (`DRAFT`, `LOCKED`…).
 - Kiểm tra đầu vào bằng Bean Validation; lỗi xử lý tập trung bằng `@RestControllerAdvice`, mã lỗi nhất quán.
 - Tham chiếu giữa collection kiểm tra ở service trước khi ghi (MongoDB không có khóa ngoại).
 - Cấu hình qua `application.properties` + biến môi trường; chỉ commit `application.properties.example`.
@@ -71,8 +71,8 @@ component/model/service và phải được đối chiếu với convention này
 - **Tên:** theo kiểu mà Angular CLI sinh ra trong repo, không trộn kiểu cũ/mới; selector tiền tố `app`. Tên thư mục,
   file, class, interface viết tiếng Anh.
 - **Cấu trúc:** `core/` (dùng toàn app: api client, auth, interceptor, guard, models, services…), `shared/`
-  (thành phần dùng lại, không phụ thuộc nghiệp vụ), `features/` (mỗi nhóm chức năng một thư mục, lazy load). Phụ thuộc
-  một chiều `features → shared, core`; feature không import chéo feature khác.
+  (thành phần dùng lại, không phụ thuộc nghiệp vụ), `mng/` (mỗi nhóm chức năng một thư mục, lazy load). Phụ thuộc
+  một chiều `mng → shared, core`; nhóm chức năng không import chéo nhau.
 - **Angular hiện đại:** standalone component, `inject()`, signals (`signal`, `computed`, `input()`, `output()`),
   control flow `@if/@for/@switch` (`@for` có `track`), `ChangeDetectionStrategy.OnPush` cho component mới, Reactive
   Forms. Không logic nặng trong template; logic gọi API nằm trong service.

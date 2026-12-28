@@ -11,6 +11,7 @@ import com.hcmute.lms.lmsapi.document.ImportStats;
 import com.hcmute.lms.lmsapi.document.OutcomeMapping;
 import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
 import com.hcmute.lms.lmsapi.dto.common.PageResponse;
+import com.hcmute.lms.lmsapi.dto.score.ImportBatchAttainmentPreviewResponse;
 import com.hcmute.lms.lmsapi.dto.score.ImportBatchCreateRequest;
 import com.hcmute.lms.lmsapi.dto.score.ImportBatchResponse;
 import com.hcmute.lms.lmsapi.dto.score.ImportFilePreviewResponse;
@@ -76,6 +77,8 @@ public class ImportBatchServiceImpl implements ImportBatchService {
   private final AuditService auditService;
   private final ImportColumnMappingResolver columnMappingResolver;
   private final ImportBatchConfirmProcessor confirmProcessor;
+  private final ImportBatchRollbackProcessor rollbackProcessor;
+  private final ImportBatchAttainmentPreviewer attainmentPreviewer;
   private final UserRepository userRepository;
 
   @Override
@@ -345,6 +348,29 @@ public class ImportBatchServiceImpl implements ImportBatchService {
           "REASON_REQUIRED", "Lý do sửa điểm (reason) là bắt buộc khi ghi đè điểm (OVERWRITE)");
     }
 
+    ScoreRowValidator.Result result = revalidateBeforeConfirm(batch, assessment);
+
+    return confirmProcessor.confirm(
+        batch, section, assessment, policy, batchReason, result, toStats(result), actor);
+  }
+
+  @Override
+  public ImportBatchAttainmentPreviewResponse previewAttainment(String batchId) {
+    ImportBatch batch = requireBatch(batchId);
+    if (batch.getStatus() != ImportBatchStatus.VALIDATED) {
+      throw new BusinessRuleViolationException(
+          "Chỉ xem trước được mức đạt CLO của lô đã kiểm tra và chưa xác nhận (VALIDATED), hiện là "
+              + batch.getStatus());
+    }
+    CourseSection section = requireSection(batch.getSectionId());
+    Assessment assessment = loadAssessment(batch);
+    requireScoreEntryAllowed(section, assessment);
+    return attainmentPreviewer.preview(
+        batch, section, assessment, revalidateBeforeConfirm(batch, assessment).drafts());
+  }
+
+  private ScoreRowValidator.Result revalidateBeforeConfirm(
+      ImportBatch batch, Assessment assessment) {
     ScoreRowValidator.Result result = runValidation(batch, assessment);
     if (!result.errors().isEmpty()) {
       throw new BusinessRuleViolationException(
@@ -352,19 +378,28 @@ public class ImportBatchServiceImpl implements ImportBatchService {
               + result.errorRows()
               + " dòng lỗi); hãy chạy lại bước kiểm tra");
     }
-
-    return confirmProcessor.confirm(
-        batch, section, assessment, policy, batchReason, result, toStats(result), actor);
+    return result;
   }
 
   @Override
   @Transactional
-  public ImportBatchResponse rollbackBatch(String batchId, UserPrincipal actor) {
+  public ImportBatchResponse rollbackBatch(String batchId, String reason, UserPrincipal actor) {
     ImportBatch batch = requireBatch(batchId);
-    if (batch.getStatus() == ImportBatchStatus.CONFIRMED) {
-      throw new BusinessRuleViolationException("Không thể hủy lô đã xác nhận (CONFIRMED)");
-    } else if (batch.getStatus() == ImportBatchStatus.ROLLED_BACK) {
+    if (batch.getStatus() == ImportBatchStatus.ROLLED_BACK) {
       throw new BusinessRuleViolationException("Lô đã bị hủy trước đó");
+    }
+    String cleanReason = reason == null ? "" : reason.trim();
+    if (cleanReason.length() > MAX_REASON_LENGTH) {
+      throw invalid("Lý do (reason) tối đa " + MAX_REASON_LENGTH + " ký tự");
+    }
+    if (batch.getStatus() == ImportBatchStatus.CONFIRMED) {
+      if (cleanReason.isEmpty()) {
+        throw invalid("Lý do (reason) là bắt buộc khi gỡ lô đã xác nhận (CONFIRMED)");
+      }
+      CourseSection section = requireSection(batch.getSectionId());
+      Assessment assessment = loadAssessment(batch);
+      requireScoreEntryAllowed(section, assessment);
+      return rollbackProcessor.rollback(batch, section, assessment, cleanReason, actor);
     }
     batch.setStatus(ImportBatchStatus.ROLLED_BACK);
     ImportBatch saved = batchRepository.save(batch);
@@ -376,7 +411,7 @@ public class ImportBatchServiceImpl implements ImportBatchService {
         saved.getId(),
         null,
         Map.of("status", ImportBatchStatus.ROLLED_BACK),
-        "Hủy lô nhập điểm");
+        cleanReason.isEmpty() ? "Hủy lô nhập điểm" : cleanReason);
     return batchMapper.toResponse(saved);
   }
 

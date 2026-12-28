@@ -68,6 +68,7 @@ class ImportBatchServiceImplTest {
   @Mock private ImportBatchMapper batchMapper;
   @Mock private AuditService auditService;
   @Mock private AssessmentAttainmentProcessor attainmentProcessor;
+  @Mock private ImportBatchAttainmentPreviewer attainmentPreviewer;
   @Mock private MongoTemplate mongoTemplate;
   @Mock private UserRepository userRepository;
 
@@ -95,6 +96,15 @@ class ImportBatchServiceImplTest {
             auditService,
             attainmentProcessor,
             mongoTemplate);
+    ImportBatchRollbackProcessor rollbackProcessor =
+        new ImportBatchRollbackProcessor(
+            batchRepository,
+            scoreRepository,
+            batchMapper,
+            auditService,
+            attainmentProcessor,
+            confirmProcessor,
+            mongoTemplate);
     service =
         new ImportBatchServiceImpl(
             sectionRepository,
@@ -110,6 +120,8 @@ class ImportBatchServiceImplTest {
             auditService,
             columnMappingResolver,
             confirmProcessor,
+            rollbackProcessor,
+            attainmentPreviewer,
             userRepository);
     sectionId = new ObjectId().toHexString();
     assessmentId = new ObjectId().toHexString();

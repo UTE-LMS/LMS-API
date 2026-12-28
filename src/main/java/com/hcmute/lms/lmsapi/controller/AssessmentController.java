@@ -9,6 +9,7 @@ import com.hcmute.lms.lmsapi.dto.assessment.AssessmentResponse;
 import com.hcmute.lms.lmsapi.dto.assessment.AssessmentUpdateRequest;
 import com.hcmute.lms.lmsapi.dto.assessment.CoverageResponse;
 import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
+import com.hcmute.lms.lmsapi.dto.score.AssessmentScoreSummaryResponse;
 import com.hcmute.lms.lmsapi.dto.score.AssessmentScoreTemplate;
 import com.hcmute.lms.lmsapi.exception.AppException;
 import com.hcmute.lms.lmsapi.exception.ErrorCode;
@@ -424,6 +425,37 @@ public class AssessmentController {
     log.info("API request: GET /api/v1/sections/{}/assessments/{}/scores", sectionId, assessmentId);
     return ResponseEntity.ok(
         assessmentService.getSectionAssessmentScores(sectionId, assessmentId, search, page, size));
+  }
+
+  @GetMapping("/assessments/{id}/scores/summary")
+  @PreAuthorize(
+      "@scopeAuthorizationService.canAccessAssessment(authentication.principal, #id, " + READ + ")")
+  public ResponseEntity<AssessmentScoreSummaryResponse> getAssessmentScoreSummary(
+      @PathVariable("id")
+          @Pattern(regexp = ID_PATTERN, message = "ID bài đánh giá phải là ObjectId 24 ký tự hex")
+          String id) {
+    log.info("API request: GET /api/v1/assessments/{}/scores/summary", id);
+    return ResponseEntity.ok(assessmentService.getAssessmentScoreSummary(id));
+  }
+
+  @GetMapping("/sections/{sectionId}/assessments/{assessmentId}/scores/summary")
+  @PreAuthorize(
+      "@scopeAuthorizationService.canAccessSection(authentication.principal, #sectionId, "
+          + READ
+          + ")")
+  public ResponseEntity<AssessmentScoreSummaryResponse> getSectionAssessmentScoreSummary(
+      @PathVariable("sectionId")
+          @Pattern(regexp = ID_PATTERN, message = "ID lớp học phần phải là ObjectId 24 ký tự hex")
+          String sectionId,
+      @PathVariable("assessmentId")
+          @Pattern(regexp = ID_PATTERN, message = "ID bài đánh giá phải là ObjectId 24 ký tự hex")
+          String assessmentId) {
+    log.info(
+        "API request: GET /api/v1/sections/{}/assessments/{}/scores/summary",
+        sectionId,
+        assessmentId);
+    return ResponseEntity.ok(
+        assessmentService.getSectionAssessmentScoreSummary(sectionId, assessmentId));
   }
 
   @GetMapping(

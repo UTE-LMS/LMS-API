@@ -1,6 +1,8 @@
 package com.hcmute.lms.lmsapi.document;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -64,6 +66,14 @@ public class Score {
   @Field(name = "updatedBy", targetType = FieldType.OBJECT_ID)
   private String updatedBy;
 
+  /**
+   * Các giá trị trước đây của điểm này, mới nhất ở cuối: mỗi lần nhập OVERWRITE thêm một phần tử,
+   * gỡ lần nhập đó thì lấy phần tử cuối ra để khôi phục (ADR 0027). Null/rỗng khi điểm chưa bị ghi
+   * đè.
+   */
+  @Field("previousVersions")
+  private List<ScoreVersion> previousVersions;
+
   @CreatedDate
   @Field("createdAt")
   private Instant createdAt;
@@ -71,4 +81,20 @@ public class Score {
   @LastModifiedDate
   @Field("updatedAt")
   private Instant updatedAt;
+
+  /** Lưu giá trị hiện tại vào {@link #previousVersions} trước khi một lần nhập khác ghi đè. */
+  public void keepCurrentVersion() {
+    if (previousVersions == null) {
+      previousVersions = new ArrayList<>();
+    }
+    previousVersions.add(
+        new ScoreVersion(rawScore, maxScore, importBatchId, sourceRow, updatedBy, updatedAt));
+  }
+
+  /** Giá trị ngay trước lần ghi đè gần nhất; null khi điểm chưa bị ghi đè lần nào. */
+  public ScoreVersion lastPreviousVersion() {
+    return previousVersions == null || previousVersions.isEmpty()
+        ? null
+        : previousVersions.getLast();
+  }
 }

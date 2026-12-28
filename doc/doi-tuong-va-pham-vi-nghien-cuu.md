@@ -43,6 +43,6 @@ Hệ thống phân quyền theo 4 vai trò cốt lõi:
 
 - **Kiến trúc tổng thể:** Ứng dụng Web Client - Server tách biệt hai kho mã nguồn, Backend theo mô hình nguyên khối phân tầng (`Controller -> Service -> Repository`), giao tiếp thông qua RESTful API (JSON và multipart CSV/XLSX).
 - **Frontend:** Phát triển trên nền tảng **Angular 21**, sử dụng **TypeScript** và **TailwindCSS**.
-- **Backend:** Xây dựng bằng ngôn ngữ **Java 25**, nền tảng **Spring Boot 4.1.2**, tích hợp **Spring Security** với **Spring OAuth2 Resource Server**.
+- **Backend:** Xây dựng bằng ngôn ngữ **Java 25**, nền tảng **Spring Boot 4.1.3**, tích hợp **Spring Security** với **Spring OAuth2 Resource Server**.
 - **Cơ sở dữ liệu:** Hệ quản trị cơ sở dữ liệu NoSQL **MongoDB 8.0**.
 - **Chất lượng mã nguồn và CI/CD:** Pipeline **GitHub Actions 6 chặng**, kiểm thử tích hợp JUnit/Spring Boot Test trên MongoDB Replica Set thật, đo độ phủ **JaCoCo** (>= 70% các gói lõi), kiểm tra tĩnh **Spotless**, **SpotBugs**, **PMD-CPD**, quét bí mật/phụ thuộc **Gitleaks**, **Trivy** và đóng gói **Docker/GHCR**.

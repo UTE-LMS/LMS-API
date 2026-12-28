@@ -58,5 +58,12 @@ public class ImportBatchResponse {
     private int validRows;
     private int errorRows;
     private int scoreCount;
+
+    /** Chỉ có sau khi lô được xác nhận (ADR 0027). */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private Integer insertedCount;
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private Integer overwrittenCount;
   }
 }

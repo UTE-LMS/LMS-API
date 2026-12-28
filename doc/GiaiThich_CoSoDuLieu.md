@@ -20,30 +20,30 @@ v0.7 tinh gọn cơ sở dữ liệu từ 29 xuống **25 collection** và loạ
 
 # 1. Mục đích và phạm vi
 
-Tài liệu mô tả cơ sở dữ liệu MongoDB theo `doc/database_import.js`; script hiện khai báo 28 collection, gồm `assessment_clo_results` theo ADR 0024 và `notifications` theo ADR 0025.
+Tài liệu mô tả cơ sở dữ liệu MongoDB theo `doc/database_import.js`; script hiện khai báo 28 collection, gồm `assessment_clo_results` theo ADR 0024 và `notifications` theo ADR 0025. 27 collection đã có lớp `@Document`; `improvement_actions` (F08) có trong script nhưng chưa có `@Document`/module, tạm hoãn.
 
-**Phạm vi đã chốt:** hệ thống chỉ **tiếp nhận và đo lường chuẩn đầu ra 4 cấp độ (`ASSESSMENT_CLO`, `CLO`, `PI`, `PLO`) từ kết quả đánh giá sau khi thi**. Hệ thống **không tổ chức thi**, **không lưu nội dung câu hỏi/đề thi/đáp án**, **không chấm điểm tổng kết bài kiểm tra** và **không xét điểm qua môn học phần (`COURSE`)**.
+**Phạm vi đã chốt:** hệ thống chỉ **tiếp nhận và đo lường chuẩn đầu ra 4 cấp độ (CLO từng bài kiểm tra, `CLO`, `PI`, `PLO`) từ kết quả đánh giá sau khi thi**. Hệ thống **không tổ chức thi**, **không lưu nội dung câu hỏi/đề thi/đáp án**, **không chấm điểm tổng kết bài kiểm tra** và **không xét điểm qua môn học phần (`COURSE`)**.
 
 **Chuỗi nghiệp vụ được hỗ trợ:**
 
 ```
-Điểm từng CLO của từng câu hỏi → ASSESSMENT_CLO (từng bài kiểm tra) → CLO (toàn học phần) → PI → PLO → Báo cáo → Hành động cải tiến
+Điểm từng CLO của từng câu hỏi → assessment_clo_results (từng bài kiểm tra) → CLO (toàn học phần) → PI → PLO → Báo cáo → Hành động cải tiến
 ```
 
-# 2. Tổng quan: 25 collection chia thành 8 nhóm
+# 2. Tổng quan: 28 collection chia thành 8 nhóm
 
-Gồm **25 collection chính** (đã loại bỏ `ml_experiments`, `question_banks`, `question_categories`, `questions`, `measurement_rules`).
+Gồm **28 collection** (đã loại bỏ `ml_experiments`, `question_banks`, `question_categories`, `questions`, `measurement_rules`).
 
 | **Nhóm** | **Collection** |
 |---|---|
-| A. Người dùng | `users` |
+| A. Người dùng và Khoa | `users`, `faculties` |
 | B. Chương trình đào tạo | `programs`, `program_versions`, `plos`, `pis`, `courses`, `program_courses` |
-| C. Học phần & CLO | `syllabi`, `clos`, `clo_pi_links` |
+| C. Học phần & CLO | `syllabi`, `syllabus_chapters`, `clos`, `clo_pi_links` |
 | D. Bài đánh giá & Ma trận CLO | `assessments` |
 | E. Học kỳ, lớp, sinh viên | `terms`, `course_sections`, `students`, `enrollments` |
 | F. Nhập điểm CLO | `import_batches`, `import_row_errors`, `scores` |
-| G. Đo lường chuẩn đầu ra (4 cấp) | `calculation_runs`, `student_results`, `aggregate_results` |
-| H. Báo cáo, cải tiến, hỗ trợ | `reports`, `improvement_actions`, `audit_logs` |
+| G. Đo lường chuẩn đầu ra (4 cấp) | `assessment_clo_results`, `calculation_runs`, `student_results`, `aggregate_results` |
+| H. Báo cáo, cải tiến, hỗ trợ | `reports`, `improvement_actions` (F08, tạm hoãn), `audit_logs`, `notifications` |
 
 ## Sơ đồ quan hệ chính
 
@@ -65,9 +65,10 @@ terms ─< course_sections ─< enrollments (ENROLLED / WITHDRAWN) >─ students
 ```
 
 ```
-calculation_runs ─┬─< student_results   (level: ASSESSMENT_CLO | CLO | PI | PLO)
-                  └─< aggregate_results (level: ASSESSMENT_CLO | CLO | PI | PLO)
-                             └─< reports ─< improvement_actions
+scores ─> assessment_clo_results (CLO theo từng bài kiểm tra, tính khi xác nhận nhập điểm)
+calculation_runs ─┬─< student_results   (level: CLO | PI | PLO)
+                  └─< aggregate_results (level: CLO | PI | PLO)
+                             └─< reports ─< improvement_actions (F08, tạm hoãn)
 users, audit_logs: dùng chung cho toàn hệ thống
 ```
 
@@ -88,8 +89,8 @@ users, audit_logs: dùng chung cho toàn hệ thống
 ## Nhóm B — Chương trình đào tạo
 
 ### 3.2 `programs` & 3.3 `program_versions`
-- `programs`: `code` (unique), `name`, `level`, `degree`, `extra`.
-- `program_versions`: `programId`, `version` (unique cùng `programId`), `applicableCohorts[]`, `totalCredits`, `durationYears`, `status` (`ACTIVE | ARCHIVED`).
+- `programs`: `facultyId`, `code` (unique), `name`, `level`, `degree`, `extra`.
+- `program_versions`: `programId`, `version` (unique cùng `programId`), `applicableCohort`, `totalCredits`, `durationYears`, `status` (`ACTIVE | ARCHIVED`).
 
 ### 3.4 `plos` — chuẩn đầu ra chương trình
 - Các trường bắt buộc: `programVersionId`, `code` (`^PLO[1-9][0-9]*$`), **`passThreshold` $\in (0, 1]$ (ngưỡng đạt bắt buộc của PLO, không được để trống)**.
@@ -124,10 +125,10 @@ users, audit_logs: dùng chung cho toàn hệ thống
 ### 3.12 `assessments` — bài đánh giá và ma trận câu hỏi – CLO
 - Các trường chính:
   - `syllabusId`, `code`, `name`, `scope` (`SYLLABUS_TEMPLATE | SECTION`), `sectionId`, `templateId`, `type`, `phase`, `scheduledAt`.
-  - `status` (`DRAFT | LOCKED | SCORE_ENTERED`), `isLocked` (`true` khi `status` $\in \{ \text{LOCKED}, \text{SCORE_ENTERED} \}$).
+  - `status` (`DRAFT | LOCKED | SCORE_ENTERED`); bài coi là đã khóa khi `status` khác `DRAFT`.
   - **`cloWeights[]`:** Danh sách `{ cloId, weight }` ($0 < weight \le 1.0$) biểu diễn tỷ lệ đóng góp $W_{p,j}$ của bài kiểm tra cho từng CLO xuất hiện trong bài (khi khóa bài lẻ: $\sum_p W_{p,j} \le 1.0$; khi chạy tổng hợp học phần Cấp độ 2: $\sum_{p \in P(CLO_j)} W_{p,j} = 1.0$).
   - `items[]`: Danh sách câu hỏi ẩn danh `{ _id, code, bloomLevel, outcomeMappings: [{ cloId, maxScore }] }` ($maxScore > 0$).
-  - `coverageSummary`: `{ totalItemsSum, byClo[], byBloom[] }`.
+  - `coverageSummary`: `{ totalItemsSum, byClo[], byBloom[] }`; `attainmentSummary`: tóm tắt mức đạt CLO của bài (ADR 0024).
 - Đã loại bỏ hoàn toàn: `totalPoints`, `weightInCourse`, `dataGranularity`, `approval`, `exportedFiles`, và các trường nội dung câu hỏi (`title`, `kind`, `maxScore` cấp câu hỏi, `topic`, `questionId`, `questionVersion`, `externalRef`, `rubric`).
 
 ## Nhóm E — Học kỳ, lớp học phần, sinh viên
@@ -145,34 +146,37 @@ users, audit_logs: dùng chung cho toàn hệ thống
 ## Nhóm F — Nhập điểm CLO
 
 ### 3.17 `import_batches` & 3.18 `import_row_errors`
-- `import_batches`: `sectionId`, `assessmentId`, `fileName`, `fileChecksum`, `fileRef`, `status` (`UPLOADED | VALIDATED | HAS_ERRORS | CONFIRMED | ROLLED_BACK`), `stats`, `uploadedBy`, `confirmedBy`, `confirmedAt` (đã loại bỏ các cột dư thừa `sourceSystem`, `columnMapping`, `emptyCellAs`, `reimportPolicy`).
+- `import_batches`: `sectionId`, `assessmentId`, `fileName`, `fileChecksum`, `fileRef`, `status` (`UPLOADED | VALIDATED | HAS_ERRORS | CONFIRMED | ROLLED_BACK`), `sourceSystem`, `columnMapping`, `reimportPolicy` (`REJECT_ON_CONFLICT | OVERWRITE`), `reason` (bắt buộc khi ghi đè), `stats` (`totalRows`, `validRows`, `errorRows`, `scoreCount`; sau khi xác nhận có thêm `insertedCount`, `overwrittenCount` — ADR 0027), `uploadedBy`, `confirmedBy`, `confirmedAt` (đã bỏ `emptyCellAs`).
 - `import_row_errors`: `batchId`, `rowNumber`, `column`, `errorType`, `rawValue`, `message`.
 
 ### 3.19 `scores` — điểm theo từng cặp (câu hỏi, CLO) của sinh viên
 - Các trường bắt buộc: `sectionId`, `assessmentId`, `itemId`, `cloId`, `studentId`, **`rawScore` ($\ge 0.0$)**, **`maxScore` ($> 0.0$)**, thỏa mãn $0 \le \text{rawScore} \le \text{maxScore}$.
 - Sinh viên vắng thi hoặc bỏ trống câu hỏi được ghi nhận trực tiếp `rawScore = 0.0`.
+- `previousVersions[]` (tùy chọn, ADR 0027): giá trị ngay trước mỗi lần nhập `OVERWRITE`, mới nhất ở cuối, gồm `rawScore`, `maxScore`, `importBatchId`, `sourceRow`, `updatedBy`, `updatedAt`; dùng để khôi phục khi gỡ lô đã xác nhận.
 - Đã loại bỏ hoàn toàn: `status` (`SCORE_STATUS_VALUES`), `rubricLevel`, `revision`.
 - Chỉ mục: `{ sectionId: 1, assessmentId: 1, itemId: 1, cloId: 1, studentId: 1 }` (unique).
 
-## Nhóm G — Đo lường chuẩn đầu ra 4 cấp độ (`ASSESSMENT_CLO`, `CLO`, `PI`, `PLO`)
+## Nhóm G — Đo lường chuẩn đầu ra 4 cấp độ
+
+Cấp 1 (CLO theo từng bài kiểm tra) lưu ở `assessment_clo_results`: `sectionId`, `assessmentId`, `cloId`, `studentId`, `status`, `value`, `passThreshold`, `passed`, `inputs[]` (trỏ về `scores`). Tính tự động khi xác nhận nhập điểm (ADR 0024). Ba cấp còn lại (`CLO`, `PI`, `PLO`) do lượt tính ghi vào hai collection kết quả dưới đây.
 
 ### 3.20 `calculation_runs`
-- Các trường: `scope` (`SECTION | COHORT | PROGRAM`), `scopeRef`, `lockKey`, `programVersionId`, `syllabusIds[]`, `isOfficial`, `dataSnapshot`, `isStale`, `staleReason`, `status` (`PENDING | PROCESSING | SUCCESS | FAILED`), `errorMessage`, `triggeredBy`, `startedAt`, `finishedAt`.
+- Các trường: `scope` (`SECTION | PROGRAM`), `scopeRef`, `lockKey`, `programVersionId`, `syllabusIds[]`, `isOfficial`, `dataSnapshot`, `isStale`, `staleReason`, `status` (`PENDING | PROCESSING | SUCCESS | FAILED`), `errorMessage`, `triggeredBy`, `startedAt`, `finishedAt`.
 - Đã loại bỏ cột `ruleId`.
 
-### 3.21 `student_results` — kết quả chuẩn đầu ra 4 cấp độ của từng sinh viên
-- `runId`, **`level` $\in$ `['ASSESSMENT_CLO', 'CLO', 'PI', 'PLO']`** (đã bỏ `'COURSE'`, thêm `'ASSESSMENT_CLO'`), `subjectId`, `sectionId`, **`assessmentId` (khác `null` khi `level = 'ASSESSMENT_CLO'`, bằng `null` ở các cấp còn lại)**, `studentId`, `termId`.
+### 3.21 `student_results` — kết quả chuẩn đầu ra của từng sinh viên
+- `runId`, **`level` $\in$ `['CLO', 'PI', 'PLO']`** (đã bỏ `'COURSE'`), `subjectId`, `sectionId`, `assessmentId` (bằng `null` ở cả ba cấp), `studentId`, `termId`.
 - `status` (`COMPUTED | INSUFFICIENT_DATA | NOT_APPLICABLE`), `value` $\in [0, 1]$, `passThreshold` $\in (0, 1]$, `passed` (`true | false`), `completeness`, `inputs[]`, `programVersionId`, `syllabusId` (đã loại bỏ `ruleId`, `evidenceCount`).
 - Chỉ mục duy nhất: `{ runId: 1, level: 1, subjectId: 1, sectionId: 1, assessmentId: 1, studentId: 1 }`.
 
-### 3.22 `aggregate_results` — kết quả thống kê tổng hợp 4 cấp độ
-- `runId`, **`level` $\in$ `['ASSESSMENT_CLO', 'CLO', 'PI', 'PLO']`**, `subjectId`, `sectionId`, `assessmentId`, `scope` (`type` $\in$ `ASSESSMENT | SECTION | COHORT | PROGRAM`, `refId`, `cohort`, `termId`).
-- `counts: { enrolled, passed, failed }` (trong đó `enrolled` là $N_{\text{section}}$ ở Cấp 1–2 và $N_{\text{cohort}}$ ở Cấp 3–4; đã bỏ `evaluable`, `insufficientData`), `mean`, `passRate`, `passThreshold`, `dataCompleteness`, `programVersionId` (đã bỏ `passRateOfEnrolled`, `targetPassRate`, `targetMet`, `ruleId`).
+### 3.22 `aggregate_results` — kết quả thống kê tổng hợp
+- `runId`, **`level` $\in$ `['CLO', 'PI', 'PLO']`**, `subjectId`, `sectionId`, `assessmentId`, `scope` (`type` $\in$ `SECTION | PROGRAM`, `refId`, `cohort`, `termId`).
+- `counts: { enrolled, passed, failed }` (trong đó `enrolled` là $N_{\text{section}}$ ở cấp CLO và $N_{\text{cohort}}$ ở cấp PI, PLO; đã bỏ `evaluable`, `insufficientData`), `mean`, `passRate`, `passThreshold`, `dataCompleteness`, `programVersionId` (đã bỏ `passRateOfEnrolled`, `targetPassRate`, `targetMet`, `ruleId`).
 - Chỉ mục duy nhất: `{ runId: 1, level: 1, subjectId: 1, sectionId: 1, assessmentId: 1, 'scope.type': 1, 'scope.refId': 1, 'scope.cohort': 1, 'scope.termId': 1 }`.
 
 ## Nhóm H — Báo cáo, cải tiến, hỗ trợ
 
 ### 3.23 `reports`, 3.24 `improvement_actions`, 3.25 `audit_logs`
 - `reports`: `type` (`SECTION_CLO | COURSE_PI | PROGRAM_PLO`), `title`, `params`, `runId`, `programVersionId`, `summary`, `limitations`, `exports[]`, `generatedBy`, `createdAt` (đã bỏ `ruleId`).
-- `improvement_actions`: `programVersionId`, `courseId`, `issue`, `actionPlan`, `expectedTarget`, `ownerId`, `targetTermId`, `dueDate`, `priority`, `status`, `evaluation`, `history[]`.
-- `audit_logs`: `at`, `userId`, `facultyId` (liên kết Khoa để `DEAN`/`VICE_DEAN` tra cứu nhật ký thao tác thuộc phạm vi Khoa), `action` (`SCORE_UPDATE | IMPORT_CONFIRM | ASSESSMENT_LOCK | ASSESSMENT_UNLOCK | RUN_CALCULATION | LOGIN`), `entity`, `before`, `after`, `reason`, `ip` (đã bỏ `RULE_CONFIRM`).
+- `improvement_actions` (F08 tạm hoãn; có trong `database_import.js`, chưa có `@Document`/module): `programVersionId`, `courseId`, `issue`, `actionPlan`, `expectedTarget`, `ownerId`, `targetTermId`, `dueDate`, `priority`, `status`, `evaluation`, `history[]`.
+- `audit_logs`: `at`, `userId`, `facultyId` (liên kết Khoa để `DEAN`/`VICE_DEAN` tra cứu nhật ký thao tác thuộc phạm vi Khoa), `action` (`CREATE | UPDATE | DELETE | STATUS_CHANGE | IMPORT | SCORE_UPDATE | IMPORT_CONFIRM | ASSESSMENT_LOCK | ASSESSMENT_UNLOCK | RUN_CALCULATION | LOGIN`), `entity`, `before`, `after`, `reason`, `ip` (đã bỏ `RULE_CONFIRM`).

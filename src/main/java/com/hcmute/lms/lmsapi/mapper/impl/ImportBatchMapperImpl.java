@@ -83,6 +83,8 @@ public class ImportBatchMapperImpl implements ImportBatchMapper {
         .validRows(stats.getValidRows())
         .errorRows(stats.getErrorRows())
         .scoreCount(stats.getScoreCount())
+        .insertedCount(stats.getInsertedCount())
+        .overwrittenCount(stats.getOverwrittenCount())
         .build();
   }
 }

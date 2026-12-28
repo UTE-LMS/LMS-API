@@ -107,7 +107,7 @@ Trong phân hệ F01, nhóm phát triển IBS tập trung vào việc chuẩn h�
 Mọi tham số, cấu hình và thư viện được lựa chọn trong F01 đều dựa trên cơ sở tiêu chuẩn kỹ thuật quốc tế và tài liệu chính thức:
 
 1. **`spring-boot-starter-oauth2-resource-server` & Nimbus JOSE JWT:**
-   - Kế thừa từ bộ khung Spring Boot 4.1.0 và hệ sinh thái Spring Security 6/7; phiên bản được quản lý tập trung bởi Spring Boot Dependencies BOM.
+   - Kế thừa từ bộ khung Spring Boot 4.1.3 và hệ sinh thái Spring Security 6/7; phiên bản được quản lý tập trung bởi Spring Boot Dependencies BOM.
    - Nimbus là thư viện đạt chuẩn khuyến nghị của OpenID Foundation và IETF RFC 7519 (JSON Web Token), RFC 6750 (Bearer Token Usage).
 
 2. **Thuật toán ký HS256 và tham số `JWT_SECRET` tối thiểu 32 bytes (256 bits):**

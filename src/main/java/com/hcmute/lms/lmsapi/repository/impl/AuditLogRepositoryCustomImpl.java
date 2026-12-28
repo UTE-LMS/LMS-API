@@ -88,6 +88,7 @@ public class AuditLogRepositoryCustomImpl implements AuditLogRepositoryCustom {
     }
 
     if (entityId != null && !entityId.isBlank()) {
+      // Truy vấn có kiểu AuditLog nên Spring Data tự đổi entity.id thành entity._id (và ObjectId).
       criteriaList.add(Criteria.where("entity.id").is(entityId));
     }
 

@@ -67,6 +67,7 @@ Chỉ mục: duy nhất `(syllabusId, sectionId, code)`; `(sectionId, status)`; 
 | NEW-01/AC-3 | Giảng viên phụ trách lớp gọi `POST /api/v1/assessments/{id}/unlock` khi bài đang `LOCKED` và chưa có điểm trong `scores` → `status = DRAFT`, `isLocked = false`, ghi `audit_logs` (`ASSESSMENT_UNLOCK`). Nếu đã có điểm hoặc `status = SCORE_ENTERED` → 422 |
 | NEW-01/AC-4 | Người dùng không phải Giảng viên phụ trách lớp (`lecturerIds`) gọi `lock` / `unlock` → 403 |
 | NEW-01/AC-5 | API `GET /api/v1/assessments/{id}/coverage` và `coverageSummary` tính đúng `totalItemsSum`, `byClo`, `byBloom` từ `outcomeMappings[].maxScore` khớp tính tay độc lập |
+| 0028/AC-8, AC-9 | `GET /api/v1/assessments/{id}/coverage` của bài lớp còn `DRAFT` trả `cloWeightSuggestions` = phần còn lại để đủ 100% của từng CLO, `null` khi đã hết; giảng viên tự bấm áp dụng rồi lưu ([ADR 0028](../adr/0028-goi-y-trong-so-clo-va-xem-truoc-muc-dat.md)) |
 
 ## 6. API chuẩn (tiền tố `/api/v1` — ADR 0013)
 

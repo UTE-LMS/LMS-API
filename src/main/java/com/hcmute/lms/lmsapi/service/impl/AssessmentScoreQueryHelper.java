@@ -13,6 +13,7 @@ import com.hcmute.lms.lmsapi.document.Student;
 import com.hcmute.lms.lmsapi.dto.common.PageResponse;
 import com.hcmute.lms.lmsapi.dto.score.AssessmentScoreItemResponse;
 import com.hcmute.lms.lmsapi.dto.score.AssessmentScorePageResponse;
+import com.hcmute.lms.lmsapi.dto.score.AssessmentScoreSummaryResponse;
 import com.hcmute.lms.lmsapi.dto.score.AssessmentScoreTemplate;
 import com.hcmute.lms.lmsapi.dto.score.StudentCloAttainmentDto;
 import com.hcmute.lms.lmsapi.enums.AssessmentScope;
@@ -52,6 +53,14 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 class AssessmentScoreQueryHelper {
+
+  private static final List<BucketSpec> SCORE_BUCKET_SPECS =
+      List.of(
+          new BucketSpec("0 - <40%", new BigDecimal("0.0"), new BigDecimal("0.4"), false),
+          new BucketSpec("40 - <55%", new BigDecimal("0.4"), new BigDecimal("0.55"), false),
+          new BucketSpec("55 - <70%", new BigDecimal("0.55"), new BigDecimal("0.7"), false),
+          new BucketSpec("70 - <85%", new BigDecimal("0.7"), new BigDecimal("0.85"), false),
+          new BucketSpec("85 - 100%", new BigDecimal("0.85"), new BigDecimal("1.0"), true));
 
   private final AssessmentRepository assessmentRepository;
   private final AssessmentCloResultRepository assessmentCloResultRepository;
@@ -134,6 +143,232 @@ class AssessmentScoreQueryHelper {
       String sectionId, String assessmentId, String search) {
     Assessment assessment = requireSectionAssessment(sectionId, assessmentId);
     return buildScoreExportTemplate(assessment, search);
+  }
+
+  AssessmentScoreSummaryResponse getAssessmentScoreSummary(String id) {
+    Assessment assessment = AssessmentServiceImpl.requireAssessment(assessmentRepository, id);
+    return buildScoreSummary(assessment);
+  }
+
+  AssessmentScoreSummaryResponse getSectionAssessmentScoreSummary(
+      String sectionId, String assessmentId) {
+    Assessment assessment = requireSectionAssessment(sectionId, assessmentId);
+    return buildScoreSummary(assessment);
+  }
+
+  private AssessmentScoreSummaryResponse buildScoreSummary(Assessment assessment) {
+    requireSectionAssessmentScope(
+        assessment, "Chỉ xem được thống kê điểm cho bài đánh giá thuộc lớp học phần");
+
+    List<Enrollment> enrollments =
+        enrollmentRepository.findBySectionIdAndStatus(
+            assessment.getSectionId(), EnrollmentStatus.ENROLLED);
+    Set<String> enrolledStudentIds =
+        enrollments.stream()
+            .map(Enrollment::getStudentId)
+            .filter(sid -> sid != null && !sid.isBlank())
+            .collect(Collectors.toCollection(LinkedHashSet::new));
+    long enrolled = enrolledStudentIds.size();
+
+    List<AssessmentCloResult> allResults =
+        enrolledStudentIds.isEmpty()
+            ? List.of()
+            : assessmentCloResultRepository.findBySectionIdAndAssessmentId(
+                assessment.getSectionId(), assessment.getId());
+
+    Map<String, Clo> cloMap = loadCloMap(collectOrderedCloIds(assessment));
+    List<AssessmentScorePageResponse.CloColumn> cloColumns =
+        buildCloColumns(assessment, cloMap, allResults);
+
+    AssessmentScoreSummaryResponse.PassFailSummary passFail =
+        buildPassFailSummary(enrolledStudentIds, enrolled, cloColumns, allResults);
+
+    List<Score> allScores =
+        enrolledStudentIds.isEmpty()
+            ? List.of()
+            : scoreRepository.findBySectionIdAndAssessmentId(
+                assessment.getSectionId(), assessment.getId());
+    AssessmentScoreSummaryResponse.ScoreDistributionSummary distribution =
+        buildScoreDistribution(assessment, enrolledStudentIds, enrolled, allScores);
+
+    return AssessmentScoreSummaryResponse.builder()
+        .assessmentId(assessment.getId())
+        .sectionId(assessment.getSectionId())
+        .passFail(passFail)
+        .scoreDistribution(distribution)
+        .build();
+  }
+
+  private AssessmentScoreSummaryResponse.PassFailSummary buildPassFailSummary(
+      Set<String> enrolledStudentIds,
+      long enrolled,
+      List<AssessmentScorePageResponse.CloColumn> cloColumns,
+      List<AssessmentCloResult> allResults) {
+    Map<String, Boolean> studentPassed = resolveStudentPassed(enrolledStudentIds, allResults);
+    long passed = 0;
+    long failed = 0;
+    long insufficientData = 0;
+    for (Boolean outcome : studentPassed.values()) {
+      if (Boolean.TRUE.equals(outcome)) {
+        passed++;
+      } else if (Boolean.FALSE.equals(outcome)) {
+        failed++;
+      } else {
+        insufficientData++;
+      }
+    }
+    long evaluated = passed + failed;
+
+    Map<String, Map<String, AssessmentCloResult>> byStudentClo =
+        indexResultsByStudentClo(allResults);
+    List<AssessmentScoreSummaryResponse.CloPassFailSummary> byClo =
+        new ArrayList<>(cloColumns.size());
+    for (AssessmentScorePageResponse.CloColumn col : cloColumns) {
+      byClo.add(buildCloPassFailSummary(col, enrolledStudentIds, enrolled, byStudentClo));
+    }
+
+    return AssessmentScoreSummaryResponse.PassFailSummary.builder()
+        .enrolled(enrolled)
+        .evaluated(evaluated)
+        .passed(passed)
+        .failed(failed)
+        .insufficientData(insufficientData)
+        .passRate(safeRatio(passed, evaluated))
+        .passRateOfEnrolled(safeRatio(passed, enrolled))
+        .byClo(byClo)
+        .build();
+  }
+
+  private AssessmentScoreSummaryResponse.CloPassFailSummary buildCloPassFailSummary(
+      AssessmentScorePageResponse.CloColumn col,
+      Set<String> enrolledStudentIds,
+      long enrolled,
+      Map<String, Map<String, AssessmentCloResult>> byStudentClo) {
+    long cloPassed = 0;
+    long cloFailed = 0;
+    long cloInsufficient = 0;
+    for (String studentId : enrolledStudentIds) {
+      Map<String, AssessmentCloResult> studentClos = byStudentClo.get(studentId);
+      AssessmentCloResult result = studentClos != null ? studentClos.get(col.getCloId()) : null;
+      if (result == null
+          || result.getPassed() == null
+          || result.getStatus() == ResultStatus.INSUFFICIENT_DATA
+          || result.getStatus() == ResultStatus.NOT_APPLICABLE) {
+        cloInsufficient++;
+      } else if (Boolean.TRUE.equals(result.getPassed())) {
+        cloPassed++;
+      } else {
+        cloFailed++;
+      }
+    }
+    long cloEvaluated = cloPassed + cloFailed;
+    return AssessmentScoreSummaryResponse.CloPassFailSummary.builder()
+        .cloId(col.getCloId())
+        .cloCode(col.getCloCode())
+        .passThreshold(col.getPassThreshold())
+        .evaluated(cloEvaluated)
+        .passed(cloPassed)
+        .failed(cloFailed)
+        .insufficientData(cloInsufficient)
+        .passRate(safeRatio(cloPassed, cloEvaluated))
+        .passRateOfEnrolled(safeRatio(cloPassed, enrolled))
+        .build();
+  }
+
+  private AssessmentScoreSummaryResponse.ScoreDistributionSummary buildScoreDistribution(
+      Assessment assessment, Set<String> enrolledStudentIds, long enrolled, List<Score> allScores) {
+    BigDecimal maxTotalBd = computeMaxTotalScore(assessment);
+    Double maxTotalScore = maxTotalBd != null ? maxTotalBd.doubleValue() : null;
+
+    Map<String, BigDecimal> totalByStudent = new LinkedHashMap<>();
+    for (Score score : allScores) {
+      String studentId = score.getStudentId();
+      if (studentId == null
+          || !enrolledStudentIds.contains(studentId)
+          || score.getRawScore() == null) {
+        continue;
+      }
+      BigDecimal raw = BigDecimal.valueOf(score.getRawScore());
+      totalByStudent.merge(studentId, raw, BigDecimal::add);
+    }
+
+    long scoredCount = totalByStudent.size();
+    long unscoredCount = Math.max(0L, enrolled - scoredCount);
+    long[] bucketCounts = new long[SCORE_BUCKET_SPECS.size()];
+
+    BigDecimal sum = BigDecimal.ZERO;
+    BigDecimal min = null;
+    BigDecimal max = null;
+    for (BigDecimal studentTotal : totalByStudent.values()) {
+      sum = sum.add(studentTotal);
+      if (min == null || studentTotal.compareTo(min) < 0) {
+        min = studentTotal;
+      }
+      if (max == null || studentTotal.compareTo(max) > 0) {
+        max = studentTotal;
+      }
+      if (maxTotalBd != null) {
+        int idx = resolveBucketIndex(studentTotal, maxTotalBd);
+        bucketCounts[idx]++;
+      }
+    }
+
+    List<AssessmentScoreSummaryResponse.ScoreBucket> buckets =
+        new ArrayList<>(SCORE_BUCKET_SPECS.size());
+    for (int i = 0; i < SCORE_BUCKET_SPECS.size(); i++) {
+      BucketSpec spec = SCORE_BUCKET_SPECS.get(i);
+      buckets.add(
+          AssessmentScoreSummaryResponse.ScoreBucket.builder()
+              .label(spec.label())
+              .minRatio(spec.minRatio().doubleValue())
+              .maxRatio(spec.maxRatio().doubleValue())
+              .inclusiveMax(spec.inclusiveMax())
+              .count(bucketCounts[i])
+              .build());
+    }
+
+    return AssessmentScoreSummaryResponse.ScoreDistributionSummary.builder()
+        .maxTotalScore(maxTotalScore)
+        .scoredCount(scoredCount)
+        .unscoredCount(unscoredCount)
+        .mean(scoredCount > 0 ? sum.doubleValue() / scoredCount : null)
+        .min(min != null ? min.doubleValue() : null)
+        .max(max != null ? max.doubleValue() : null)
+        .buckets(buckets)
+        .build();
+  }
+
+  private BigDecimal computeMaxTotalScore(Assessment assessment) {
+    List<AssessmentItem> items = assessment.getItems();
+    if (items == null || items.isEmpty()) {
+      return null;
+    }
+    BigDecimal total = BigDecimal.ZERO;
+    for (AssessmentItem item : items) {
+      if (item.getOutcomeMappings() == null) {
+        continue;
+      }
+      for (OutcomeMapping mapping : item.getOutcomeMappings()) {
+        if (mapping.getMaxScore() != null && mapping.getMaxScore() > 0) {
+          total = total.add(BigDecimal.valueOf(mapping.getMaxScore()));
+        }
+      }
+    }
+    return total.compareTo(BigDecimal.ZERO) > 0 ? total : null;
+  }
+
+  private int resolveBucketIndex(BigDecimal studentTotal, BigDecimal maxTotal) {
+    for (int i = 0; i < SCORE_BUCKET_SPECS.size() - 1; i++) {
+      BigDecimal upperBound = maxTotal.multiply(SCORE_BUCKET_SPECS.get(i).maxRatio());
+      if (studentTotal.compareTo(upperBound) < 0) {
+        return i;
+      }
+    }
+    return SCORE_BUCKET_SPECS.size() - 1;
+  }
+
+  private Double safeRatio(long numerator, long denominator) {
+    return denominator > 0 ? (double) numerator / denominator : null;
   }
 
   private Assessment requireSectionAssessment(String sectionId, String assessmentId) {
@@ -621,6 +856,9 @@ class AssessmentScoreQueryHelper {
   }
 
   private record ScoreColumn(String itemId, String cloId, String header) {}
+
+  private record BucketSpec(
+      String label, BigDecimal minRatio, BigDecimal maxRatio, boolean inclusiveMax) {}
 
   private List<AssessmentScoreItemResponse> loadScoresForAssessment(Assessment assessment) {
     requireSectionAssessmentScope(

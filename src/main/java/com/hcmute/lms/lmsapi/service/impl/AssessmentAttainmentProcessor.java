@@ -34,8 +34,15 @@ class AssessmentAttainmentProcessor {
   private final AssessmentCloResultRepository assessmentCloResultRepository;
   private final CourseCloCalculationEngine courseCloCalculationEngine;
 
-  CourseCloCalculationEngine.AssessmentAttainmentComputeResult recalculateAndSave(
-      CourseSection section, Assessment assessment, Instant calculatedAt) {
+  /**
+   * Chỉ đọc và tính, không ghi. Dùng chung cho lúc xác nhận nhập điểm và lúc xem trước (ADR 0028)
+   * để hai nơi luôn ra cùng kết quả.
+   */
+  CourseCloCalculationEngine.AssessmentAttainmentComputeResult compute(
+      CourseSection section,
+      Assessment assessment,
+      List<Score> assessmentScores,
+      Instant calculatedAt) {
     Map<String, Clo> cloMap =
         cloRepository.findBySyllabusIdInOrderByCodeAsc(List.of(assessment.getSyllabusId())).stream()
             .collect(Collectors.toMap(Clo::getId, c -> c, (a, b) -> a));
@@ -45,12 +52,16 @@ class AssessmentAttainmentProcessor {
             .stream()
             .map(Enrollment::getStudentId)
             .toList();
+    return courseCloCalculationEngine.computeAssessmentCloAttainment(
+        section, assessment, cloMap, studentIds, assessmentScores, calculatedAt);
+  }
+
+  CourseCloCalculationEngine.AssessmentAttainmentComputeResult recalculateAndSave(
+      CourseSection section, Assessment assessment, Instant calculatedAt) {
     List<Score> assessmentScores =
         scoreRepository.findBySectionIdAndAssessmentId(section.getId(), assessment.getId());
-
     CourseCloCalculationEngine.AssessmentAttainmentComputeResult computed =
-        courseCloCalculationEngine.computeAssessmentCloAttainment(
-            section, assessment, cloMap, studentIds, assessmentScores, calculatedAt);
+        compute(section, assessment, assessmentScores, calculatedAt);
 
     assessmentCloResultRepository.deleteByAssessmentId(assessment.getId());
     if (!computed.studentResults().isEmpty()) {
@@ -59,5 +70,12 @@ class AssessmentAttainmentProcessor {
     assessment.setAttainmentSummary(computed.summary());
     assessmentRepository.save(assessment);
     return computed;
+  }
+
+  /** Bài không còn điểm nào: bỏ mức đạt đã tính, tức trạng thái trước lần nhập điểm đầu tiên. */
+  void clearAndSave(Assessment assessment) {
+    assessmentCloResultRepository.deleteByAssessmentId(assessment.getId());
+    assessment.setAttainmentSummary(null);
+    assessmentRepository.save(assessment);
   }
 }

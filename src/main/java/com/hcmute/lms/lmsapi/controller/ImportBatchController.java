@@ -2,8 +2,10 @@ package com.hcmute.lms.lmsapi.controller;
 
 import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
 import com.hcmute.lms.lmsapi.dto.common.PageResponse;
+import com.hcmute.lms.lmsapi.dto.score.ImportBatchAttainmentPreviewResponse;
 import com.hcmute.lms.lmsapi.dto.score.ImportBatchCreateRequest;
 import com.hcmute.lms.lmsapi.dto.score.ImportBatchResponse;
+import com.hcmute.lms.lmsapi.dto.score.ImportBatchRollbackRequest;
 import com.hcmute.lms.lmsapi.dto.score.ImportColumnMappingDto;
 import com.hcmute.lms.lmsapi.dto.score.ImportFilePreviewResponse;
 import com.hcmute.lms.lmsapi.dto.score.ImportRowErrorResponse;
@@ -27,6 +29,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
@@ -154,6 +157,19 @@ public class ImportBatchController {
         importBatchService.getErrors(id, PageableValidationUtils.createPageable(page, size)));
   }
 
+  /** Mức đạt CLO dự kiến nếu xác nhận lô (ADR 0028); chỉ tính, không ghi. */
+  @GetMapping("/import-batches/{id}/attainment-preview")
+  @PreAuthorize(
+      "@scopeAuthorizationService.canAccessImportBatch(authentication.principal, #id, "
+          + READ
+          + ")")
+  public ResponseEntity<ImportBatchAttainmentPreviewResponse> previewAttainment(
+      @PathVariable("id")
+          @Pattern(regexp = ID_PATTERN, message = "ID lô nhập phải là ObjectId 24 ký tự hex")
+          String id) {
+    return ResponseEntity.ok(importBatchService.previewAttainment(id));
+  }
+
   @PostMapping("/import-batches/{id}/validate")
   @PreAuthorize(
       "hasAnyRole('ADMIN', 'LECTURER') and"
@@ -188,9 +204,11 @@ public class ImportBatchController {
       @PathVariable("id")
           @Pattern(regexp = ID_PATTERN, message = "ID lô nhập phải là ObjectId 24 ký tự hex")
           String id,
+      @RequestBody(required = false) ImportBatchRollbackRequest request,
       @AuthenticationPrincipal UserPrincipal principal) {
     log.info("API request: POST /import-batches/{}/rollback by [{}]", id, principal.getUsername());
-    return ResponseEntity.ok(importBatchService.rollbackBatch(id, principal));
+    String reason = request == null ? null : request.reason();
+    return ResponseEntity.ok(importBatchService.rollbackBatch(id, reason, principal));
   }
 
   /** Phần form {@code columnMapping} là chuỗi JSON (form-data không gửi được đối tượng lồng). */

@@ -14,7 +14,7 @@ không `continue-on-error`).
 | Định dạng/lint | Spotless + google-java-format (`GOOGLE`) | 0 vi phạm | `spotless:check` (sửa: `spotless:apply`) |
 | Lỗi tiềm ẩn | SpotBugs, effort `Max`, threshold `Medium`, gồm test | 0 phát hiện | `spotbugs:check` |
 | Trùng lặp | PMD CPD, 100 token, gồm `src/main` và `src/test` | 0 khối trùng | `pmd:cpd-check` |
-| Coverage lõi | JaCoCo, dòng lệnh | ≥ 70% gộp **và** từng gói `service.impl`, `controller`, `filter`, `config` | `jacoco:check@jacoco-check` (cần `target/jacoco.exec`) |
+| Coverage lõi | JaCoCo, dòng lệnh | ≥ 70% gộp **và** từng gói `service.impl`, `controller`, `filter`, `config`, `validator`, `exporter`, `util`, `exception`, `mapper.impl` | `jacoco:check@jacoco-check` (cần `target/jacoco.exec`) |
 | Test | JUnit 5 qua Surefire | 100% pass, 0 skip | `test` |
 | Sonar | `sonar-maven-plugin` | Quality Gate của SonarCloud | `sonar:sonar` (cần `SONAR_TOKEN`) |
 
@@ -33,10 +33,9 @@ bước biên dịch cổng này vô hiệu mà không báo đỏ.
 - **Phạm vi cổng coverage** nằm ở `<includes>` cấp goal (tên tệp `.class`), không phải trong `<rule>`: `<rule><includes>`
   so với tên gói/bundle dạng dấu chấm nên mẫu dạng đường dẫn không khớp gì. Đây chính là lỗi khiến cổng cũ không bao
   giờ fail (ADR 0005, mục "Phát hiện về JaCoCo").
-- **Không tính khung rỗng vào cổng**: chỉ các lớp trong 4 gói lõi được đưa vào `<includes>`. Báo cáo HTML/XML vẫn
-  liệt kê toàn bộ 62 lớp có mã để nhìn được cả phần ngoài cổng.
-- Chưa có mô-đun đo lường (F06) và nhập điểm (F05b); khi có, thêm gói của chúng vào `<includes>` (không thu hẹp
-  ngưỡng).
+- **Không tính khung rỗng vào cổng**: chỉ các gói nêu trong bảng trên được đưa vào `<includes>`. Báo cáo HTML/XML vẫn
+  liệt kê mọi lớp có mã để nhìn được cả phần ngoài cổng.
+- Mã đo lường (F06) và nhập điểm (F05b) nằm trong `service.impl` nên đã thuộc cổng.
 
 ## 2. Cách chạy từng công cụ
 
@@ -59,6 +58,8 @@ truyền từ CI. Token chỉ qua biến môi trường `SONAR_TOKEN`, không ba
 `git config blame.ignoreRevsFile .git-blame-ignore-revs` (bỏ qua commit định dạng hàng loạt khi `git blame`).
 
 ## 3. Kết quả đo thật
+
+Các số dưới đây là của lần đo 2026-11-02, khi cổng mới gồm 4 gói; không phải kết quả của mã hiện tại.
 
 Đo ngày 2026-11-02 trên máy Windows, JDK 25.0.1, MongoDB 8.0 replica set bằng Docker (cổng 27018), Maven wrapper.
 Mọi số dưới đây lấy từ output của lệnh, không ước lượng.

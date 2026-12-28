@@ -54,4 +54,4 @@
 1. *Hai giảng viên bấm xác nhận cùng lúc?* Khóa lạc quan `@Version` trên lô + chỉ mục duy nhất của `scores`; test `ImportBatchConfirmIntegrationTest#us24_concurrentConfirmOnlyOneWins`.
 2. *Vì sao không cho xác nhận phần hợp lệ của lô có lỗi?* Chọn mặc định an toàn (plan §4 quy tắc 9); xác nhận một phần làm điểm lớp không đầy đủ mà người dùng khó nhận ra.
 3. *Vì sao lỗi cấp tệp không tạo lô?* Enum `errorType` của CSDL không có loại lỗi cấp tệp; thêm giá trị enum là đổi hợp đồng dữ liệu (ADR 0013, câu hỏi mở).
-4. *Chưa làm gì?* US-25 (sửa điểm), `OVERWRITE`/`UPDATE_BLANK_ONLY` (Q19), `ABSENT`/`NOT_GRADED`/`EXEMPT` qua tệp (Q13), Excel (TD-32), gỡ điểm lô đã xác nhận (TD-36).
+4. *Chưa làm gì?* US-25 (sửa điểm), `OVERWRITE`/`UPDATE_BLANK_ONLY` (Q19), `ABSENT`/`NOT_GRADED`/`EXEMPT` qua tệp (Q13), Excel (TD-32).

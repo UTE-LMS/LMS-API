@@ -294,8 +294,8 @@ class ImportBatchConfirmIntegrationTest extends ScoreImportIntegrationBase {
 
   @Test
   @DisplayName(
-      "US-24/AC-4: hủy lô chưa xác nhận -> ROLLED_BACK, không có điểm; lô đã CONFIRMED không hủy được (422); hủy hai lần 422")
-  void us24_ac4_rollbackOnlyUnconfirmedBatches() throws Exception {
+      "US-24/AC-4: hủy lô chưa xác nhận không cần lý do -> ROLLED_BACK, không có điểm; hủy hai lần 422; lô đã CONFIRMED mà thiếu lý do -> 400, giữ nguyên điểm (ADR 0027)")
+  void us24_ac4_unconfirmedBatchesRollBackWithoutReason() throws Exception {
     String uploaded = uploadOk(threeStudentsCsv(), "BLANK");
     mockMvc
         .perform(postAction(lecturerToken, uploaded, "rollback"))
@@ -321,7 +321,8 @@ class ImportBatchConfirmIntegrationTest extends ScoreImportIntegrationBase {
     mockMvc.perform(postAction(lecturerToken, confirmed, "confirm")).andExpect(status().isOk());
     mockMvc
         .perform(postAction(lecturerToken, confirmed, "rollback"))
-        .andExpect(status().isUnprocessableEntity())
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
         .andExpect(jsonPath("$.message").value(containsString("CONFIRMED")));
     assertThat(batchDocument(confirmed).getString("status")).isEqualTo("CONFIRMED");
     assertThat(scoresOfSection()).hasSize(2);

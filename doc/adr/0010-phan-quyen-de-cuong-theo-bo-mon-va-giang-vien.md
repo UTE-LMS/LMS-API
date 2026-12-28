@@ -1,6 +1,10 @@
 # ADR 0010 — Phân quyền quản lý danh mục học phần, biên soạn và phê duyệt đề cương theo Bộ môn và Giảng viên
 
 - **Trạng thái:** **ĐÃ BỊ THAY THẾ BỞI ADR 0014 (v0.7)** ngày 2026-11-13. Toàn bộ hệ thống được tinh gọn xuống **4 vai trò cốt lõi**: `ADMIN`, `PROGRAM_MANAGER`, `LECTURER`, `QA`. Vai trò `DEPARTMENT_HEAD` đã bị bãi bỏ hoàn toàn; quyền quản lý CTĐT, học phần, đề cương và bài mẫu chuyển giao tập trung cho `PROGRAM_MANAGER` (hoặc `ADMIN`), giảng viên phụ trách lớp `LECTURER` thiết lập ma trận bài lớp và tự bấm khóa `POST /lock`, cán bộ `QA` thẩm định chất lượng và xem báo cáo. *(Lịch sử cũ: cập nhật bởi ADR 0013 ngày 2026-11-10; thay thế ADR 0009 ngày 2026-11-05).*
+- **Ghi chú 2026-12-26 — phần khóa theo trạng thái không còn hiệu lực** (nội dung quyết định bên dưới giữ nguyên làm lịch sử): vế "`CONFIRMED` cấm thêm/sửa/xóa CLO, chỉ `DRAFT` được sửa" ở §2.3, bảng §3 và §4 (TD-27) đã bị thay.
+  - *Bị thay bởi:* `SyllabusStatus` đã bỏ `DRAFT`, chỉ còn `CONFIRMED | ARCHIVED` (ghi nhận ở ADR 0022, mục Bối cảnh, 2026-12-12); [ADR 0019](0019-gop-import-clo-va-chuong-de-cuong.md) §2 khoản 3 cho import lại CLO cùng `version` khi đề cương chưa `ARCHIVED`.
+  - *Quy tắc hiện hành:* CLO chỉ bị khóa khi đề cương `ARCHIVED` (`CloServiceImpl`, `SyllabusImportServiceImpl`). Liên kết CLO–PI vẫn khóa ở `CONFIRMED`, trừ lần import đầu tiên cho cặp (đề cương, phiên bản CTĐT) (`CloPiLinkServiceImpl`).
+  - *Chưa có văn bản:* không tìm thấy ADR hay nhật ký nào ghi ngày và lý do quyết định bỏ `DRAFT`; ADR 0022 chỉ nhắc lại như việc đã xảy ra. Nhóm cần bổ sung.
 - **Ngày:** 2026-11-05 (cập nhật 2026-11-06)
 - **Người soạn:** Antigravity theo yêu cầu của sinh viên TinMH (IT); sinh viên rà soát và chốt: [ĐIỀN]
 - **Thay thế:** ADR 0009 (`0009-phan-quyen-pham-vi-de-cuong-clo.md`)

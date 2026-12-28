@@ -7,6 +7,9 @@
 >
 > Ngày tổng hợp: 2026-10-21 (kế hoạch ghi hiện tại là **tuần 5** của kỳ 95 ngày làm việc, khoảng 19 tuần).
 > Phần "Câu hỏi để thảo luận" ở cuối là chỗ hai bạn cần quyết.
+>
+> Đây là bản chụp tại ngày trên; về sau chỉ sửa số phiên bản Spring Boot, phần còn lại không cập nhật theo mã. Hiện trạng (phiên bản, collection, vai trò, chức năng đã có) xem
+> [`README.md`](../README.md), [`sdd/`](sdd/README.md) và [`srs/README.md`](srs/README.md).
 
 ---
 
@@ -52,7 +55,7 @@ Ba đặc điểm bắt buộc của kết quả:
 
 ### 1.3 Công nghệ đã chốt
 
-Java, **Spring Boot 4.1.0** (Java 25 theo `CLAUDE.md`), **MongoDB (phải là replica set** vì xác nhận nhập điểm cần
+Java, **Spring Boot 4.1.3** (Java 25 theo `CLAUDE.md`), **MongoDB (phải là replica set** vì xác nhận nhập điểm cần
 transaction nhiều document), **Angular 21 + TypeScript**. Kiến trúc: một ứng dụng backend chia module (modular
 monolith); Angular **chỉ gọi API**, không truy cập MongoDB; công thức đo lường **chỉ chạy ở backend**.
 
@@ -343,7 +346,7 @@ Nguồn: `GiaiThich_CoSoDuLieu.md` §8. Không chọn một đáp án rồi vi�
 | Q03 | Thang "trình độ năng lực" của PLO/PI | **Đã làm rõ:** Lưu nguyên giá trị 1–6 (`capabilityLevelRaw`) để hiển thị/đối chiếu, không diễn giải hay quy đổi | Hiện lưu nguyên giá trị |
 | Q04 | Công thức, ngưỡng, mẫu số, xử lý thiếu dữ liệu | **Chưa có:** Khoa chưa ban hành | `measurement_rules` đang để trống |
 | Q05 | Điểm theo câu hỏi hay điểm tổng | **Đã chốt (nhóm SV, 2026-11-06):** Theo từng câu hỏi/tiêu chí (`dataGranularity = ITEM`) | Hết rủi ro R2 |
-| Q06, Q07 | Phiên bản công nghệ; nơi lưu mã, tệp, môi trường | **Đã chốt công nghệ:** Java 25, Spring Boot 4.1.2, Angular 21, MongoDB. Lưu mã: GitHub. **Còn thiếu:** Nền tảng staging chưa chọn | Môi trường triển khai, replica set |
+| Q06, Q07 | Phiên bản công nghệ; nơi lưu mã, tệp, môi trường | **Đã chốt công nghệ:** Java 25, Spring Boot 4.1.3, Angular 21, MongoDB. Lưu mã: GitHub. **Còn thiếu:** Nền tảng staging chưa chọn | Môi trường triển khai, replica set |
 | Q08 | Ai rà soát nghiệp vụ, kỹ thuật; ai thẩm định CTĐT | **Đã chốt (ADR 0004 & ADR 0014):** GVHD rà soát nghiệp vụ & kỹ thuật; 2 SV làm kỹ thuật (Minh & Tín - IT). Thẩm định CTĐT/PLO/PI/Đề cương: cán bộ `QA` | Quy trình `verification` |
 | Q09 | Dùng mã sinh viên thật hay mã thay thế | **Đã chốt (nhóm SV, 2026-11-06):** Dùng mã sinh viên thật trong DB thật/staging; seed/test/commit dùng mã giả (R9) | `students` |
 | Q10 | PI gán trực tiếp hay suy ra qua CLO | **Đã chốt (ADR 0011, 2026-11-06):** PI suy ra từ kết quả CLO (`pi.method = FROM_CLOS`). Câu hỏi chỉ gán CLO. Bỏ `DIRECT_FROM_ITEMS` | `outcomeMappings`, `pi.method = FROM_CLOS` |

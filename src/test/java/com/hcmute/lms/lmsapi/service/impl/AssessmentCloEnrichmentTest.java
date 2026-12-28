@@ -2,6 +2,8 @@ package com.hcmute.lms.lmsapi.service.impl;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.hcmute.lms.lmsapi.document.Assessment;
@@ -151,6 +153,26 @@ class AssessmentCloEnrichmentTest {
     assertThat(totals.get(0).getOwnWeight()).isEqualTo(0.6);
     assertThat(totals.get(0).getTotalWeight()).isEqualTo(1.1);
     assertThat(totals.get(0).getStatus()).isEqualTo("OVER");
+  }
+
+  @Test
+  @DisplayName(
+      "coverage SECTION: bài DRAFT có gợi ý phần còn lại, không ghi gì; bài đã LOCKED không gợi ý")
+  void getCoverage_cloWeightSuggestionsOnlyForDraft() {
+    Assessment current = sectionAssessment(ASSESSMENT_ID, "KT1", 0.6);
+    Assessment other = sectionAssessment(OTHER_ID, "KT2", 0.5);
+    when(assessmentRepository.findById(ASSESSMENT_ID)).thenReturn(Optional.of(current));
+    when(assessmentRepository.findBySectionId(SECTION)).thenReturn(List.of(current, other));
+    when(cloRepository.findAllById(any())).thenReturn(List.of(clo(CLO1, "CLO1")));
+
+    var suggestions = service.getCoverage(ASSESSMENT_ID).getCloWeightSuggestions();
+    assertThat(suggestions).hasSize(1);
+    assertThat(suggestions.get(0).getCloCode()).isEqualTo("CLO1");
+    assertThat(suggestions.get(0).getSuggestedWeight()).isEqualTo(0.5);
+    verify(assessmentRepository, never()).save(any());
+
+    current.setStatus(AssessmentStatus.LOCKED);
+    assertThat(service.getCoverage(ASSESSMENT_ID).getCloWeightSuggestions()).isNull();
   }
 
   @Test

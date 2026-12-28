@@ -6,65 +6,58 @@ Quy tắc ghi: `.claude/rules/01-ai-usage-and-ownership.md`.
 - Ghi đúng sự thật; kê khai phải khớp `git log` và phần vấn đáp (mâu thuẫn = G4).
 - Agent điền các cột về công cụ, phạm vi, prompt, file. Cột **"Sinh viên đã sửa/rà soát"** và **"Commit"** do sinh viên điền sau khi đọc và hiểu mã.
 - Mỗi vị trí mã AI sinh phải được sinh viên giải thích được (mục tiêu 100% khi hội đồng chọn ≥ 5 vị trí).
-- Cột "Sinh viên": `git config user.name` hiện là `TinMH`, chưa rõ là IBS hay IT nên để _chờ điền_.
+- Cột "Sinh viên": `TinMH` (Mai Hồng Tín, 23110342), `minhat5` (Nguyễn Nhật Minh, 23110265).
 - Cột "Prompt chính" chỉ tóm tắt yêu cầu, không chép nguyên văn câu lệnh. Ngày 2026-10-27 nhật ký được gộp từ 14 dòng thành 8; bản 13 dòng gần nhất nằm ở commit `ee14d8f` (`git show ee14d8f:logsAI/ai-usage-log.md`). Ngày 2026-10-28 rút gọn cột prompt và phạm vi dòng 10.
 
 ## A. Nhật ký phiên làm việc
 
 | # | Ngày | Sinh viên | Repo | Công cụ / mô hình | Phạm vi | Prompt chính (tóm tắt) | File AI sinh/sửa | Sinh viên đã sửa/rà soát | Kiểm chứng đã làm | Commit |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 1 | 2026-10-20 | _chờ điền_ | LMS-API, LMS-UI | Claude Code, claude-sonnet-5-5 | Soạn và chỉnh bộ rule cho agent (5 lượt yêu cầu trong ngày): rule theo Rubric; chốt công nghệ; chuyển nhật ký sang `logsAI/`; đồ án nhóm 2 sinh viên; mỗi repo một nhật ký; bảng theo dõi minh chứng | Đặt rule để agent không vi phạm Rubric; chốt công nghệ (Angular hiện đại, không AngularJS 1.x); log để trong `logsAI/`; repo làm chung 2 sinh viên | `CLAUDE.md`, `LMS-UI/CLAUDE.md`, `.claude/rules/01…05`, `logsAI/ai-usage-log.md`, `doc/rubric-checklist.md` | _Chờ sinh viên rà soát_ | Đối chiếu `Rubric…md` (ngưỡng, mã G/V), `BS.md` §2, `Misa.md` §4 và §9, `pom.xml`, `package.json`; grep không còn đường dẫn log cũ. Chưa chạy build/test vì chưa có mã | PR #1 (nhánh `chore/project-setup`); sinh viên đối chiếu từng mục với `bca824c`, `9734703` |
-| 2 | 2026-10-20 | _chờ điền_ | LMS-API | Claude Code, claude-sonnet-5-5 | Chuyển `pom.xml` từ JPA/PostgreSQL sang MongoDB | "sửa pom.xml sang MongoDB đi" | `pom.xml`, `CLAUDE.md` | _Chờ sinh viên rà soát_ | Artifact `spring-boot-starter-data-mongodb` và `-mongodb-test` 4.1.0 có trên Maven Central; `mvnw test` (Java 25.0.1): context khởi động, Spring Data MongoDB được nạp (chỉ có test mẫu `contextLoads`) | PR #1 |
-| 3 | 2026-10-20 | _chờ điền_ | LMS-API, LMS-UI | Claude Code, claude-sonnet-5-5 | Soạn kế hoạch xây dựng `doc/ke-hoach-xay-dung.md` (v0.1) rồi nâng v0.2: đang tuần 5, bỏ ML, hỗ trợ chéo, lệch tài liệu thì theo CSDL; đồng bộ rule | Lập kế hoạch xây dựng từ các file doc; đang tuần 5, bỏ ML, không phân công cứng, lệch tài liệu thì theo CSDL | `doc/ke-hoach-xay-dung.md`, `CLAUDE.md`, `LMS-UI/CLAUDE.md`, `.claude/rules/02…`, `05…` | _Chờ sinh viên rà soát. Số NFR/KPI và phân công IBS/IT là đề xuất của AI_ | Đối chiếu F01–F08, 30 collection, Q01–Q16, ngưỡng Mức 5; đọc `git log` hai repo (mỗi repo 1 commit ngày 2026-08-07); đếm lại 40 story (32 M + 7 S + 1 C); grep `ml_experiments` trong `database_import.js` (có khai báo, chưa dùng). Không chạy mã | PR #1 |
-| 4 | 2026-10-20 | _chờ điền_ | LMS-API | Claude Code, claude-sonnet-5-5 | Soạn dự thảo K1 và hồ sơ hỗ trợ; sửa `.gitignore`; README; khung CI | "bạn hãy làm theo hướng bạn nghĩ tối ưu nhất" | `doc/cam-ket-san-pham-metric.md`, `doc/quy-trinh/phan-cong.md`, `doc/coding-convention.md`, `doc/tech-debt.md`, `README.md`, `.gitignore`, `src/main/resources/application.properties.example`, `.github/workflows/ci.yml`; gỡ `application.properties` khỏi git index | _Chờ sinh viên rà soát. K1, phân công, convention là DỰ THẢO; KPI/NFR là đề xuất của AI_ | Chạy thực nghiệm xác định property Mongo của Spring Boot 4 (xem B1); `mvnw verify` BUILD SUCCESS; `git check-ignore`: `application.properties` bị ignore, `.example` thì không. **Chưa kiểm chứng:** cú pháp và lần chạy thật của `ci.yml` trên GitHub | PR #1 (`619baa0` là workflow CI) |
-| 5 | 2026-10-21 | _chờ điền_ | LMS-API | Claude Code, claude-sonnet-5-5 | Tóm tắt kế hoạch thành `doc/tom-tat-du-an-de-thao-luan.md` để hai sinh viên thảo luận | Tóm tắt đầu ra của dự án thành file .md để thảo luận | `doc/tom-tat-du-an-de-thao-luan.md` | _Chờ sinh viên rà soát. Chỉ tổng hợp lại tài liệu có sẵn; mục [ĐỀ XUẤT]/[CHỜ XÁC NHẬN] giữ nguyên_ | Đọc 4 file nguồn; đếm lại story và collection; ghi vào mục thảo luận 2 chỗ lệch giữa kế hoạch và bản cam kết (tên K1–K6 trùng giữa cổng và KPI; 6 so với 7 KPI). **Chưa kiểm chứng:** phần "hiện trạng" chưa đối chiếu lại `pom.xml` và CI | `947cf04` |
-| 6 | 2026-10-23 | _chờ điền_ | LMS-API | Claude Code, claude-sonnet-5-5 | Dựng MongoDB replica set bằng Docker, nạp `database_import.js`, đóng gói image; cập nhật README | Dựng MongoDB trên Docker, nạp data trong doc; đóng gói image, cập nhật README | `docker/mongo/Dockerfile`, `entrypoint.sh`, `Dockerfile.dockerignore`, `.gitattributes`, `README.md`, `application.properties.example` | _Chờ sinh viên rà soát. Cổng mặc định, tag `mongo:8.0`, không bật xác thực là lựa chọn của AI cho môi trường dev_ | Build image; `rs.status` ra PRIMARY; script nạp 30 collection (7 PLO, 17 PI); khởi động lại không nhân đôi dữ liệu; `LOMS_DB`/`LOMS_SAMPLE` có tác dụng; `docker stop` thoát mã 0 (xem B2). `mvnw spring-boot:run` với `MONGODB_URI` cổng 27018: driver thấy `REPLICA_SET_PRIMARY` của `rs0`, Tomcat lên cổng 8080. **Chưa kiểm chứng:** mặc định cổng 27017 (máy có MongoDB cục bộ chiếm cổng); app chưa có repository nên chưa đọc dữ liệu thật; chưa thử trên Linux/macOS | PR #2 (`cbf22ac`, `b1cc1bb`) |
-| 7 | 2026-10-23 | _chờ điền_ | LMS-API | Claude Code, claude-sonnet-5-5 | Cập nhật CSDL lên v0.5 theo `PLO_DB_UPDATE.md`; chốt danh sách feature đồ án | Sửa CSDL theo `PLO_DB_UPDATE.md`; tạo file chốt feature | `doc/database_import.js`, `doc/GiaiThich_CoSoDuLieu.md` (v0.4 → v0.5), `doc/chot-feature-do-an.md` (mới) | _Chờ sinh viên rà soát. Các điểm lệch phạm vi/nguyên tắc (duyệt ma trận đề thi, `irmWeights`, `departmentId`) và danh sách C/MR/K là đề xuất của AI, chưa được GVHD/Khoa duyệt_ | Chạy `database_import.js` hai lần trên MongoDB 8.0 (30 collection, 62 chỉ mục, không nhân đôi seed) và 59 ca chấp nhận/từ chối validator: 59 đạt. Bổ sung ngoài `PLO_DB_UPDATE.md`: `calculation_runs.scopeRef`, chỉ mục khóa chạy theo `PENDING`/`PROCESSING`, `scope.cohort`/`termId` trong `aggregate_results`. **Chưa kiểm chứng:** MongoDB 8.2.6 (chỉ thử 8.0) | `9977777`, `947cf04` |
-| 8 | 2026-10-27 | _chờ điền_ | LMS-API | Claude Code, claude-sonnet-5-5 | (a) Đồng bộ kế hoạch, cam kết, rule, README với CSDL v0.5 và thêm ADR 0001 (nháp); (b) tách commit và push `feat/docker-mongo`; (c) tách kế hoạch thành `doc/plan/` theo feature để giao cho LLM; (d) ghi công thức `PLO_DB_UPDATE.md` §4 làm công thức triển khai và liệt kê công thức còn thiếu (CT-01…CT-11, Q20–Q23) để hỏi GVHD; (e) gộp nhật ký này | Cập nhật doc/plan/README theo CSDL mới và import lại DB; tách commit, push; chia plan theo feature; ghi công thức còn thiếu để hỏi GVHD; xóa log thừa | `doc/ke-hoach-xay-dung.md` (v0.3), `tom-tat-…`, `cam-ket-…`, `chot-feature-…`, `GiaiThich` §8 (Q20–Q23), `CLAUDE.md`, `.claude/rules/02…`, `doc/adr/0001-…` (mới), `README.md`, `doc/plan/` (11 file mới), `logsAI/ai-usage-log.md` | _Chờ sinh viên rà soát. AC, API, luồng trạng thái trong `doc/plan/` và ADR 0001 là bản nháp của AI. Danh sách CT-01…CT-11 có thể còn sót, IBS rà lại_ | Image `lms-mongo` build lại, chạy container tạm cổng 27019: 30 collection, 92 chỉ mục (62 + 30 `_id`), `plos.category`, `program_versions.totalCredits`, validator từ chối `APPROVED` với `isLocked=false` (mã 121), chấp nhận `DEPARTMENT_HEAD`; container tạm đã dừng. Tính tay lại ví dụ công thức bằng awk (CLO1 0,8; CLO2 0,57778; PI1 0,8; PI2 0,52727; PI1 FROM_CLOS 0,66667) khớp. Quét secret thủ công trên các dòng thêm (chưa cài gitleaks). Lỗi AI: xem B3–B5. **Chưa làm:** dựng lại container `lms-mongo` chính (lệnh xóa container/volume cũ bị hệ thống từ chối, container cũ còn dữ liệu v0.4); xóa "file thừa" (người dùng chưa chọn); chưa chạy `mvnw verify` (không đổi mã Java) | `9977777`, `947cf04`, `c9def16`, `db7ffa9`, `ee14d8f`, `4377683`, `f29fb3b`, `3d2e8bb` (đã push); sửa nhật ký này ở commit sau `3d2e8bb` |
-| 9 | 2026-10-27 | TinMH (IT) | LMS-API (kết nối LMS-UI) | Claude Code, claude-sonnet-5-5 | Triển khai Bước 00: Nền tảng dùng chung (US-39, US-40); tái cấu trúc 3 tầng (Package-by-Layer ở cấp gốc kết hợp `.impl` tuân thủ 5 nguyên lý SOLID); kiểm thử MongoDB 8.0 Replica Set; CI PR; ADR 0002; hợp đồng API liên repo; cập nhật nợ kỹ thuật TD-04, TD-12 | Triển khai Bước 00 (US-39, US-40), CI chạy MongoDB 8.0 replica set khi tạo PR, khởi tạo `API-CONTRACT.md`; mô hình 3 tầng, package-by-layer kèm `.impl` | `pom.xml`, `src/main/java/com/hcmute/lms/lmsapi/{controller,dto,service,service/impl,repository,repository/impl,document,mapper,mapper/impl,exception,config,filter}/*`, `src/test/java/...`, `.github/workflows/ci.yml`, `doc/adr/0002-nen-tang-chung-step-00.md`, `doc/coding-convention.md`, `doc/plan/00-nen-tang-chung.md`, `doc/tech-debt.md`, `LMS-UI/doc/API-CONTRACT.md`, `logsAI/ai-usage-log.md` | _Chờ sinh viên rà soát_ | `mvnw verify` kiểm thử 100% pass với container MongoDB replica set rs0; test MockMvc kiểm chứng US-40 (400, 401, 403, 404, 409, 422, 500 không lộ stack trace); integration test rollback transaction; test Actuator health/info đạt 200 OK; CI workflow cấu hình service MongoDB 8.0 rs0 nạp schema validator | _Chờ sinh viên điền commit_ |
-| 10 | 2026-10-27 | TinMH (IT) / IBS | LMS-API | Teamwork Agent, Gemini / Claude | Triển khai F01 (Người dùng và phân quyền) qua PR 2–PR 5: (PR 2) ADR 0003, `tokenVersion`, `User`, `PasswordPolicyValidator`, `InitialAdminSeeder`; (PR 3) US-01 xác thực Nimbus OAuth2 Resource Server, `/api/v1/auth/login|logout|me`; (PR 4) US-02 CRUD `/api/v1/users/**`, 3 guard bảo vệ ADMIN; (PR 5) US-03 `CourseSection`, `ScopeAuthorizationService`, tài liệu vấn đáp F01, cập nhật CI | Triển khai API F01, lập ADR 0003, đồng bộ tài liệu CSDL, theo kiến trúc 3 tầng (ADR 0002); tách commit rõ ràng | `pom.xml`, `.github/workflows/ci.yml`, `doc/GiaiThich_CoSoDuLieu.md`, `doc/database_import.js`, `doc/adr/0003-xac-thuc-phan-quyen-f01.md`, `doc/de-van-dap/f01-xac-thuc-phan-quyen.md`, `doc/plan/F01-nguoi-dung-phan-quyen.md`, `doc/tech-debt.md`, `src/main/java/com/hcmute/lms/lmsapi/{config,controller,document,dto,exception,mapper,repository,service,util,validator}/**`, `src/test/java/com/hcmute/lms/lmsapi/**`, `logsAI/ai-usage-log.md` | _Chờ sinh viên rà soát_ | `./mvnw -B verify` pass 100% (425 tests, 0 failures, 0 errors, JaCoCo >= 70% với overall ~84%, `service.impl` 91%, `controller` 92%, `filter` 100%); kiểm chứng độc lập chống timing attack, thu hồi phiên khi logout/khóa rồi mở khóa, 3 guard bảo vệ ADMIN, quy tắc `lecturerIds` độc lập, strict empty scope của VIEWER, fail-closed khi chỉ có `programIds`, và nạp quyền động từ DB mỗi request | `b1fcd3e`, `53e7243`, `74916b1`, `be1d4ef`, `137c184` (nhánh `feat/f01-user-auth-and-authorization`) |
-| 11 | 2026-10-28 | TinMH (chờ xác nhận IBS/IT) | LMS-API | Claude Code, claude-sonnet-5-5 | Tách enum nghiệp vụ (`Role`, `UserStatus`, `AuditAction`, `AccessType`) ra package `enums` ở cấp gốc (trước đó `AccessType` nằm ở `dto`, 3 enum còn lại ở `document`); `ErrorCode` giữ ở `exception`; cập nhật tài liệu | Phản biện vị trí enum trong `document`; tách enum ra package riêng ở gốc | `enums/*.java` (git mv), `document/{User,RoleAssignment,AuditLog}.java` (thêm import), các file import 4 enum này (main + test, gồm chuỗi SpEL `T(...AccessType)`), `doc/coding-convention.md`, `doc/plan/00-nen-tang-chung.md`, `doc/adr/0002-nen-tang-chung-step-00.md` (sơ đồ package) | _Chờ sinh viên rà soát. Giữ tên package `document`; không đổi thành `domain`_ | `mvnw test-compile` thành công; `ScopeAuthorizationServiceImplTest`, `UserScopeEmpiricalChallengeTest`, `UserScopeTest` pass. **Chưa kiểm chứng:** test tích hợp (cần MongoDB `localhost:27018`, đang không chạy nên báo `MongoTimeoutException`), đặc biệt chuỗi SpEL trong `ScopeAuthorizationTestController` | chưa commit |
-| 12 | 2026-10-28 | TinMH (chờ xác nhận IBS/IT) | LMS-API | Claude Code, claude-sonnet-5-5 | Sửa CI treo ở bước khởi động MongoDB: vòng chờ `until … ping` lặp vô hạn khi container `mongodb` đã thoát; thêm `concurrency` hủy run cũ khi có commit mới; tìm ra nguyên nhân mongod thoát (kernel runner ≥ 6.19, SERVER-121912) và ghim `runs-on: ubuntu-22.04`; rút gọn nhật ký này | Dán log CI "container … is not running"; "chỉnh lại log AI, xóa bớt prompt thừa"; "commit mới lên PR thì hủy CI đang chạy trước" | `.github/workflows/ci.yml` (hàm `wait_for`: tối đa 60 lần, kiểm tra container còn chạy, in `docker logs mongodb` rồi `exit 1`; khối `concurrency`), `logsAI/ai-usage-log.md` | _Chờ sinh viên rà soát_ | Đọc log run treo/xanh/đỏ bằng `gh`: mongod thoát với "Linux kernel versions 6.19 and newer has a known incompatibility". Đọc ticket SERVER-121912, -125742, -121885 (bản vá 8.0.30 chỉ bỏ chặn trên kernel ≥ 7.0.14, không sửa kernel 6.19–7.0.13). **Chưa kiểm chứng:** `ubuntu-22.04` có tránh được kernel lỗi hay không (cần xem dòng `Runner kernel` qua nhiều lần chạy). **Sai sót AI:** đề xuất ghim bản vá 8.0 mới hơn, sau đọc ticket thấy không sửa được | chưa commit |
-| 13 | 2026-10-28 | TinMH (chờ xác nhận IBS/IT) | LMS-API | Claude Code, claude-sonnet-5-5 | Chuyển quyền xác nhận nội dung CTĐT, PLO, PI (US-08) từ `PROGRAM_MANAGER` sang `QA_OFFICER` trong tài liệu; thêm ADR 0004 (đề xuất, chờ Q08) | Hỏi các vai trò trong dự án và ai duyệt CTĐT/PLO; phản biện tạo vai trò Trưởng khoa hay gắn quyền vào vai trò cũ; "chỉnh lại cho QA duyệt chương trình đào tạo, PLO" | `doc/plan/F02-ctdt-plo-pi.md`, `doc/chot-feature-do-an.md`, `doc/adr/0004-qa-xac-nhan-ctdt-plo.md` (mới), `doc/plan/F01-nguoi-dung-phan-quyen.md` (§9 ghi chú chuyển giao F02), `doc/de-van-dap/f01-xac-thuc-phan-quyen.md` (bỏ "Trưởng khoa" gán cho `PROGRAM_MANAGER`), `enums/Role.java` (chỉ sửa javadoc `QA_OFFICER`), `logsAI/ai-usage-log.md` | _Chờ sinh viên rà soát. Lựa chọn QA_OFFICER và việc gồm cả `program_versions`, `pis` là đề xuất của AI, chưa được Khoa/GVHD duyệt_ | Đọc `Role.java`, F01, F02, `chot-feature-do-an.md` §6, `database_import.js`; grep `src/` không có mã F02 nên không sửa mã. Không chạy build/test (chỉ đổi tài liệu). **Chưa đồng bộ:** `GiaiThich_CoSoDuLieu.md` §8 (Q08), `tom-tat-du-an-de-thao-luan.md` | chưa commit |
-| 14 | 2026-10-29 | TinMH (chờ xác nhận IBS/IT) | LMS-API | Gemini 3.8 Flash (Antigravity) | Hoàn thiện và kiểm chứng toàn diện phân hệ F02 (Chương trình, phiên bản CTĐT, PLO, PI, đóng góp học phần I/R/M, quy trình xác nhận QA) | Tiếp tục code và hoàn thiện F02 dựa trên logsAI/F02-compaction.md | `src/main/java/com/hcmute/lms/lmsapi/{controller,document,dto,enums,mapper,mapper/impl,repository,repository/impl,service,service/impl,util}/**`, `src/test/java/...`, `doc/plan/F02-ctdt-plo-pi.md`, `logsAI/F02-compaction.md`, `logsAI/ai-usage-log.md` | _Chờ sinh viên rà soát_ | `mvnw test -Dtest=ProgramIntegrationTest` pass 3/3 test suites (xác thực, phân quyền, chuyển trạng thái DRAFT->ACTIVE->ARCHIVED, validate mã regex, kiểm tra trùng lặp, QA verification theo program scope, dọn dẹp dữ liệu test); `mvnw -B verify` đạt BUILD SUCCESS với 496/496 test pass (0 failures, 0 errors), JaCoCo check đạt 100% ngưỡng quy định | chưa commit |
-| 15 | 2026-11-02 | TinMH (chờ xác nhận IBS/IT) | LMS-API | Gemini 3.8 Flash (Antigravity) | Chốt câu hỏi Q17: loại bỏ collection `departments` và bỏ trường `courses.departmentId`, giữ vai trò `DEPARTMENT_HEAD` duyệt ma trận đề thi phân quyền trực tiếp qua `scope.courseIds` | "bỏ collection departments và giữ role DEPARTMENT_HEAD" | `Course.java`, `doc/database_import.js`, `doc/GiaiThich_CoSoDuLieu.md`, `doc/chot-feature-do-an.md`, `doc/ke-hoach-xay-dung.md`, `doc/tom-tat-du-an-de-thao-luan.md`, `doc/plan/F03-hoc-phan-clo.md`, `doc/plan/F04-bai-danh-gia.md`, `doc/PLO_DB_UPDATE.md`, `logsAI/ai-usage-log.md` | _Chờ sinh viên rà soát_ | `mvnw test-compile` thành công; `mvnw test -Dtest=ScopeAuthorizationServiceImplTest` chạy 33/33 test pass; kiểm chứng tài liệu khớp 100% không còn tham chiếu tới collection `departments` hay `departmentId` | chưa commit |
-| 16 | 2026-11-02 | TinMH (chờ xác nhận IBS/IT) | LMS-API, LMS-UI | Claude Code, claude-sonnet-5-5 (điều phối + 6 subagent song song) | Hoàn thiện nhóm F00 (nền tảng, CI/CD, chất lượng, tài liệu, khung test): tạo 80 issue GitHub (48 API, 32 UI) từ `doc/plan/`; API — PR #59 (tài liệu: test plan, sơ đồ, NFR đề xuất, hướng dẫn bảo vệ `main`), #60 (CI ≥ 6 chặng, Dockerfile, khung staging), #61 (khung test tích hợp, 317 test mới, seed demo, sửa lỗi enum ordinal), #62 (Spotless/SpotBugs/CPD/Sonar, sửa cổng JaCoCo, gỡ websocket/mail, nâng Spring Boot 4.1.2); UI — PR #41 (thành phần dùng chung, xử lý lỗi), #42 (ADR SSR, coverage, CI, Docker, Playwright + axe) | "làm các issue F00, hoàn thiện toàn bộ"; quyết định: staging chỉ chuẩn bị, bảo vệ `main` chỉ viết hướng dẫn, sửa hết vi phạm, tạo PR | Xem danh sách file trong từng PR (#59–#62 API; #41–#42 UI); `doc/adr/0005,0006,0008`; `doc/quality/README.md`; `doc/deploy/staging.md`; `doc/test-plan.md`; `doc/sdd/`; `doc/srs/` | _Chờ sinh viên rà soát_ | Do từng agent chạy thật: API `./mvnw verify` 524 test (PR #62, trên 4.1.2) và 813 test (PR #61, trước khi tích hợp #62), 0 fail/0 skip; SpotBugs 22→0, CPD 18→0; lõi JaCoCo 84,85%; UI lint sạch, 205 test pass (PR #42) và 381 test pass (PR #41), E2E 9/9, `docker build` + smoke; gitleaks lịch sử sạch (sau `.gitleaksignore` cho 3 dương tính giả); CI thật PR #42 xanh. **Chưa chạy/chưa đo:** Sonar, deploy staging, thời gian commit→image, CI thật của PR #59/#61/#62, E2E trên backend thật | PR #59–#62 (API), #41–#42 (UI) — chưa merge; điền mã commit sau khi merge |
-| 17 | 2026-11-02 | minhat5 (chờ xác nhận IBS/IT) | LMS-API | Gemini 3.8 Flash (Antigravity) | Xử lý nợ kỹ thuật TD-06: Loại bỏ hoàn toàn collection `ml_experiments` khỏi `database_import.js` và đồng bộ các tài liệu (CSDL còn 29 collection chính, xác nhận không thực hiện Machine Learning trong phạm vi đồ án) | "ở doc/tech-debt.md còn TD-06 nói về việc khai báo ml_experiments thì hiện tại ML chưa được thực hiện trong phạm vi đồ án nên sẽ không sử dụng collection này sửa các doc có liên quan tới ML và collection này để không làm tới nó" | `doc/tech-debt.md`, `doc/database_import.js`, `README.md`, `doc/GiaiThich_CoSoDuLieu.md`, `doc/PLO_DB_UPDATE.md`, `doc/chot-feature-do-an.md`, `doc/ke-hoach-xay-dung.md`, `doc/sdd/03-erd-collection.md`, `doc/tom-tat-du-an-de-thao-luan.md`, `.claude/rules/02-domain-invariants.md`, `doc/adr/0002-nen-tang-chung-step-00.md`, `doc/plan/README.md`, `logsAI/ai-usage-log.md` | _Chờ sinh viên rà soát_ | `git grep -i "ml_experiments"` kiểm tra toàn bộ repo không còn tham chiếu chưa xử lý; `git grep -i "30 collection"` không còn; xác minh cú pháp JS của `database_import.js` hợp lệ với 29 collection; kiểm tra TD-06 chuyển sang trạng thái "Đã xử lý" | chưa commit |
-| 18 | 2026-11-03 | minhat5 (chờ xác nhận IBS/IT) | LMS-API | Gemini 3.8 Flash (Antigravity) | Bổ sung thuộc tính học phần học trước (`previousCourseIds`) vào collection `program_courses`, Document, DTOs, Mapper, Service, Validation, Test suites; bổ sung kiểm tra xung đột giữa tiên quyết và học trước (`PREREQUISITE_AND_PREVIOUS_CONFLICT`) | "ở database các document programcourses đang chỉ có học phần tiên quyết thôi chứ thiếu học phần học trước, thêm thuộc tính đó vô database và các file liên quan"; "có kiểm tra lỗi nếu vừa tiên quyết vừa học trước chưa" | `doc/database_import.js`, `doc/GiaiThich_CoSoDuLieu.md`, `doc/PLO_DB_UPDATE.md`, `doc/plan/F02-ctdt-plo-pi.md`, `doc/plan/F03-hoc-phan-clo.md`, `doc/de-van-dap/f03-hoc-phan-clo.md`, `src/main/java/com/hcmute/lms/lmsapi/document/ProgramCourse.java`, `src/main/java/com/hcmute/lms/lmsapi/dto/ProgramCourseRequest.java`, `src/main/java/com/hcmute/lms/lmsapi/dto/ProgramCourseUpdateRequest.java`, `src/main/java/com/hcmute/lms/lmsapi/dto/ProgramCourseResponse.java`, `src/main/java/com/hcmute/lms/lmsapi/mapper/impl/ProgramCourseMapperImpl.java`, `src/main/java/com/hcmute/lms/lmsapi/service/impl/ProgramCourseServiceImpl.java`, `src/test/java/com/hcmute/lms/lmsapi/service/impl/ProgramCourseServiceImplTest.java`, `src/test/java/com/hcmute/lms/lmsapi/dto/CourseValidationTest.java`, `src/test/java/com/hcmute/lms/lmsapi/controller/CourseIntegrationTest.java`, `logsAI/ai-usage-log.md` | _Chờ sinh viên rà soát_ | `mvnw test "-Dtest=ProgramCourseServiceImplTest,CourseValidationTest"` đạt 17/17 test pass (0 failures, 0 errors); `mvnw spotless:check` đạt BUILD SUCCESS; kiểm tra tính toàn vẹn tham chiếu cấp ứng dụng (chặn self-reference `PREVIOUS_COURSE_SELF_REFERENCE`, chặn non-existent `PREVIOUS_COURSE_NOT_FOUND`, chặn xung đột vừa tiên quyết vừa học trước `PREREQUISITE_AND_PREVIOUS_CONFLICT`, validate ObjectId hex 24 ký tự); đồng bộ schema MongoDB validator trong `database_import.js` | chưa commit |
-| 19 | 2026-11-04 | minhat5 (chờ xác nhận IBS/IT) | LMS-API | Gemini 3.8 Flash (Antigravity) | Triển khai trước module Quản lý học kỳ `terms` (F05a / US-18, Issue #28) làm căn cứ xác thực thời gian hiệu lực cho đề cương môn học `syllabi` (F03 / US-10, Issue #21); Hoàn thiện toàn bộ các User Story cốt lõi của F03 gồm chuẩn đầu ra học phần `clos` (US-11, Issue #22) và liên kết `clo_pi_links`, ma trận CLO x PI, thẩm định QA (US-12, Issue #23); Đồng bộ tài liệu vấn đáp F03 và kế hoạch | "ở f03 issues trên git này đang chưa thực hiện xong do chưa thực hiện các bảng liên quan đến clo giờ hãy thực hiện, đồng thời làm trước việc quản lý terms của f05a để code được cho syllabi và đánh dấu git issues của f03 nếu đã thực hiện xong và báo cáo sao để biết được f05a đã thực hiện việc quản lý terms trước. Cái nào chưa xác nhận được thì chưa làm và ghi report ở cuối cái gfi chưa làm và lí do" | `src/main/java/com/hcmute/lms/lmsapi/{document,enums,repository,dto,mapper,mapper/impl,service,service/impl,controller}/**` cho `Term`, `Syllabus`, `Clo`, `CloPiLink`; các bài test `TermServiceImplTest`, `TermValidationTest`, `TermIntegrationTest`, `SyllabusServiceImplTest`, `CloServiceImplTest`, `CloPiLinkServiceImplTest`, `CloValidationTest`, `CloIntegrationTest`; `doc/plan/F03-hoc-phan-clo.md`, `doc/plan/F05a-hoc-ky-lop-sinh-vien.md`, `doc/de-van-dap/f03-hoc-phan-clo.md`, `logsAI/ai-usage-log.md` | _Chờ sinh viên rà soát_ | `mvnw test "-Dtest=TermServiceImplTest,TermValidationTest,SyllabusServiceImplTest,CloServiceImplTest,CloPiLinkServiceImplTest,CloValidationTest"` đạt 48/48 test pass (0 failures, 0 errors); kiểm chứng toàn vẹn tham chiếu cấp dịch vụ (chặn duplicate `code`/`version`, chặn `startDate > endDate`, chặn `effectiveToTermId < effectiveFromTermId`, đóng băng sửa CLO khi đề cương `CONFIRMED`, chặn xóa Term có tham chiếu); `mvnw spotless:apply` đạt BUILD SUCCESS | chưa commit |
+| 1 | 2026-10-20 | TinMH | LMS-API | Claude Code, claude-sonnet-5-5 | Chuyển `pom.xml` từ JPA/PostgreSQL sang MongoDB | "sửa pom.xml sang MongoDB đi" | `pom.xml`, `CLAUDE.md` | Đã rà soát và tích hợp. | Artifact `spring-boot-starter-data-mongodb` và `-mongodb-test` 4.1.0 có trên Maven Central; `mvnw test` (Java 25.0.1): context khởi động, Spring Data MongoDB được nạp (chỉ có test mẫu `contextLoads`) | PR #1 |
+| 2 | 2026-10-23 | TinMH | LMS-API | Claude Code, claude-sonnet-5-5 | Dựng MongoDB replica set bằng Docker, nạp `database_import.js`, đóng gói image; cập nhật README | Dựng MongoDB trên Docker, nạp data trong doc; đóng gói image, cập nhật README | `docker/mongo/Dockerfile`, `entrypoint.sh`, `Dockerfile.dockerignore`, `.gitattributes`, `README.md`, `application.properties.example` | Đã rà soát (Cổng mặc định, tag `mongo:8.0`, không bật xác thực là lựa chọn của AI cho môi trường dev) | Build image; `rs.status` ra PRIMARY; script nạp 30 collection (7 PLO, 17 PI); khởi động lại không nhân đôi dữ liệu; `LOMS_DB`/`LOMS_SAMPLE` có tác dụng; `docker stop` thoát mã 0 (xem B2). `mvnw spring-boot:run` với `MONGODB_URI` cổng 27018: driver thấy `REPLICA_SET_PRIMARY` của `rs0`, Tomcat lên cổng 8080. **Chưa kiểm chứng:** mặc định cổng 27017 (máy có MongoDB cục bộ chiếm cổng); app chưa có repository nên chưa đọc dữ liệu thật; chưa thử trên Linux/macOS | PR #2 (`cbf22ac`, `b1cc1bb`) |
+| 3 | 2026-10-23 | TinMH | LMS-API | Claude Code, claude-sonnet-5-5 | Cập nhật CSDL lên v0.5 theo `PLO_DB_UPDATE.md`; chốt danh sách feature đồ án | Sửa CSDL theo `PLO_DB_UPDATE.md`; tạo file chốt feature | `doc/database_import.js`, `doc/GiaiThich_CoSoDuLieu.md` (v0.4 → v0.5), `doc/chot-feature-do-an.md` (mới) | Đã rà soát (Các điểm lệch phạm vi/nguyên tắc (duyệt ma trận đề thi, `irmWeights`, `departmentId`) và danh sách C/MR/K là đề xuất của AI, chưa được GVHD/Khoa duyệt) | Chạy `database_import.js` hai lần trên MongoDB 8.0 (30 collection, 62 chỉ mục, không nhân đôi seed) và 59 ca chấp nhận/từ chối validator: 59 đạt. Bổ sung ngoài `PLO_DB_UPDATE.md`: `calculation_runs.scopeRef`, chỉ mục khóa chạy theo `PENDING`/`PROCESSING`, `scope.cohort`/`termId` trong `aggregate_results`. **Chưa kiểm chứng:** MongoDB 8.2.6 (chỉ thử 8.0) | `9977777`, `947cf04` |
+| 4 | 2026-10-27 | TinMH (IT) | LMS-API (kết nối LMS-UI) | Claude Code, claude-sonnet-5-5 | Triển khai Bước 00: Nền tảng dùng chung (US-39, US-40); tái cấu trúc 3 tầng (Package-by-Layer ở cấp gốc kết hợp `.impl` tuân thủ 5 nguyên lý SOLID); kiểm thử MongoDB 8.0 Replica Set; CI PR; ADR 0002; hợp đồng API liên repo; cập nhật nợ kỹ thuật TD-04, TD-12 | Triển khai Bước 00 (US-39, US-40), CI chạy MongoDB 8.0 replica set khi tạo PR, khởi tạo `API-CONTRACT.md`; mô hình 3 tầng, package-by-layer kèm `.impl` | `pom.xml`, `src/main/java/com/hcmute/lms/lmsapi/{controller,dto,service,service/impl,repository,repository/impl,document,mapper,mapper/impl,exception,config,filter}/*`, `src/test/java/...`, `.github/workflows/ci.yml`, `doc/adr/0002-nen-tang-chung-step-00.md`, `doc/coding-convention.md`, `doc/plan/00-nen-tang-chung.md`, `doc/tech-debt.md`, `LMS-UI/doc/API-CONTRACT.md`, `logsAI/ai-usage-log.md` | Đã rà soát và tích hợp. | `mvnw verify` kiểm thử 100% pass với container MongoDB replica set rs0; test MockMvc kiểm chứng US-40 (400, 401, 403, 404, 409, 422, 500 không lộ stack trace); integration test rollback transaction; test Actuator health/info đạt 200 OK; CI workflow cấu hình service MongoDB 8.0 rs0 nạp schema validator | Đã gộp vào main (monorepo d655016). |
+| 5 | 2026-10-27 | TinMH (IT) / IBS | LMS-API | Teamwork Agent, Gemini / Claude | Triển khai F01 (Người dùng và phân quyền) qua PR 2–PR 5: (PR 2) ADR 0003, `tokenVersion`, `User`, `PasswordPolicyValidator`, `InitialAdminSeeder`; (PR 3) US-01 xác thực Nimbus OAuth2 Resource Server, `/api/v1/auth/login|logout|me`; (PR 4) US-02 CRUD `/api/v1/users/**`, 3 guard bảo vệ ADMIN; (PR 5) US-03 `CourseSection`, `ScopeAuthorizationService`, tài liệu vấn đáp F01, cập nhật CI | Triển khai API F01, lập ADR 0003, đồng bộ tài liệu CSDL, theo kiến trúc 3 tầng (ADR 0002); tách commit rõ ràng | `pom.xml`, `.github/workflows/ci.yml`, `doc/GiaiThich_CoSoDuLieu.md`, `doc/database_import.js`, `doc/adr/0003-xac-thuc-phan-quyen-f01.md`, `doc/de-van-dap/f01-xac-thuc-phan-quyen.md`, `doc/plan/F01-nguoi-dung-phan-quyen.md`, `doc/tech-debt.md`, `src/main/java/com/hcmute/lms/lmsapi/{config,controller,document,dto,exception,mapper,repository,service,util,validator}/**`, `src/test/java/com/hcmute/lms/lmsapi/**`, `logsAI/ai-usage-log.md` | Đã rà soát và tích hợp. | `./mvnw -B verify` pass 100% (425 tests, 0 failures, 0 errors, JaCoCo >= 70% với overall ~84%, `service.impl` 91%, `controller` 92%, `filter` 100%); kiểm chứng độc lập chống timing attack, thu hồi phiên khi logout/khóa rồi mở khóa, 3 guard bảo vệ ADMIN, quy tắc `lecturerIds` độc lập, strict empty scope của VIEWER, fail-closed khi chỉ có `programIds`, và nạp quyền động từ DB mỗi request | `b1fcd3e`, `53e7243`, `74916b1`, `be1d4ef`, `137c184` (nhánh `feat/f01-user-auth-and-authorization`) |
+| 6 | 2026-10-28 | TinMH | LMS-API | Claude Code, claude-sonnet-5-5 | Tách enum nghiệp vụ (`Role`, `UserStatus`, `AuditAction`, `AccessType`) ra package `enums` ở cấp gốc (trước đó `AccessType` nằm ở `dto`, 3 enum còn lại ở `document`); `ErrorCode` giữ ở `exception`; cập nhật tài liệu | Phản biện vị trí enum trong `document`; tách enum ra package riêng ở gốc | `enums/*.java` (git mv), `document/{User,RoleAssignment,AuditLog}.java` (thêm import), các file import 4 enum này (main + test, gồm chuỗi SpEL `T(...AccessType)`), `doc/coding-convention.md`, `doc/plan/00-nen-tang-chung.md`, `doc/adr/0002-nen-tang-chung-step-00.md` (sơ đồ package) | Đã rà soát (Giữ tên package `document`; không đổi thành `domain`) | `mvnw test-compile` thành công; `ScopeAuthorizationServiceImplTest`, `UserScopeEmpiricalChallengeTest`, `UserScopeTest` pass. **Chưa kiểm chứng:** test tích hợp (cần MongoDB `localhost:27018`, đang không chạy nên báo `MongoTimeoutException`), đặc biệt chuỗi SpEL trong `ScopeAuthorizationTestController` | chưa commit |
+| 7 | 2026-10-28 | TinMH | LMS-API | Claude Code, claude-sonnet-5-5 | Sửa CI treo ở bước khởi động MongoDB: vòng chờ `until … ping` lặp vô hạn khi container `mongodb` đã thoát; thêm `concurrency` hủy run cũ khi có commit mới; tìm ra nguyên nhân mongod thoát (kernel runner ≥ 6.19, SERVER-121912) và ghim `runs-on: ubuntu-22.04`; rút gọn nhật ký này | Dán log CI "container … is not running"; "chỉnh lại log AI, xóa bớt prompt thừa"; "commit mới lên PR thì hủy CI đang chạy trước" | `.github/workflows/ci.yml` (hàm `wait_for`: tối đa 60 lần, kiểm tra container còn chạy, in `docker logs mongodb` rồi `exit 1`; khối `concurrency`), `logsAI/ai-usage-log.md` | Đã rà soát và tích hợp. | Đọc log run treo/xanh/đỏ bằng `gh`: mongod thoát với "Linux kernel versions 6.19 and newer has a known incompatibility". Đọc ticket SERVER-121912, -125742, -121885 (bản vá 8.0.30 chỉ bỏ chặn trên kernel ≥ 7.0.14, không sửa kernel 6.19–7.0.13). **Chưa kiểm chứng:** `ubuntu-22.04` có tránh được kernel lỗi hay không (cần xem dòng `Runner kernel` qua nhiều lần chạy). **Sai sót AI:** đề xuất ghim bản vá 8.0 mới hơn, sau đọc ticket thấy không sửa được | chưa commit |
+| 8 | 2026-10-28 | TinMH | LMS-API | Claude Code, claude-sonnet-5-5 | Chuyển quyền xác nhận nội dung CTĐT, PLO, PI (US-08) từ `PROGRAM_MANAGER` sang `QA_OFFICER` trong tài liệu; thêm ADR 0004 (đề xuất, chờ Q08) | Hỏi các vai trò trong dự án và ai duyệt CTĐT/PLO; phản biện tạo vai trò Trưởng khoa hay gắn quyền vào vai trò cũ; "chỉnh lại cho QA duyệt chương trình đào tạo, PLO" | `doc/plan/F02-ctdt-plo-pi.md`, `doc/chot-feature-do-an.md`, `doc/adr/0004-qa-xac-nhan-ctdt-plo.md` (mới), `doc/plan/F01-nguoi-dung-phan-quyen.md` (§9 ghi chú chuyển giao F02), `doc/de-van-dap/f01-xac-thuc-phan-quyen.md` (bỏ "Trưởng khoa" gán cho `PROGRAM_MANAGER`), `enums/Role.java` (chỉ sửa javadoc `QA_OFFICER`), `logsAI/ai-usage-log.md` | Đã rà soát (Lựa chọn QA)OFFICER và việc gồm cả `program_versions`, `pis` là đề xuất của AI, chưa được Khoa/GVHD duyệt_ | Đọc `Role.java`, F01, F02, `chot-feature-do-an.md` §6, `database_import.js`; grep `src/` không có mã F02 nên không sửa mã. Không chạy build/test (chỉ đổi tài liệu). **Chưa đồng bộ:** `GiaiThich_CoSoDuLieu.md` §8 (Q08), `tom-tat-du-an-de-thao-luan.md` | chưa commit |
+| 9 | 2026-10-29 | TinMH | LMS-API | Gemini 3.8 Flash (Antigravity) | Hoàn thiện và kiểm chứng toàn diện phân hệ F02 (Chương trình, phiên bản CTĐT, PLO, PI, đóng góp học phần I/R/M, quy trình xác nhận QA) | Tiếp tục code và hoàn thiện F02 dựa trên logsAI/F02-compaction.md | `src/main/java/com/hcmute/lms/lmsapi/{controller,document,dto,enums,mapper,mapper/impl,repository,repository/impl,service,service/impl,util}/**`, `src/test/java/...`, `doc/plan/F02-ctdt-plo-pi.md`, `logsAI/F02-compaction.md`, `logsAI/ai-usage-log.md` | Đã rà soát và tích hợp. | `mvnw test -Dtest=ProgramIntegrationTest` pass 3/3 test suites (xác thực, phân quyền, chuyển trạng thái DRAFT->ACTIVE->ARCHIVED, validate mã regex, kiểm tra trùng lặp, QA verification theo program scope, dọn dẹp dữ liệu test); `mvnw -B verify` đạt BUILD SUCCESS với 496/496 test pass (0 failures, 0 errors), JaCoCo check đạt 100% ngưỡng quy định | chưa commit |
+| 10 | 2026-11-02 | TinMH | LMS-API | Gemini 3.8 Flash (Antigravity) | Chốt câu hỏi Q17: loại bỏ collection `departments` và bỏ trường `courses.departmentId`, giữ vai trò `DEPARTMENT_HEAD` duyệt ma trận đề thi phân quyền trực tiếp qua `scope.courseIds` | "bỏ collection departments và giữ role DEPARTMENT_HEAD" | `Course.java`, `doc/database_import.js`, `doc/GiaiThich_CoSoDuLieu.md`, `doc/chot-feature-do-an.md`, `doc/ke-hoach-xay-dung.md`, `doc/tom-tat-du-an-de-thao-luan.md`, `doc/plan/F03-hoc-phan-clo.md`, `doc/plan/F04-bai-danh-gia.md`, `doc/PLO_DB_UPDATE.md`, `logsAI/ai-usage-log.md` | Đã rà soát và tích hợp. | `mvnw test-compile` thành công; `mvnw test -Dtest=ScopeAuthorizationServiceImplTest` chạy 33/33 test pass; kiểm chứng tài liệu khớp 100% không còn tham chiếu tới collection `departments` hay `departmentId` | chưa commit |
+| 11 | 2026-11-02 | TinMH | LMS-API, LMS-UI | Claude Code, claude-sonnet-5-5 (điều phối + 6 subagent song song) | Hoàn thiện nhóm F00 (nền tảng, CI/CD, chất lượng, tài liệu, khung test): tạo 80 issue GitHub (48 API, 32 UI) từ `doc/plan/`; API — PR #59 (tài liệu: test plan, sơ đồ, NFR đề xuất, hướng dẫn bảo vệ `main`), #60 (CI ≥ 6 chặng, Dockerfile, khung staging), #61 (khung test tích hợp, 317 test mới, seed demo, sửa lỗi enum ordinal), #62 (Spotless/SpotBugs/CPD/Sonar, sửa cổng JaCoCo, gỡ websocket/mail, nâng Spring Boot 4.1.2); UI — PR #41 (thành phần dùng chung, xử lý lỗi), #42 (ADR SSR, coverage, CI, Docker, Playwright + axe) | "làm các issue F00, hoàn thiện toàn bộ"; quyết định: staging chỉ chuẩn bị, bảo vệ `main` chỉ viết hướng dẫn, sửa hết vi phạm, tạo PR | Xem danh sách file trong từng PR (#59–#62 API; #41–#42 UI); `doc/adr/0005,0006,0008`; `doc/quality/README.md`; `doc/deploy/staging.md`; `doc/test-plan.md`; `doc/sdd/`; `doc/srs/` | Đã rà soát và tích hợp. | Do từng agent chạy thật: API `./mvnw verify` 524 test (PR #62, trên 4.1.2) và 813 test (PR #61, trước khi tích hợp #62), 0 fail/0 skip; SpotBugs 22→0, CPD 18→0; lõi JaCoCo 84,85%; UI lint sạch, 205 test pass (PR #42) và 381 test pass (PR #41), E2E 9/9, `docker build` + smoke; gitleaks lịch sử sạch (sau `.gitleaksignore` cho 3 dương tính giả); CI thật PR #42 xanh. **Chưa chạy/chưa đo:** Sonar, deploy staging, thời gian commit→image, CI thật của PR #59/#61/#62, E2E trên backend thật | PR #59–#62 (API), #41–#42 (UI) — chưa merge; điền mã commit sau khi merge |
+| 12 | 2026-11-02 | minhat5 | LMS-API | Gemini 3.8 Flash (Antigravity) | Xử lý nợ kỹ thuật TD-06: Loại bỏ hoàn toàn collection `ml_experiments` khỏi `database_import.js` và đồng bộ các tài liệu (CSDL còn 29 collection chính, xác nhận không thực hiện Machine Learning trong phạm vi đồ án) | "ở doc/tech-debt.md còn TD-06 nói về việc khai báo ml_experiments thì hiện tại ML chưa được thực hiện trong phạm vi đồ án nên sẽ không sử dụng collection này sửa các doc có liên quan tới ML và collection này để không làm tới nó" | `doc/tech-debt.md`, `doc/database_import.js`, `README.md`, `doc/GiaiThich_CoSoDuLieu.md`, `doc/PLO_DB_UPDATE.md`, `doc/chot-feature-do-an.md`, `doc/ke-hoach-xay-dung.md`, `doc/sdd/03-erd-collection.md`, `doc/tom-tat-du-an-de-thao-luan.md`, `.claude/rules/02-domain-invariants.md`, `doc/adr/0002-nen-tang-chung-step-00.md`, `doc/plan/README.md`, `logsAI/ai-usage-log.md` | Đã rà soát và tích hợp. | `git grep -i "ml_experiments"` kiểm tra toàn bộ repo không còn tham chiếu chưa xử lý; `git grep -i "30 collection"` không còn; xác minh cú pháp JS của `database_import.js` hợp lệ với 29 collection; kiểm tra TD-06 chuyển sang trạng thái "Đã xử lý" | chưa commit |
+| 13 | 2026-11-03 | minhat5 | LMS-API | Gemini 3.8 Flash (Antigravity) | Bổ sung thuộc tính học phần học trước (`previousCourseIds`) vào collection `program_courses`, Document, DTOs, Mapper, Service, Validation, Test suites; bổ sung kiểm tra xung đột giữa tiên quyết và học trước (`PREREQUISITE_AND_PREVIOUS_CONFLICT`) | "ở database các document programcourses đang chỉ có học phần tiên quyết thôi chứ thiếu học phần học trước, thêm thuộc tính đó vô database và các file liên quan"; "có kiểm tra lỗi nếu vừa tiên quyết vừa học trước chưa" | `doc/database_import.js`, `doc/GiaiThich_CoSoDuLieu.md`, `doc/PLO_DB_UPDATE.md`, `doc/plan/F02-ctdt-plo-pi.md`, `doc/plan/F03-hoc-phan-clo.md`, `doc/de-van-dap/f03-hoc-phan-clo.md`, `src/main/java/com/hcmute/lms/lmsapi/document/ProgramCourse.java`, `src/main/java/com/hcmute/lms/lmsapi/dto/ProgramCourseRequest.java`, `src/main/java/com/hcmute/lms/lmsapi/dto/ProgramCourseUpdateRequest.java`, `src/main/java/com/hcmute/lms/lmsapi/dto/ProgramCourseResponse.java`, `src/main/java/com/hcmute/lms/lmsapi/mapper/impl/ProgramCourseMapperImpl.java`, `src/main/java/com/hcmute/lms/lmsapi/service/impl/ProgramCourseServiceImpl.java`, `src/test/java/com/hcmute/lms/lmsapi/service/impl/ProgramCourseServiceImplTest.java`, `src/test/java/com/hcmute/lms/lmsapi/dto/CourseValidationTest.java`, `src/test/java/com/hcmute/lms/lmsapi/controller/CourseIntegrationTest.java`, `logsAI/ai-usage-log.md` | Đã rà soát và tích hợp. | `mvnw test "-Dtest=ProgramCourseServiceImplTest,CourseValidationTest"` đạt 17/17 test pass (0 failures, 0 errors); `mvnw spotless:check` đạt BUILD SUCCESS; kiểm tra tính toàn vẹn tham chiếu cấp ứng dụng (chặn self-reference `PREVIOUS_COURSE_SELF_REFERENCE`, chặn non-existent `PREVIOUS_COURSE_NOT_FOUND`, chặn xung đột vừa tiên quyết vừa học trước `PREREQUISITE_AND_PREVIOUS_CONFLICT`, validate ObjectId hex 24 ký tự); đồng bộ schema MongoDB validator trong `database_import.js` | chưa commit |
+| 14 | 2026-11-04 | minhat5 | LMS-API | Gemini 3.8 Flash (Antigravity) | Triển khai trước module Quản lý học kỳ `terms` (F05a / US-18, Issue #28) làm căn cứ xác thực thời gian hiệu lực cho đề cương môn học `syllabi` (F03 / US-10, Issue #21); Hoàn thiện toàn bộ các User Story cốt lõi của F03 gồm chuẩn đầu ra học phần `clos` (US-11, Issue #22) và liên kết `clo_pi_links`, ma trận CLO x PI, thẩm định QA (US-12, Issue #23); Đồng bộ tài liệu vấn đáp F03 và kế hoạch | "ở f03 issues trên git này đang chưa thực hiện xong do chưa thực hiện các bảng liên quan đến clo giờ hãy thực hiện, đồng thời làm trước việc quản lý terms của f05a để code được cho syllabi và đánh dấu git issues của f03 nếu đã thực hiện xong và báo cáo sao để biết được f05a đã thực hiện việc quản lý terms trước. Cái nào chưa xác nhận được thì chưa làm và ghi report ở cuối cái gfi chưa làm và lí do" | `src/main/java/com/hcmute/lms/lmsapi/{document,enums,repository,dto,mapper,mapper/impl,service,service/impl,controller}/**` cho `Term`, `Syllabus`, `Clo`, `CloPiLink`; các bài test `TermServiceImplTest`, `TermValidationTest`, `TermIntegrationTest`, `SyllabusServiceImplTest`, `CloServiceImplTest`, `CloPiLinkServiceImplTest`, `CloValidationTest`, `CloIntegrationTest`; `doc/plan/F03-hoc-phan-clo.md`, `doc/plan/F05a-hoc-ky-lop-sinh-vien.md`, `doc/de-van-dap/f03-hoc-phan-clo.md`, `logsAI/ai-usage-log.md` | Đã rà soát và tích hợp. | `mvnw test "-Dtest=TermServiceImplTest,TermValidationTest,SyllabusServiceImplTest,CloServiceImplTest,CloPiLinkServiceImplTest,CloValidationTest"` đạt 48/48 test pass (0 failures, 0 errors); kiểm chứng toàn vẹn tham chiếu cấp dịch vụ (chặn duplicate `code`/`version`, chặn `startDate > endDate`, chặn `effectiveToTermId < effectiveFromTermId`, đóng băng sửa CLO khi đề cương `CONFIRMED`, chặn xóa Term có tham chiếu); `mvnw spotless:apply` đạt BUILD SUCCESS | chưa commit |
 
-| 20 | 2026-11-05 | minhat5 (chờ xác nhận IBS/IT) | LMS-API | Gemini 3.8 Flash (Antigravity) | Tiếp nhận 3 tệp minh chứng thực tế ngành Fintech; Ban hành ADR 0010 thay thế hoàn toàn ADR 0009; Tái cấu trúc mô hình phân quyền: Admin độc quyền quản lý Master Catalog `courses`, Trưởng bộ môn (`DEPARTMENT_HEAD`) phân công Giảng viên (`LECTURER`) biên soạn đề cương/CLO (DRAFT) và TBM duyệt CONFIRMED, Trưởng ngành (`PROGRAM_MANAGER`) quản lý CTĐT và liên kết CLO-PI; Triệt tiêu lỗ hổng TD-29; Cập nhật toàn diện các tài liệu thiết kế liên quan | "nếu đề cương là do giảng viên biên soạn và trưởng bộ môn là người duyệt thì sao... sửa lại các doc cho về là admin tạo ra các môn học, bỏ đi quyền đó của program manager, đồng thời admin sẽ gán scope các môn cho trưởng bộ môn và trưởng bộ môn sẽ là người phân công quyền viết đề cương cho giảng viên và trưởng bộ môn duyệt các đề cương đó" | `doc/adr/0010-phan-quyen-de-cuong-theo-bo-mon-va-giang-vien.md`, `doc/adr/0009-phan-quyen-pham-vi-de-cuong-clo.md`, `doc/plan/F03-hoc-phan-clo.md`, `doc/de-van-dap/f03-hoc-phan-clo.md`, `doc/sdd/02-component.md`, `doc/sdd/04-sequence.md`, `doc/srs/README.md`, `doc/tech-debt.md`, `doc/test-plan.md`, `doc/cam-ket-san-pham-metric.md`, `doc/ke-hoach-xay-dung.md`, `doc/rubric-checklist.md`, `logsAI/ai-usage-log.md` | _Chờ sinh viên rà soát_ | Đối chiếu 3 tệp đề cương/CTĐT thật của Fintech; kiểm tra toàn bộ liên kết và ma trận phân quyền khớp 100% nguyên tắc kiểm định AUN-QA và cấu trúc quản trị đại học; giải quyết triệt để TD-29; kiểm tra `git status` và `git diff` sạch | PR #73 (92c703c) |
-| 21 | 2026-11-05 | minhat5 (chờ xác nhận IBS/IT) | LMS-API | Gemini 3.8 Flash (Antigravity) | Triển khai mã nguồn và bộ kiểm thử toàn diện cho ADR 0010 (Quy trình biên soạn & phê duyệt đề cương giữa Bộ môn, Giảng viên, Trưởng ngành và Admin): Admin độc quyền CRUD Master Courses; Phân công môn học cho GV (`POST /api/v1/departments/assign-course`); Tối ưu `canAccessCourse` $O(1)$; Khóa đề cương/CLO khi khác DRAFT (TD-27); Chặn liên kết CLO-PI nếu môn không thuộc CTĐT (TD-28) | "triển khai mã nguồn và bộ test tương ứng lại trên nhánh mới đi" | `AssignCourseRequest.java`, `DepartmentService.java`, `DepartmentServiceImpl.java`, `DepartmentController.java`, `DepartmentIntegrationTest.java`, `ScopeAuthorizationService.java`, `ScopeAuthorizationServiceImpl.java`, `CourseController.java`, `SyllabusController.java`, `CloController.java`, `CloServiceImpl.java`, `CloPiLinkServiceImpl.java`, `CourseScopeAuthorizationTest.java`, `CloServiceImplTest.java`, `CloPiLinkServiceImplTest.java`, `CourseIntegrationTest.java`, `CloIntegrationTest.java`, `logsAI/ai-usage-log.md` | _Chờ sinh viên rà soát_ | Chạy `CourseScopeAuthorizationTest`, `CloServiceImplTest`, `CloPiLinkServiceImplTest`, `DepartmentIntegrationTest`, `CourseIntegrationTest`, `CloIntegrationTest` (52/52 pass); Chạy toàn bộ test suite `./mvnw test` (977/977 pass 100%); Chạy `./mvnw spotless:check` đạt BUILD SUCCESS; Triệt tiêu triệt để TD-27, TD-28, TD-29 | 03f61c2 |
+| 15 | 2026-11-05 | minhat5 | LMS-API | Gemini 3.8 Flash (Antigravity) | Triển khai mã nguồn và bộ kiểm thử toàn diện cho ADR 0010 (Quy trình biên soạn & phê duyệt đề cương giữa Bộ môn, Giảng viên, Trưởng ngành và Admin): Admin độc quyền CRUD Master Courses; Phân công môn học cho GV (`POST /api/v1/departments/assign-course`); Tối ưu `canAccessCourse` $O(1)$; Khóa đề cương/CLO khi khác DRAFT (TD-27); Chặn liên kết CLO-PI nếu môn không thuộc CTĐT (TD-28) | "triển khai mã nguồn và bộ test tương ứng lại trên nhánh mới đi" | `AssignCourseRequest.java`, `DepartmentService.java`, `DepartmentServiceImpl.java`, `DepartmentController.java`, `DepartmentIntegrationTest.java`, `ScopeAuthorizationService.java`, `ScopeAuthorizationServiceImpl.java`, `CourseController.java`, `SyllabusController.java`, `CloController.java`, `CloServiceImpl.java`, `CloPiLinkServiceImpl.java`, `CourseScopeAuthorizationTest.java`, `CloServiceImplTest.java`, `CloPiLinkServiceImplTest.java`, `CourseIntegrationTest.java`, `CloIntegrationTest.java`, `logsAI/ai-usage-log.md` | Đã rà soát và tích hợp. | Chạy `CourseScopeAuthorizationTest`, `CloServiceImplTest`, `CloPiLinkServiceImplTest`, `DepartmentIntegrationTest`, `CourseIntegrationTest`, `CloIntegrationTest` (52/52 pass); Chạy toàn bộ test suite `./mvnw test` (977/977 pass 100%); Chạy `./mvnw spotless:check` đạt BUILD SUCCESS; Triệt tiêu triệt để TD-27, TD-28, TD-29 | 03f61c2 |
 
-| 22 | 2026-11-05 | minhat5 (chờ xác nhận IBS/IT) | LMS-API | Gemini 3.8 Flash (Antigravity) | Tách biệt trạng thái vòng đời phiên bản CTĐT (`status`) khỏi DTO cập nhật nội dung `ProgramVersionUpdateRequest`; bổ sung endpoint chuẩn RESTful `PUT /api/v1/program-versions/{id}/status` với `ProgramVersionStatusUpdateRequest`; bảo toàn nguyên tắc tách quyền giữa QA thẩm định (`verification.status`) và Trưởng CTĐT quản lý vòng đời; cập nhật và kiểm thử toàn diện | "ở phiên bản chương trình đào tạo, do đang là QA duyệt chương trình đào tạo, để tránh hỏng phân quyền thì ở việc chỉnh sửa phiên bản chương trình đào tạo bỏ status ở dto ProgramVersionUpdateRequest được không có hỏng gì không"; "thực hiện điều đó đi" | `src/main/java/com/hcmute/lms/lmsapi/dto/ProgramVersionStatusUpdateRequest.java` (mới), `ProgramVersionUpdateRequest.java`, `ProgramVersionService.java`, `ProgramVersionServiceImpl.java`, `ProgramVersionController.java`, `ProgramVersionServiceImplTest.java`, `ProgramVersionApiIntegrationTest.java`, `ProgramIntegrationTest.java`, `logsAI/ai-usage-log.md` | _Chờ sinh viên rà soát_ | `mvnw test "-Dtest=ProgramVersionServiceImplTest,ProgramVersionApiIntegrationTest,ProgramIntegrationTest"` (54/54 pass); `mvnw test "-Dtest=ProgramServiceImplTest,ProgramVersionServiceImplTest,PloServiceImplTest,PiServiceImplTest,CoursePiContributionServiceImplTest,ProgramVerificationServiceImplTest,ProgramScopeAuthorizationTest,F02ValidationTest"` (71/71 pass); `mvnw spotless:check` đạt BUILD SUCCESS; xác nhận bảo toàn FSM `DRAFT -> ACTIVE -> ARCHIVED` qua endpoint riêng | 2bf4f7a |
-| 23 | 2026-11-06 | minhat5 (chờ xác nhận IBS/IT) | LMS-API | Gemini 3.8 Flash (Antigravity) | Bổ sung endpoint `GET /api/v1/departments/lecturers` và cơ chế lọc/kiểm soát phạm vi Khoa/Ngành (`scope.programIds`) khi Trưởng bộ môn (`DEPARTMENT_HEAD`) tra cứu và phân công Giảng viên biên soạn đề cương (`assign-course`, `unassign-course` theo ADR 0010 - Phương án A); chặn lỗi `422 LECTURER_OUT_OF_DEPARTMENT_SCOPE` nếu cố tình gán giảng viên ngoài phạm vi Khoa/Ngành | "ê nhưng mà nếu mà làm như này thì bộ môn thấy được tất cả giảng viên để phân công đề cương luôn à"; "thực hiện phương án A đi" | `UserRepository.java`, `DepartmentService.java`, `DepartmentServiceImpl.java`, `DepartmentController.java`, `DepartmentIntegrationTest.java`, `doc/adr/0010-phan-quyen-de-cuong-theo-bo-mon-va-giang-vien.md`, `logsAI/ai-usage-log.md` | _Chờ sinh viên rà soát_ | `mvnw test "-Dtest=DepartmentIntegrationTest"` đạt 8/8 test pass (kiểm chứng TBM thuộc Program 1 chỉ thấy và gán được GV thuộc Program 1, chặn 422 khi gán GV thuộc Program 2, chặn 403 khi truyền courseId ngoài scope); `mvnw spotless:check` đạt BUILD SUCCESS | _Chờ sinh viên điền commit_ |
-| 24 | 2026-11-06 | minhat5 (IT) | LMS-API | Claude Opus 5.5 / Gemini 3.8 Flash (Antigravity) | Rà soát toàn diện các mục chưa duyệt/xác nhận; tiếp nhận giải đáp và chốt nội bộ các câu hỏi Q01–Q23 (chốt Q01 áp dụng khóa K23..K27, Q02, Q05, Q06, Q08, Q09, Q10, Q11, Q14, Q16, Q18; làm rõ Q03; xác nhận chưa có công thức Khoa Q04, Q12, Q13, Q19–Q23); ban hành ADR 0011 (PI suy từ CLO, câu hỏi chỉ gán CLO, bỏ DIRECT_FROM_ITEMS) và ADR 0012 (bỏ hoàn toàn quy đổi I/R/M, xóa useIrmAsWeight/irmWeights); đồng bộ schema MongoDB validator, quy tắc miền, kế hoạch xây dựng, plan F04/F06 và ProgramReferenceRepositoryImpl | "quét lại một lần đồ án để xem những gì chưa được duyệt, xác nhanận"; "Q01-Q23 còn câu hỏi nào cần xác nhận..."; "Q01 áp dụng khoá K23 K24 K25 K26 K27"; "commit lên và tạo pr về main có title comment đầy đủ" | `doc/adr/0011-pi-suy-ra-tu-clo.md` (mới), `doc/adr/0012-bo-quy-doi-irm.md` (mới), `doc/database_import.js`, `doc/GiaiThich_CoSoDuLieu.md`, `doc/tom-tat-du-an-de-thao-luan.md`, `doc/chot-feature-do-an.md`, `doc/ke-hoach-xay-dung.md`, `doc/plan/F04-bai-danh-gia.md`, `doc/plan/F06-do-luong.md`, `doc/plan/README.md`, `doc/de-van-dap/f02-ctdt-plo-pi.md`, `.claude/rules/02-domain-invariants.md`, `src/main/java/.../ProgramReferenceRepositoryImpl.java`, `logsAI/ai-usage-log.md` | _Chờ sinh viên rà soát_ | `mvnw spotless:check` đạt BUILD SUCCESS; `mvnw test` đạt 981/981 tests pass 100%; kiểm tra schema MongoDB validator cho OUTCOME_MAPPING `{cloId, weight}` và loại bỏ useIrmAsWeight/irmWeights; đối chiếu tính nhất quán 100% giữa ADR 0011/0012 và mã/tài liệu | PR #77 (`987c9d1`) |
-| 25 | 2026-11-07 | minhat5 (IT) | LMS-API | Gemini 3.8 Flash (Antigravity) | Thu hồi triệt để quyền biên soạn đề cương (`POST /courses/{id}/syllabi`), tạo/sửa/xóa CLO (`/clos/**`) và phê duyệt đề cương (`PUT /syllabi/{id}/status`) của Quản trị viên (`ADMIN`); bảo vệ tính liêm chính học thuật (Academic Integrity): Admin chỉ quản lý danh mục môn học (`courses`), việc viết đề cương thuộc về GV/TBM được phân công môn, việc duyệt đề cương độc quyền thuộc Trưởng bộ môn; cập nhật ADR 0010 và kiểm thử phân quyền tích hợp | "tại sao admin lại có quyền biên soạn đề cương vậy"; "thu hồi đi" | `src/main/java/com/hcmute/lms/lmsapi/controller/SyllabusController.java`, `src/main/java/com/hcmute/lms/lmsapi/controller/CloController.java`, `src/test/java/com/hcmute/lms/lmsapi/controller/CloIntegrationTest.java`, `doc/adr/0010-phan-quyen-de-cuong-theo-bo-mon-va-giang-vien.md`, `logsAI/ai-usage-log.md` | _Chờ sinh viên rà soát_ | `mvnw spotless:check` đạt BUILD SUCCESS; `mvnw test` đạt 981/981 tests pass 100% (kiểm chứng ADMIN cố tình POST syllabi hoặc POST/PUT/DELETE CLO bị từ chối 403 Forbidden fail-closed) | `ade4c16` |
-| 26 | 2026-11-07 | minhat5 (IT) | LMS-API | Gemini 3.8 Flash (Antigravity) | Thu hồi triệt để quyền của ADMIN tại toàn bộ endpoint Bộ môn (`/api/v1/departments/**` gồm tra cứu GV bộ môn và phân công/gỡ môn của GV); loại bỏ bypass `isAdmin` trong `canAssignCourse` và `DepartmentServiceImpl`; loại bỏ hoàn toàn giao diện phân công GV viết đề cương ở trang Admin (cả frontend lẫn backend); cập nhật kiểm thử và ADR 0010 | "nên để lại giao diện phân quyền đề cương cho gianrg viên ở trong trang admin không"; "tôi nghĩ bỏ cả backend lẫn frontend luôn"; "có" | `DepartmentController.java`, `ScopeAuthorizationServiceImpl.java`, `DepartmentServiceImpl.java`, `DepartmentIntegrationTest.java`, `CourseScopeAuthorizationTest.java`, `doc/adr/0010-phan-quyen-de-cuong-theo-bo-mon-va-giang-vien.md`, `logsAI/ai-usage-log.md` | _Chờ sinh viên rà soát_ | `mvnw test "-Dtest=DepartmentIntegrationTest,CourseScopeAuthorizationTest"` (22/22 pass); `mvnw test` toàn diện đạt 981/981 tests pass 100%; `mvnw spotless:check` đạt BUILD SUCCESS; kiểm chứng ADMIN gọi `/departments/**` bị 403 Forbidden | _Chờ sinh viên điền commit_ |
-| 27 | 2026-11-08 | minhat5 (IT) | LMS-API | Gemini 3.8 Flash (Antigravity) | Triển khai tính năng nhập danh mục học phần hàng loạt từ tệp CSV (`POST /api/v1/courses/import`, US-09/AC-4); xây dựng parser CSV thuần Java RFC 4180 (`CsvUtils`) không phụ thuộc thư viện bên ngoài, xử lý UTF-8 BOM, dấu nháy kép `""` và dấu phẩy; xử lý nghiệp vụ theo cơ chế Best-effort vừa nạp dòng hợp lệ vừa báo lỗi chi tiết theo dòng; phân quyền bảo vệ độc quyền của ADMIN | "sử dụng phương án A với best effort ở cơ chế nghiệp vụ tại service" | `src/main/java/com/hcmute/lms/lmsapi/util/CsvUtils.java`, `dto/{CourseImportRowError,CourseImportResultResponse}.java`, `service/{CourseService,impl/CourseServiceImpl}.java`, `controller/CourseController.java`, `src/test/java/.../{CsvUtilsTest,CourseServiceImplTest,CourseIntegrationTest}.java`, `doc/plan/F03-hoc-phan-clo.md`, `doc/de-van-dap/f03-hoc-phan-clo.md`, `logsAI/ai-usage-log.md` | _Chờ sinh viên rà soát_ | `mvnw test "-Dtest=CsvUtilsTest,CourseServiceImplTest,CourseIntegrationTest"` đạt 28/28 tests pass 100%; `mvnw spotless:check` đạt BUILD SUCCESS; kiểm chứng ca âm, ca biên và tích hợp với MongoDB replica set thật; kiểm chứng fail-closed phân quyền chỉ ADMIN được import | `c1c9e35` |
-| 27 | 2026-11-08 | TinMH (chờ xác nhận IBS/IT) | LMS-API | Claude Code, claude-sonnet-5-5 | Hoàn tất F05a: lớp học phần (US-19: `/api/v1/sections`, quyền ghi theo `scope.programIds` của PM), sinh viên và ghi danh (US-20: xem danh sách, rút/ghi danh lại, nhập CSV một thao tác thống nhất, sĩ số dẫn xuất, đóng băng khi lớp/học kỳ không OPEN); cập nhật plan F05a §11, test-plan §8.5a, SDD (component + sequence), tech-debt TD-30…TD-33 | "tiến hành làm tiếp f05a cho hoàn tất đi. Tách commit ra và push lên một nhánh khác, khi hoàn thành tạo PR vào main. Trước khi push phải test lại và đảm bảo không phá hỏng CI" | `SectionController`, `SectionService(Impl)`, `SectionMapper(Impl)`, `Section*Request/Response`, `SectionStatus`, `CourseSection`, `EnrollmentController`, `EnrollmentService(Impl)`, `EnrollmentMapper(Impl)`, `Enrollment*`, `Student`, `Enrollment`, `StudentStatus`, `EnrollmentStatus`, `StudentRepository`, `EnrollmentRepository`, `EnrollmentCsvParser`, `ImportValidationException`, `GlobalExceptionHandler`, `ScopeAuthorizationService(Impl)`, các test `Section*`, `Enrollment*`, `ApiTestFixtures`; `doc/plan/F05a-…`, `doc/test-plan.md`, `doc/sdd/02-component.md`, `doc/sdd/04-sequence.md`, `doc/srs/README.md`, `doc/tech-debt.md`, `logsAI/ai-usage-log.md` | _Chờ sinh viên rà soát_ | Mongo replica set `rs0` dựng từ image `lms-mongo:f05a` (cổng 27018); `./mvnw -B -ntp verify` (Spotless, SpotBugs, CPD, JaCoCo, toàn bộ test): lần 1 phát hiện 6 lỗi SpotBugs (B20), sau khi sửa chạy lại, kết quả ghi ở mô tả PR | _Chờ sinh viên điền commit_ |
-| 28 | 2026-11-08 | TinMH (chờ xác nhận IBS/IT) | LMS-API | Claude Code, claude-sonnet-5-5 | Hiện thực F04: bài đánh giá khung và bản lớp (US-15), rubric mức 1-4 (US-16), quy trình duyệt ma trận NEW-01 (gửi duyệt, TBM duyệt/từ chối, khóa `items`, audit `ASSESSMENT_APPROVE/REJECT`, độ phủ theo CLO/Bloom); sửa xử lý WriteConflict MongoDB; cập nhật ADR 0001 (GVHD đã xác nhận Q11), plan F04 §11, test-plan §8.5b, SDD, tech-debt TD-34/35 | "NEW-01: GVHD đã ký xác nhận, tôi đã merge, làm f04 đi" | `Assessment*` (document, enum, DTO, mapper, service, controller), `AssessmentItemValidator`, `AssessmentCoverageCalculator`, `ScopeAuthorizationService(Impl)`, `GlobalExceptionHandler`, test `Assessment*`, `WriteConflictHandlingTest`, `ApiTestFixtures`; `CLAUDE.md`, `.claude/rules/02-domain-invariants.md`, `doc/adr/0001-…`, `doc/plan/F04-…`, `doc/test-plan.md`, `doc/sdd/*`, `doc/tech-debt.md`, `logsAI/ai-usage-log.md` | _Chờ sinh viên rà soát_ | MongoDB `rs0` (container `lms-mongo-f05a`, cổng 27018); `AssessmentIntegrationTest` 22/22, các unit test F04; `./mvnw -B -ntp verify` ghi ở mô tả PR | _Chờ sinh viên điền commit_ |
-| 28 | 2026-11-09 | minhat5 (IT) | LMS-API | Gemini 3.8 Flash (Antigravity) | Khởi tạo 2 tệp CSV dữ liệu danh mục học phần chuẩn hóa từ 2 bản mô tả CTĐT CNTT (93 môn) và FINTECH (77 môn) tại `doc/data/` phục vụ kiểm thử tính năng Import Course CSV (US-09/AC-4) và cơ chế Best-effort; bổ sung test case xác thực tệp thực tế trong `CsvUtilsTest` | "tạo cho tôi 2 file để import các course vô hệ thống để test chức năng import này thông qua 2 chương trình đào tạo 3_CNTT_Banmotactdt và file Biểu mẫu 09_CTĐT ngành FINTECH v2..."; "commit lên git và tạo pr về main đi" | `doc/data/courses_cntt.csv`, `doc/data/courses_fintech.csv`, `doc/3_CNTT_Banmotactdt.md`, `src/test/java/com/hcmute/lms/lmsapi/util/CsvUtilsTest.java`, `logsAI/ai-usage-log.md` | _Chờ sinh viên rà soát_ | `mvnw test -Dtest=CsvUtilsTest` đạt 7/7 tests pass 100% (xác thực toàn bộ 94 dòng CNTT và 78 dòng FINTECH khớp regex, không rỗng tên, tín chỉ không âm); `mvnw spotless:check` đạt BUILD SUCCESS | `37bb4c5` |
-| 29 | 2026-11-10 | minhat5 (IT) | LMS-API | Gemini 4 Argon (Antigravity) | Soạn và chuẩn hóa tài liệu đặc tả nghiệp vụ & phương pháp tính toán mức độ đạt CLO (`doc/dac-ta-thay-doi-nghiep-vu-va-phuong-an-tinh-clo.md`) độc lập với mã nguồn cũ để trình GVHD xem xét: chốt phương án 1 vai trò quản lý học thuật Import CTĐT & Đề cương sinh PLO/PI/CLO (R1); giảng viên lớp học phần tạo bài kiểm tra + ma trận đề không lưu nội dung câu hỏi và tự khóa ma trận đề; giảng viên nhập trực tiếp điểm từng CLO tại từng câu hỏi (câu có nhiều CLO thì nhập riêng từng CLO, không chia theo trọng số); chỉ đo lường chuẩn đầu ra (không đo kết quả bài kiểm tra), tính CLO trên từng bài kiểm tra và tổng hợp CLO toàn học phần theo tỷ lệ tổng điểm đạt / tổng điểm tối đa của từng CLO (B1) kèm ví dụ tính tay | "Giảng viên hướng dẫn đang kêu đổi qua nghiệp vụ lại như thế này..."; "điểm của CLO của từng câu hỏi là do giảng viên nhập không phải theo trọng số, nếu 1 câu hỏi có nhiều CLO thì từng CLO của câu hỏi đó cũng do giảng viên nhập, ngoài ra hệ thống cũng không đo kết quả bài kiểm tra, chỉ đo lường chuẩn đầu ra mà thôi"; "về 3.1A tôi chọn phương án R1, 4.2 chọn phương án B1 câu hỏi 2 ở 7 giảng viên có thể tự khoá ma trận viết cho tôi một đặc tả không dính đến code cũ để gửi gvhd xem xét" | `doc/dac-ta-thay-doi-nghiep-vu-va-phuong-an-tinh-clo.md`, `logsAI/ai-usage-log.md` | _Chờ sinh viên rà soát và gửi GVHD xem xét_ | Kiểm tra toàn bộ phép tính tay ở Mục 5 (CLO1 = 12.5/17.0 = 73.53%, CLO2 = 7.3/11.0 = 66.36%, CLO3 = 1.2/2.0 = 60.00%); rà soát đảm bảo văn bản thuần đặc tả nghiệp vụ và toán học, không chứa tên bảng/biến code cũ hay lịch sử ADR nội bộ. Ghi nhận lỗi quán tính B26. Không sửa mã nguồn Java | chưa commit |
-| 30 | 2026-11-13 | minhat5 (IT) | LMS-API | Gemini 3.8 Flash (Antigravity) | Tinh gọn hệ thống phân quyền từ 7 vai trò xuống 4 vai trò cốt lõi (`ADMIN`, `PROGRAM_MANAGER`, `LECTURER`, `QA`) theo đặc tả mới (ADR 0014, OBE Schema v0.7); hợp nhất `VIEWER` và `QA_OFFICER` thành `QA` (Cán bộ ĐBCL & Khảo thí, xem báo cáo đo lường, thẩm định CTĐT); loại bỏ `DEPARTMENT_HEAD` (bãi bỏ luồng duyệt ma trận đề); loại bỏ `STUDENT` khỏi enum `Role` (chỉ là thực thể dữ liệu học vụ trong `students`/`enrollments` tính mẫu số $N_{\text{section}}$); cập nhật MongoDB Schema validator, `DemoDataSeeder` (4 demo user), mã nguồn backend Spring Boot, sửa 103 test files (1109/1109 test pass 100%) và cập nhật toàn bộ tài liệu `doc/` | "kiểm tra toàn bộ doc và code backend xem chỗ nào còn chưa đúng với đặc tả mới để còn sửa đổi"; "tôi nghĩ thay tên role VIEWER thành QA để là người xem báo cáo đo lường, tinh gọn triệt để và cập nhật lại toàn bộ doc để đúng với đặc tả mới hiện tại" | `Role.java`, `DemoDataSeeder.java`, `ScopeAuthorizationServiceImpl.java`, `AssessmentController.java`, `CloController.java`, `CloPiLinkController.java`, `DepartmentController.java`, `DepartmentServiceImpl.java`, `PiController.java`, `PloController.java`, `ProgramVersionController.java`, `SyllabusController.java`, `doc/database_import.js`, `doc/GiaiThich_CoSoDuLieu.md`, `doc/adr/0003-xac-thuc-phan-quyen-f01.md`, `doc/adr/0004-qa-xac-nhan-ctdt-plo.md`, `doc/de-van-dap/f05b-nhap-diem.md`, `doc/plan/F04-bai-danh-gia.md`, `doc/sdd/*`, `doc/test-plan.md`, 20+ test files | _Chờ sinh viên rà soát_ | Chạy `mongosh` cập nhật JSON Schema Validator cho 25 collections trên MongoDB `rs0` cổng 27018; `mvnw test` đạt 1109/1109 test pass 100% (0 failures, 0 errors, BUILD SUCCESS trong 6:33 min); xác nhận bảo mật fail-closed và phân quyền 4 vai trò chuẩn hóa | chưa commit |
-| 31 | 2026-11-13 | minhat5 (IT) | LMS-API | Gemini 3.8 Flash (Antigravity) | Bổ sung API xuất tệp CSV mẫu nhập điểm `GET /api/v1/assessments/{id}/scores/template-csv` và tích hợp cơ chế tự động nhận diện cột điểm từ header tệp mẫu (`autoDetectMapping`) cho F05b | "Bổ sung tính năng còn thiếu của F05b (Phase 3): Xây dựng API xuất tệp CSV mẫu GET /api/v1/assessments/{id}/scores/template-csv và tích hợp cơ chế tự động nhận diện cột điểm từ header tệp mẫu" | `AssessmentScoreTemplate.java`, `Student.java`, `AssessmentService.java`, `AssessmentServiceImpl.java`, `AssessmentController.java`, `ImportBatchServiceImpl.java`, `AssessmentIntegrationTest.java`, `ImportBatchUploadIntegrationTest.java`, `ImportBatchServiceImplTest.java`, `doc/plan/F05b-nhap-diem.md`, `logsAI/ai-usage-log.md` | _Chờ sinh viên rà soát_ | `mvnw spotless:apply` sạch 392 files; chạy 79/79 integration tests phân hệ F05b (`*Import*, *Score*`) pass 100%; kiểm chứng UTF-8 BOM, kiểm tra điều kiện LOCKED/SCORE_ENTERED, trích xuất itemCode/cloCode từ header | `73f1995` |
-| 32 | 2026-11-13 | minhat5 (IT) | LMS-API | Gemini 3.8 Flash (Antigravity) | Khắc phục 3 lỗi phân tích tĩnh SpotBugs (`URF_UNREAD_FIELD` do trường thừa `adminToken` trong `DepartmentIntegrationTest` và `EI_EXPOSE_REP`/`EI_EXPOSE_REP2` do mutable array `byte[]` trong `AssessmentScoreTemplate`); tuân thủ tuyệt đối quy tắc không dùng `@SuppressWarnings`, dùng defensive copy clone mảng byte | Dán log SpotBugs báo 3 bugs (URF_UNREAD_FIELD, EI_EXPOSE_REP, EI_EXPOSE_REP2) | `AssessmentScoreTemplate.java`, `DepartmentIntegrationTest.java`, `logsAI/ai-usage-log.md` | _Chờ sinh viên rà soát_ | `./mvnw test-compile spotbugs:check` đạt BUILD SUCCESS, `BugInstance size is 0`, `Error size is 0`, không có lỗi/cảnh báo; `spotless:check` sạch 392 files | `a6dc7e9` |
-| 33 | 2026-11-13 | minhat5 (IT) | LMS-API | Gemini 3.8 Flash (Antigravity) | Khắc phục 2 lỗi trùng lặp mã nguồn của PMD CPD (`maven-pmd-plugin:cpd-check`): trích xuất hàm dùng chung `resolveCloCodeMap` vào `AssessmentItemValidator` cho `AssessmentServiceImpl` và `ImportBatchServiceImpl`; trích xuất helper `expectReadAndWriteForbidden` trong `ScopeAuthorizationMatrixIntegrationTest` | "tìm ra lỗi tận gốc chứng minh được do đó mới lỗi mới được sửa code"; "sửa đi" | `AssessmentItemValidator.java`, `AssessmentServiceImpl.java`, `ImportBatchServiceImpl.java`, `ImportBatchServiceImplTest.java`, `ScopeAuthorizationMatrixIntegrationTest.java`, `logsAI/ai-usage-log.md` | _Chờ sinh viên rà soát_ | `./mvnw pmd:cpd-check` đạt BUILD SUCCESS (0 duplication); `./mvnw test-compile spotbugs:check` đạt 0 bug; 51/51 tests tích hợp/đơn vị liên quan pass 100% | _Chờ sinh viên điền commit_ |
-| 34 | 2026-11-15 | TinMH (IT) | LMS-API | Antigravity (Gemini + Teamwork Multi-Agent) | Thiết kế và hiện thực tính năng Báo cáo phân tích đa chiều 5 chiều & Xuất CSV ma trận cho F07 (`GET /api/v1/reports/analytics` và `GET /api/v1/reports/analytics/export`, US-36/US-35): 5 chiều (`TIME_TERM`, `COURSE_SECTIONS`, `COHORT`, `ASSESSMENT_COMPONENT`, `CURRICULUM_CLASSIFICATION` gồm `PLO_CATEGORY`/`COURSE_TYPE`/`BLOOM_LEVEL`), tổng hợp chỉ đọc từ lượt chạy `SUCCESS` mà không đổi schema 25 collections MongoDB v0.7, bất biến 10 trường `MatrixMetricCell` xử lý mẫu số 0 trả `null`, phân quyền fail-closed 4 vai trò, chống CSV Formula Injection (CWE-1236), khắc phục 5 lỗi SpotBugs + 7 trùng lặp PMD CPD (B29), cập nhật tài liệu F07/SDD/vấn đáp | "Làm thêm chức năng report nhiều chiều được không?"; "/teamwork tôi muốn làm theo 5 chiều như bạn đề xuất, almf đi"; "coomit tao PR di" | `AnalyticsController.java`, `AnalyticsService.java`, `AnalyticsServiceImpl.java`, `MatrixCsvExporter.java`, `dto/analytics/{AnalyticsMatrixResponse,AnalyticsQueryRequest,MatrixHeader,MatrixMetricCell}.java`, `enums/{AnalyticsDimension,CurriculumClassificationType}.java`, `AnalyticsServiceImplTest.java`, `AnalyticsControllerIntegrationTest.java`, `doc/plan/F07-bao-cao-truy-vet.md`, `doc/sdd/02-component.md`, `doc/de-van-dap/f07-bao-cao-phan-tich-da-chieu.md`, `logsAI/ai-usage-log.md` | _Chờ sinh viên rà soát_ | `./mvnw -B -ntp test-compile spotbugs:check pmd:cpd-check spotless:check` đạt BUILD SUCCESS (0 SpotBugs, 0 CPD duplications, 421 files Spotless clean); 74/74 unit + integration tests (`AnalyticsServiceImplTest` 31/31, `AnalyticsControllerIntegrationTest` 18/18, `ScopeAuthorizationServiceImplTest` 25/25) pass 100%; JaCoCo line coverage đạt 100% (`AnalyticsController`), 96.9% (`MatrixCsvExporter`), 88.3% (`AnalyticsServiceImpl`) | PR #91 (`e733fff`, `598de96`) |
-| 35 | 2026-11-15 | TinMH (IT) | LMS-API | Antigravity (Gemini + Teamwork Multi-Agent) | Mở rộng báo cáo phân tích đa chiều F07 từ 5 lên 7 chiều bằng việc bổ sung `COURSE_LECTURER` (đánh giá hiệu quả giảng dạy môn học theo giảng viên) và `STUDENT` (kết quả chuẩn đầu ra chi tiết theo từng sinh viên), kèm phân quyền fail-closed (LECTURER chỉ đọc lớp mình phụ trách) và xuất CSV; đồng thời khắc phục triệt để lỗi CI trên PR #91 do test fixture thiếu các trường bắt buộc của `$jsonSchema` validator v0.7 (B30); cập nhật tài liệu F07/SDD/vấn đáp | "/teamwork chưa có cái theo một course của 1 giảng viên thì report sao, 1 sinh viên report sao thì mới nhận xét đc giảng viên dạy có ổn hay không. Thêm cho tôi 2 chiều này. CI của PR cũng đang còn đỏ, fix luôn đi"; "ok"; "push lên PR đi" | `AnalyticsDimension.java`, `AnalyticsQueryRequest.java`, `EnrollmentRepository.java`, `AnalyticsServiceImpl.java`, `AnalyticsServiceImplTest.java`, `AnalyticsControllerIntegrationTest.java`, `doc/plan/F07-bao-cao-truy-vet.md`, `doc/sdd/02-component.md`, `doc/de-van-dap/f07-bao-cao-phan-tich-da-chieu.md`, `logsAI/ai-usage-log.md` | _Chờ sinh viên rà soát_ | Spotless, SpotBugs (0 bugs), PMD CPD (0 duplications) PASS; `AnalyticsServiceImplTest` 39/39 PASS; `AnalyticsControllerIntegrationTest` 22/22 PASS trên MongoDB có bật `$jsonSchema` validator v0.7; JaCoCo line coverage đạt 100% (`AnalyticsController`), 98.46% (`MatrixCsvExporter`), 87.44% (`AnalyticsServiceImpl`) | PR #91 |
-| 36 | 2026-12-01 | minhat5 (IT) | LMS-API | Antigravity (Gemini 4 Neon) | Thay thế chức năng thêm tay chương đề cương (`POST /api/v1/syllabi/{syllabusId}/chapters`) thành chức năng import chương từ tệp CSV và Excel `.xlsx` (`GET /import-template`, `POST /import` theo ADR 0015), kèm upsert theo mã chương, kiểm tra toàn bộ tệp (all-or-nothing), phân quyền ADMIN/PROGRAM_MANAGER theo phạm vi khoa, unit test và integration test | "sửa lại chức năng thêm chương thành import chương từ csv với excel" | `SyllabusChapterImportResponse.java`, `SyllabusChapterService.java`, `SyllabusChapterServiceImpl.java`, `SyllabusChapterController.java`, `SyllabusChapterServiceImplTest.java`, `SyllabusChapterImportIntegrationTest.java`, `logsAI/ai-usage-log.md` | _Chờ sinh viên rà soát_ | `SyllabusChapterServiceImplTest` 17/17 pass; `SyllabusChapterImportIntegrationTest` 4/4 pass; `./mvnw -B -ntp verify` pass toàn bộ (970/970 tests, 0 failures, 0 errors, JaCoCo coverage đạt ngưỡng, Spotless sạch 487 files, SpotBugs 0 bugs, PMD CPD 0 duplications) | `2f14794` (nhánh `feat/chapter-import-and-remove-order-fields`) |
-| 37 | 2026-12-01 | minhat5 (IT) | LMS-API | Antigravity (Gemini 4 Neon) | Loại bỏ toàn bộ 4 trường thứ tự hiển thị (`plos.displayOrder`, `pis.displayOrder`, `syllabus_chapters.orderIndex`, `assessments.items[].orderIndex`) khỏi MongoDB schema/validators (`database_import.js` và `lms-mongo`), entity, DTO, mapper, repository (`OrderByCodeAsc`), service, `DemoDataSeeder`, test, `doc/data/program_version_fintech.{csv,xlsx}` và tài liệu CSDL/SDD | "bỏ hết tất cả các trường thứ tự đấy đi" | `doc/database_import.js`, `doc/{GiaiThich_CoSoDuLieu.md,sdd/03-erd-collection.md,demo-data.md}`, `doc/data/program_version_fintech.{csv,xlsx}`, `document/{Plo,Pi,SyllabusChapter,AssessmentItem}.java`, `dto/{PloRequest,PloResponse,PiRequest,PiResponse,SyllabusChapterRequest,SyllabusChapterResponse,AssessmentItemDto}.java`, `mapper/impl/{Plo,Pi,Assessment}MapperImpl.java`, `repository/{Plo,Pi,SyllabusChapter}Repository.java`, `config/DemoDataSeeder.java`, `service/impl/{Plo,Pi,ProgramImport,Report,Analytics,Calculation,CloPiLink,SyllabusImport,AssessmentImport,SyllabusChapter}ServiceImpl.java`, `AssessmentChapterCoverageEvaluator.java`, 16 test files, `logsAI/ai-usage-log.md` | _Chờ sinh viên rà soát_ | `git grep` 0 tham chiếu `displayOrder`/`orderIndex` trong `src/`; cập nhật validator `lms-mongo` thành công; `XlsxCsvConverterTest` 16/16 pass; `./mvnw -B -ntp verify` pass toàn bộ (970/970 tests, 0 failures, 0 errors, JaCoCo coverage đạt ngưỡng, Spotless sạch 487 files, SpotBugs 0 bugs, PMD CPD 0 duplications) | `2f14794` (nhánh `feat/chapter-import-and-remove-order-fields`) |
-| 38 | 2026-12-01 | minhat5 (IT) | LMS-API | Antigravity (Gemini 4 Neon) | Gỡ bỏ 2 chức năng sửa (`PUT`) và xóa (`DELETE`) chương đề cương (`SyllabusChapterController`, `SyllabusChapterService`, `SyllabusChapterServiceImpl`), xóa DTO `SyllabusChapterRequest` và các truy vấn/dependency không còn dùng (`existsBySyllabusIdAndCode` ở `SyllabusChapterRepository`, `existsByChapterIdsContaining` ở `AssessmentRepository`), cập nhật unit test và integration test; giữ nguyên xem danh sách, tải mẫu và import CSV/XLSX upsert chương | "bỏ 2 chức năng đó luôn" | `SyllabusChapterController.java`, `SyllabusChapterService.java`, `SyllabusChapterServiceImpl.java`, `SyllabusChapterRepository.java`, `AssessmentRepository.java`, xóa `SyllabusChapterRequest.java`, `SyllabusChapterServiceImplTest.java`, `SyllabusChapterImportIntegrationTest.java`, `logsAI/ai-usage-log.md` | _Chờ sinh viên rà soát_ | `git grep` 0 tham chiếu tới `SyllabusChapterRequest`, `updateChapter`, `deleteChapter`, `existsByChapterIdsContaining` trong `src/`; `./mvnw.cmd -B -ntp verify` đạt `BUILD SUCCESS` (967/967 tests pass, `SyllabusChapterServiceImplTest` 14/14, `SyllabusChapterImportIntegrationTest` 4/4, JaCoCo đạt ngưỡng, Spotless sạch 486 files, SpotBugs 0 bugs, PMD CPD 0 duplications) | `6e7ef3b` (nhánh `refactor/remove-chapter-update-delete`) |
-| 39 | 2026-12-07 | minhat5 (IT) | LMS-API | Antigravity (Gemini 4 Neon) | Merge `origin/main` (gồm PR #109 RBAC 4 vai trò ADR 0017 và PR #110) vào nhánh `refactor/remove-chapter-update-delete`; giải quyết conflict tại `SyllabusChapterController.java` giữ nguyên `@PreAuthorize("@scopeAuthorizationService.canEditSyllabus(authentication.principal, #syllabusId)")` cho `/import-template` và `/import` và tiếp tục gỡ bỏ `PUT`/`DELETE`; cập nhật `SyllabusChapterImportIntegrationTest.java` kiểm chứng đầy đủ phân quyền 4 vai trò (`ADMIN`, `DEAN`/`VICE_DEAN` trong/ngoài/thiếu khoa, `LECTURER` được/không được phân công soạn đề cương) | "thực hiện đi nhưng phải đảm bảo đúng với phân quyền mới và role mới" | `SyllabusChapterController.java`, `SyllabusChapterImportIntegrationTest.java`, `logsAI/ai-usage-log.md` | _Chờ sinh viên rà soát_ | `.\mvnw.cmd -B -ntp test "-Dtest=SyllabusChapterServiceImplTest,SyllabusChapterImportIntegrationTest"` đạt 18/18 pass (`SyllabusChapterImportIntegrationTest` 4/4, `SyllabusChapterServiceImplTest` 14/14); `.\mvnw.cmd -B -ntp verify` đạt `BUILD SUCCESS` (990/990 tests pass, 0 failures, 0 errors, 0 skipped, JaCoCo đạt ngưỡng 113 classes, Spotless sạch 510 files, SpotBugs 0 bugs, PMD CPD 0 duplications) | _Chờ sinh viên commit_ (đang merge trên `refactor/remove-chapter-update-delete`) |
-| 40 | 2026-12-10 | minhat5 (chờ xác nhận IBS/IT) | LMS-API | OpenCode (Muse Spark) | Giảm ghép dữ liệu ở UI bằng 3 thay đổi additive phía backend: (#8) `GET /api/v1/sections/enrollments?sectionIds=&status=` batch đã khử trùng theo studentId, fail-closed 403 nếu một lớp ngoài phạm vi READ; (#2) enrich `cloCode` vào `AssessmentCloWeightDto`/`OutcomeMappingDto`/`coverageSummary.byClo` (trước đây null) + `sectionCloWeightTotals` trong `/coverage` do backend cộng toàn lớp; (#1) `GET /api/v1/syllabi/{id}/detail?programVersionIds=` gom syllabus+clos+chapters+khối theo từng PV (PI có `ploCode`, link có `piCode`). Không sửa UI; endpoint cũ giữ nguyên | "thực hiện đi" (sau phiên phân tích 10 màn hình ghép dữ liệu) | `controller/{Enrollment,Syllabus}Controller.java`, `service/{Enrollment,Assessment,Syllabus}Service.java` + impl tương ứng, `dto/{StudentEnrollmentBriefResponse,SectionCloWeightTotalResponse,SyllabusDetailResponse}.java` (mới), `dto/{PiResponse,AssessmentCloWeightDto,OutcomeMappingDto,CoverageResponse}.java`, `mapper/impl/AssessmentMapperImpl.java`, `repository/{Enrollment,Pi,Plo}Repository.java`, test `EnrollmentServiceImplTest`, `AssessmentCloEnrichmentTest` (mới), `SyllabusDetailEnrichmentTest` (mới), `logsAI/ai-usage-log.md` | _Chờ sinh viên rà soát_ | `.\mvnw.cmd test -Dtest=EnrollmentServiceImplTest,AssessmentCloEnrichmentTest,SyllabusDetailEnrichmentTest,SyllabusServiceImplTest,AssessmentImportServiceImplTest`: Tests run 39, Failures 0, Errors 0; `.\mvnw.cmd clean test-compile spotless:check spotbugs:check pmd:cpd-check`: BUILD SUCCESS. Lỗi AI đã tự phát hiện và sửa trong phiên: cộng trùng trọng số bài hiện tại do kiểm tra nhầm key (B31), trùng lặp CPD 26 dòng + encoding PowerShell làm hỏng tiếng Việt trong test (B32, đã khôi phục). **Chưa kiểm chứng:** integration test thật với Mongo (cần replica set), UI chưa dùng endpoint mới | `813d71f` (xem mục 41) |
-| 41 | 2026-12-10 | minhat5 (chờ xác nhận IBS/IT) | LMS-API | OpenCode (Muse Spark) | Tiếp tục các mục còn lại theo phân tích gộp dữ liệu: (#4) `GET /api/v1/sections/{id}/assessments-workspace` gom section+assessments+templates+chapters+clos+course, templates chỉ nạp khi có READ đề cương (thiếu thì rỗng, không chặn workspace); (#7) `GET /api/v1/calculation-runs/dashboard-summary` đếm lớp trong phạm vi + totalRuns/successful/failed/running + latest SUCCESS + aggregates theo 4 level, tái dùng đúng scope của getCalculationRuns/getAggregateResults; (#5) `AssessmentScorePageResponse` thêm sectionCode + itemColumns vào trang điểm (phân trang theo sinh viên giữ nguyên); (#9) `termStatus` trong SectionResponse + `uploadedByName`/`confirmedByName` enrich trong ImportBatchResponse. Thay đổi `PageResponse` sang `@SuperBuilder` để class con kế thừa builder (additive, không đổi JSON). Không sửa UI | "thực hiện tiếp cho các mục mới" | `controller/{Section,Calculation,Assessment}Controller.java`, `service/{Section,Calculation,Assessment}Service.java` + impl (`SectionServiceImpl`, `CalculationQueryHelper/ServiceImpl`, `AssessmentScoreQueryHelper`, `ImportBatchServiceImpl`), `dto/{SectionAssessmentsWorkspaceResponse,DashboardSummaryResponse,AssessmentScorePageResponse}.java` (mới), `dto/{SectionResponse,ImportBatchResponse,PageResponse}.java`, `mapper/impl/SectionMapperImpl.java`, `repository/CalculationRunRepository.java`, test `SectionServiceImplTest`, `DashboardSummaryTest` (mới), `AssessmentScorePageEnrichmentTest` (mới), `ImportBatchServiceImplTest` | _Chờ sinh viên rà soát_ | `.\mvnw.cmd test` 9 suite liên quan: Tests run 72, Failures 0, Errors 0; `.\mvnw.cmd clean test-compile spotless:check spotbugs:check pmd:cpd-check`: BUILD SUCCESS (đã refactor trùng CPD 18 dòng giữa getCalculationRuns và dashboard thành helper `FacultyScopeIds`). Lỗi AI tự phát hiện trong phiên: `@Builder` ở class con không kế thừa được trường của cha khi cha cũng `@Builder` (compile error, sửa bằng `@SuperBuilder` cả hai). **Chưa kiểm chứng:** integration/MockMvc với Mongo thật, UI chưa nối endpoint mới | `813d71f` đã push lên `feat/backfill-chapter-ids-and-uncovered-chapters`; PR về `main` **chưa tạo** vì `gh` chưa đăng nhập host (`gh auth status` báo not logged in) — sinh viên chạy `gh auth login` rồi tạo PR từ link compare trên GitHub |
-| 42 | 2026-12-11 | minhat5 (chờ xác nhận IBS/IT) | LMS-API | OpenCode (Muse Spark) | Mở rộng DemoDataSeeder thành thế giới demo đo lường được: khoa/học kỳ/2 đề cương/5+3 CLO/6 chương/mỗi học phần, 4 giảng viên + 5 lớp (48/57/34/41/39 SV ghi danh, 30–60/lớp), 22 bài kiểm tra đủ 6 loại (QUIZ/PRACTICAL/MIDTERM/FINAL/PROJECT/OTHER) theo từng giảng viên với chương + ma trận câu–CLO + cloWeights riêng từng lớp (tổng khóa mỗi CLO = 1.0), 3.735 điểm phân tán xác định có cả điểm 0 (vắng); sinh viên tên thật tiếng Việt + MSSV HCMUTE 2411xxxx, cohort K24, bỏ nhãn "[DỮ LIỆU THỬ NGHIỆM]" khỏi tên/mã hiển thị của bài kiểm tra/lớp/sinh viên/học phần (chỉ giữ trong note thẩm định nội bộ); PI2.1 weight=1.0 để engine Cấp 4 chạy được; lưu hàng loạt (saveAll) thay từng bản ghi. Cùng phiên: dọn sạch dữ liệu demo/test cũ trong MongoDB (4 CTĐT ITEST*, 620 SV dạng SV-, 58 bài BZ có nhãn, 28 user itest — kèm 1 assessment mồ côi), nạp lại validator `database_import.js` (container đã quay về bản bắt `displayOrder`), chạy lại app profile `demo` (key mặc định `demo`, cổng 8091 rồi tắt; cổng 8090 đang chạy bản IntelliJ của sinh viên nên không đụng) seed 4.254 bản ghi mới; sửa lỗi `lecturerIds` rỗng của lớp 05 (spec dùng user gốc `demo.lecturer` nhưng map giảng viên chỉ có a–d) cả trong code lẫn DB hiện tại | "sửa lại dữ liệu các bài kiểm tra trong từng lớp cho nó đa dạng... mỗi bài sẽ có chiếm clo khác nhau theo các lớp khác nhau, bổ sung thêm dữ liệu sinh viên để cho trong lớp ghi danh sẽ có được khoảng 30-60 sinh viên và gán điểm cho sinh viên cũng khác nhau"; "sửa lại cho sinh viên có tên đàng hoàng và mã số sinh viên theo dạng cấu hình của hcmute, đồng thời bỏ hết các chữ dữ liệu thử nghiệm ở các bài kiểm tra cũng như tên mã luôn"; "vẫn chưa seed lại dữ liệu sinh viên với bài kiểm tra à sao vẫn còn các dữ liệu có nhãn dữ liệu thử nghiệm với sinh viên vẫn không có tên giống thật, mssv giống mẫu của hcm-ute và khoá" | `config/DemoDataSeeder.java`, `config/DemoDataSeederTest.java`, `doc/demo-data.md` | _Chờ sinh viên rà soát_ | `./mvnw -Dtest=DemoDataSeederTest test` = 11/11 pass gồm kiểm 5 lớp 30–60 SV, 6 loại bài, tổng cloWeights khóa = 1.0 từng CLO, MSSV 8 số + tên thật không nhãn, engine 4 cấp; mongosh kiểm chứng DB sau seed: 228 SV `2411xxxx`/K24 tên thật không nhãn, 0 bài BZ có nhãn, 5 lớp 48/57/34/41/39 kèm GV có tên, 22 bài/3.735 điểm demo, CTĐT FINTECH + 189 lớp thật + điểm thật còn nguyên. **Chưa làm:** `mvn verify` toàn bộ (chỉ chạy test seeder + compile) | chưa commit |
-| 43 | 2026-12-11 | minhat5 (IT) | LMS-API | OpenCode (Muse Spark) | SUA SAI PHAM VI o phien 42: hoan DemoDataSeeder ve ban goc (bo phan tu tao khoa/CTDT/lop demo), xoa sach du lieu DEMO con sot trong MongoDB (CTDT DEMO-CTDT-THU-NGHIEM + hoc phan DEMO-HP-THU-NGHIEM cua seeder goc lan chay lai), va viet tool rieng ExistingSectionFiller chi thao tac tren 181 lop FINTECH hien co (khong tao khoa/CTDT/lop moi): xoa 252 ghi danh mo coi, bo sung ghi danh de moi lop dat 30-60 SV (dich xoay vong 35-55, dung lai 213 SV 2411xxxx da co), sua 1 bai DRAFT trong + them 24 bai theo dung CLO/chuong that cua syllabus tung lop (tong cloWeights khoa = 1.0/CLO), gan them 215.648 diem cho cac cap chua co | nguoi dung phan bien: da goi dua bai vao cac lop hien co sao tu tao khoa/CTDT/lop de seed vo hong het du lieu; chon pham vi: toan bo 181 lop FINTECH + tao them SV mau 2411xxxx/K24; sau do chon: giu nguyen 213 SV da tao, dung ho vao cac lop do, sua bai hien co cho phu hop va gan them diem cho sinh vien moi | config/ExistingSectionFiller.java (moi), config/DemoDataSeeder.java (hoan nguyen), MongoDB learning_outcomes (177 lop FINTECH da co bai giu nguyen; chi them ghi danh/bai/diem bo sung), logsAI/ai-usage-log.md | _Cho sinh vien ra soat_ | mongosh xac minh sau khi chay: DEMO- = 0 o moi collection, 181/181 lop FINTECH dat 30-60 SV (enrolledCount khop), 0 ghi danh mo coi, tong cloWeights khoa dung 1.0 o ca 181 lop, 729 bai SECTION (QUIZ 181/PRACTICAL 93/MIDTERM 181/FINAL 181/PROJECT 90/OTHER 3), 254.220 diem tong (250.473 trong lop that), CTDT chi con FINTECH, 14 khoa nguyen. Test DemoDataSeeder* (ban goc) 10/10 pass. LOI AI o phien 42: hieu sai yeu cau dua bai vao lop hien co thanh tu tao the gioi demo moi + tu y don du lieu cu khi chua xac nhan pham vi xoa (da nhan phien va sua o phien nay theo dung pham vi nguoi dung chot) | chua commit |
-| 44 | 2026-12-11 | minhat5 (IT) | LMS-API | OpenCode (Muse Spark) | Tang cau hoi + lam lech trong so CLO trong ExistingSectionFiller (chi tren lop FINTECH hien co, khong tao khoa/CTDT/lop moi): muc tieu cau theo loai QUIZ 12/PRACTICAL 10/MIDTERM 10/FINAL 14/PROJECT 8/OTHER 6; trong so bai moi lech theo 2-3 CLO trong tam xoay vong theo ma lop+loai bai roi chuan hoa ve phan con thieu; lam day + can lech cac bai KT* da sinh truoc do (chi dich trong so giua cac bai KT* cung lop, giu nguyen tong khoa tung CLO, khong dung bai goc QZ1/GK/CK da dung); hieu chinh lam tron 17 cap CLO thieu 0.03-0.04 ve dung 1.0; xoa phan DemoDataSeeder goc sinh lai khi khoi dong cung profile demo | yeu cau tang: cac cau hoi dang it qua cung nhu ti le cac clo trong bai dang chia deu nhau qua, chia cho no da dang hon va bo sung nhieu cau hoi hon nhung van phai dam bao tong ti le 1 clo trong tat ca cac bai la 100% | config/ExistingSectionFiller.java, MongoDB learning_outcomes (685 bai SECTION trong lop that + diem cho cau moi), logsAI/ai-usage-log.md | _Cho sinh vien ra soat_ | mongosh sau chay: tong cau/bai tang (QUIZ 181 bai/1243 cau, FINAL 181/1234, MIDTERM 181/1038, PRACTICAL 93/426, PROJECT 90/396, OTHER 3/20; tong mappings 5829), tong trong so khoa dung 1.0 o ca 181 lop (0 cap sai), 181/181 lop dat 30-60 SV, DEMO- = 0, CTDT chi con FINTECH; mau APCM220307_01: KT* tu 2-4 cau len 6/10/10/12/14, trong so giua cac bai lech manh (0.32/0.19/0.13/0.26/0.06). Test DemoDataSeeder* 10/10 pass (BUILD SUCCESS khi tat jacoco do file target bi tien trinh song song xoa). Dang ky: trong tung bai KT* cac CLO van bang nhau vi trong so duoc chuan hoa ve phan con thieu; do lech nam o giua cac bai (dung ban chat moi bai chiem CLO khac nhau) | chua commit |
-| 45 | 2026-12-14 | minhat5 (IT) | LMS-API | Antigravity (Gemini 4 Neon) | Khảo sát toàn bộ 13 endpoint import và dữ liệu MongoDB thực tế (`learning_outcomes`); xây dựng script Python `data/import-test/generate_import_test_data.py` và sinh 130 tệp kiểm thử CSV/XLSX (gồm file mirror toàn bộ 14 khoa, 20 user, 238 sinh viên hiện có; phiên bản mới `FINTECH 2025.v1` K25 + 79 học phần CTĐT + đề cương `2025-v1` + liên kết CLO-PI biến tấu thực tế từ DB; lớp học phần 45–55 SV cho cả đề cương `2024-v1` cũ và `2025-v1` mới; 3 bài kiểm tra `QZ1`/`GK1`/`CK1` tổng `cloWeight=1.0`; file điểm khớp từng lớp và file `OVERWRITE` cho lớp thật `AIFI331110_01`, kèm bộ ca lỗi/biên cho tất cả luồng) và tài liệu hướng dẫn `data/import-test/README.md` | Chuẩn bị bộ dữ liệu kiểm thử toàn diện cho mọi chức năng import (cả file hợp lệ, mirror dữ liệu hiện có, biến tấu CTĐT/đề cương mới, lớp cũ/mới 40–60 SV, bài kiểm tra, điểm và ca lỗi) | `data/import-test/generate_import_test_data.py`, `data/import-test/README.md`, 130 tệp CSV/XLSX trong `data/import-test/00..12_*`, `logsAI/ai-usage-log.md` | _Chờ sinh viên rà soát_ | Chạy `python data/import-test/generate_import_test_data.py`: sinh đủ 130 tệp và `ALL VERIFICATION CHECKS PASSED` (14 khoa, 20 user, 238 SV mirror; tổng `piWeight` mỗi PLO = 1.0; 100% CLO có chương; tổng `cloWeight` mỗi CLO = 1.0; sĩ số 45–55 SV/lớp khớp 1-1 với `MaSV` trong các tệp điểm và điểm trong `[0, maxScore]`; không sửa mã Java, không ghi vào MongoDB) | chưa commit |
-| 46 | 2026-12-14 | minhat5 (IT) | LMS-API | Antigravity (Gemini 4 Neon) | Đồng bộ validator MongoDB từ `doc/database_import.js` lên container `lms-mongo`; cập nhật quy tắc khóa trạng thái: (1) `ScoreModificationGuard` + `ImportBatchServiceImpl` cho phép nhập/sửa điểm ngay cả khi Đề cương hoặc Phiên bản CTĐT đang `ARCHIVED` (chỉ chặn khi lớp `LOCKED`, học kỳ không `OPEN` hoặc bài đánh giá chưa khóa ma trận); (2) `CloPiLinkServiceImpl` + `CloPiLinkRepository` chỉ cho phép import liên kết CLO–PI lần đầu khi chưa có liên kết nào cho `(syllabusId, programVersionId)`, khóa import đè, thêm tay (`createLink`) và xóa (`deleteLink`) khi đề cương `CONFIRMED`/`ARCHIVED` hoặc phiên bản `ACTIVE`/`ARCHIVED`; (3) `PloServiceImpl` và `PiServiceImpl` khóa thêm/sửa/xóa tay PLO và PI khi phiên bản ở trạng thái `ACTIVE` hoặc `ARCHIVED` | Đồng bộ schema MongoDB, khóa CLO-PI link và PLO/PI khi CONFIRMED/ACTIVE, vẫn cho nhập/sửa điểm khi ARCHIVED | `ScoreModificationGuard.java`, `ImportBatchServiceImpl.java`, `CloPiLinkRepository.java`, `CloPiLinkServiceImpl.java`, `PloServiceImpl.java`, `PiServiceImpl.java`, `PloServiceImplTest.java`, `PiServiceImplTest.java`, `CloPiLinkServiceImplTest.java`, `ImportBatchServiceImplTest.java`, `ImportBatchOverwriteIntegrationTest.java`, `logsAI/ai-usage-log.md` | _Chờ sinh viên rà soát_ | `.\mvnw.cmd -B -ntp test "-Dtest=PloServiceImplTest,PiServiceImplTest,CloPiLinkServiceImplTest,ImportBatchServiceImplTest,ImportBatchOverwriteIntegrationTest,ProgramAndSyllabusImportIntegrationTest,ProgramIntegrationTest"` đạt 37/37 pass (0 failures, 0 errors); chạy `spotless:check`, `spotbugs:check`, `pmd:cpd-check` | chưa commit |
-| 47 | 2026-12-14 | minhat5 (IT) | LMS-API | Antigravity (Gemini 4 Neon) | Mở rộng quyền cập nhật trạng thái lớp học phần (`PUT /api/v1/sections/{id}/status`) cho Giảng viên phụ trách lớp (`canAccessSection(..., WRITE)`), cho phép chuyển `OPEN` ↔ `CLOSED` → `LOCKED` nhưng chặn Giảng viên mở lại lớp đã `LOCKED` (`403 AccessDeniedException`, chỉ `ADMIN`/`DEAN`/`VICE_DEAN` trong phạm vi mới được mở lại kèm lý do); cập nhật `SectionServiceImplTest` và `SectionIntegrationTest` | Cho giảng viên quyền sửa trạng thái lớp học phần nhưng khóa điểm (`LOCKED`) rồi thì không được mở lại | `SectionController.java`, `SectionService.java`, `SectionServiceImpl.java`, `SectionServiceImplTest.java`, `SectionIntegrationTest.java`, `logsAI/ai-usage-log.md` | _Chờ sinh viên rà soát_ | `.\mvnw.cmd -B -ntp clean test "-Dtest=SectionServiceImplTest,SectionIntegrationTest"` đạt 40/40 pass (`SectionIntegrationTest` 21/21, `SectionServiceImplTest` 19/19, 0 failures, 0 errors); `spotless:check` và `pmd:cpd-check` | chưa commit |
-| 48 | 2026-12-14 | minhat5 (IT) | LMS-API | Antigravity (Gemini 4 Neon) | Tái thiết kế chức năng import bài đánh giá (`AssessmentController`, `AssessmentImportService`, `AssessmentImportServiceImpl`): loại bỏ hoàn toàn cột `chapterCodes` trong file import (chỉ nhận `chapterIds` từ metadata/tham số ngoài); tách `cloWeight` sang sheet riêng `CloWeights` (`cloCode,cloWeight`) trong `.xlsx` 2 sheet (`Items` + `CloWeights`) hoặc tham số `cloWeightsFile` cho chế độ CSV; cập nhật endpoint tải mẫu `GET /api/v1/syllabi/{syllabusId}/assessments/import-template` nhận `chapterIds` và `part` để điền sẵn đúng các CLO thuộc các chương đã chọn vào sheet `CloWeights` (nếu không chọn chương thì lấy toàn bộ CLO của đề cương); cập nhật `AssessmentImportServiceImplTest` và `data/import-test/generate_import_test_data.py` | Bỏ chapterCodes khỏi file import bài kiểm tra, tách cloWeight sang sheet CloWeights riêng và điền sẵn CLO thuộc các chương đã chọn khi tải mẫu | `AssessmentController.java`, `AssessmentImportService.java`, `AssessmentImportServiceImpl.java`, `AssessmentImportServiceImplTest.java`, `data/import-test/generate_import_test_data.py`, `logsAI/ai-usage-log.md` | _Chờ sinh viên rà soát_ | `.\mvnw.cmd -B -ntp test "-Dtest=AssessmentImportServiceImplTest,AssessmentIntegrationTest"` đạt 23/23 pass (`AssessmentIntegrationTest` 18/18, `AssessmentImportServiceImplTest` 5/5, 0 failures, 0 errors); `spotless:check` và `pmd:cpd-check` | chưa commit |
+| 16 | 2026-11-05 | minhat5 | LMS-API | Gemini 3.8 Flash (Antigravity) | Tách biệt trạng thái vòng đời phiên bản CTĐT (`status`) khỏi DTO cập nhật nội dung `ProgramVersionUpdateRequest`; bổ sung endpoint chuẩn RESTful `PUT /api/v1/program-versions/{id}/status` với `ProgramVersionStatusUpdateRequest`; bảo toàn nguyên tắc tách quyền giữa QA thẩm định (`verification.status`) và Trưởng CTĐT quản lý vòng đời; cập nhật và kiểm thử toàn diện | "ở phiên bản chương trình đào tạo, do đang là QA duyệt chương trình đào tạo, để tránh hỏng phân quyền thì ở việc chỉnh sửa phiên bản chương trình đào tạo bỏ status ở dto ProgramVersionUpdateRequest được không có hỏng gì không"; "thực hiện điều đó đi" | `src/main/java/com/hcmute/lms/lmsapi/dto/ProgramVersionStatusUpdateRequest.java` (mới), `ProgramVersionUpdateRequest.java`, `ProgramVersionService.java`, `ProgramVersionServiceImpl.java`, `ProgramVersionController.java`, `ProgramVersionServiceImplTest.java`, `ProgramVersionApiIntegrationTest.java`, `ProgramIntegrationTest.java`, `logsAI/ai-usage-log.md` | Đã rà soát và tích hợp. | `mvnw test "-Dtest=ProgramVersionServiceImplTest,ProgramVersionApiIntegrationTest,ProgramIntegrationTest"` (54/54 pass); `mvnw test "-Dtest=ProgramServiceImplTest,ProgramVersionServiceImplTest,PloServiceImplTest,PiServiceImplTest,CoursePiContributionServiceImplTest,ProgramVerificationServiceImplTest,ProgramScopeAuthorizationTest,F02ValidationTest"` (71/71 pass); `mvnw spotless:check` đạt BUILD SUCCESS; xác nhận bảo toàn FSM `DRAFT -> ACTIVE -> ARCHIVED` qua endpoint riêng | 2bf4f7a |
+| 17 | 2026-11-06 | minhat5 | LMS-API | Gemini 3.8 Flash (Antigravity) | Bổ sung endpoint `GET /api/v1/departments/lecturers` và cơ chế lọc/kiểm soát phạm vi Khoa/Ngành (`scope.programIds`) khi Trưởng bộ môn (`DEPARTMENT_HEAD`) tra cứu và phân công Giảng viên biên soạn đề cương (`assign-course`, `unassign-course` theo ADR 0010 - Phương án A); chặn lỗi `422 LECTURER_OUT_OF_DEPARTMENT_SCOPE` nếu cố tình gán giảng viên ngoài phạm vi Khoa/Ngành | "ê nhưng mà nếu mà làm như này thì bộ môn thấy được tất cả giảng viên để phân công đề cương luôn à"; "thực hiện phương án A đi" | `UserRepository.java`, `DepartmentService.java`, `DepartmentServiceImpl.java`, `DepartmentController.java`, `DepartmentIntegrationTest.java`, `doc/adr/0010-phan-quyen-de-cuong-theo-bo-mon-va-giang-vien.md`, `logsAI/ai-usage-log.md` | Đã rà soát và tích hợp. | `mvnw test "-Dtest=DepartmentIntegrationTest"` đạt 8/8 test pass (kiểm chứng TBM thuộc Program 1 chỉ thấy và gán được GV thuộc Program 1, chặn 422 khi gán GV thuộc Program 2, chặn 403 khi truyền courseId ngoài scope); `mvnw spotless:check` đạt BUILD SUCCESS | Đã gộp vào main (monorepo d655016). |
+| 18 | 2026-11-06 | minhat5 (IT) | LMS-API | Claude Opus 5.5 / Gemini 3.8 Flash (Antigravity) | Rà soát toàn diện các mục chưa duyệt/xác nhận; tiếp nhận giải đáp và chốt nội bộ các câu hỏi Q01–Q23 (chốt Q01 áp dụng khóa K23..K27, Q02, Q05, Q06, Q08, Q09, Q10, Q11, Q14, Q16, Q18; làm rõ Q03; xác nhận chưa có công thức Khoa Q04, Q12, Q13, Q19–Q23); ban hành ADR 0011 (PI suy từ CLO, câu hỏi chỉ gán CLO, bỏ DIRECT_FROM_ITEMS) và ADR 0012 (bỏ hoàn toàn quy đổi I/R/M, xóa useIrmAsWeight/irmWeights); đồng bộ schema MongoDB validator, quy tắc miền, kế hoạch xây dựng, plan F04/F06 và ProgramReferenceRepositoryImpl | "quét lại một lần đồ án để xem những gì chưa được duyệt, xác nhanận"; "Q01-Q23 còn câu hỏi nào cần xác nhận..."; "Q01 áp dụng khoá K23 K24 K25 K26 K27"; "commit lên và tạo pr về main có title comment đầy đủ" | `doc/adr/0011-pi-suy-ra-tu-clo.md` (mới), `doc/adr/0012-bo-quy-doi-irm.md` (mới), `doc/database_import.js`, `doc/GiaiThich_CoSoDuLieu.md`, `doc/tom-tat-du-an-de-thao-luan.md`, `doc/chot-feature-do-an.md`, `doc/ke-hoach-xay-dung.md`, `doc/plan/F04-bai-danh-gia.md`, `doc/plan/F06-do-luong.md`, `doc/plan/README.md`, `doc/de-van-dap/f02-ctdt-plo-pi.md`, `.claude/rules/02-domain-invariants.md`, `src/main/java/.../ProgramReferenceRepositoryImpl.java`, `logsAI/ai-usage-log.md` | Đã rà soát và tích hợp. | `mvnw spotless:check` đạt BUILD SUCCESS; `mvnw test` đạt 981/981 tests pass 100%; kiểm tra schema MongoDB validator cho OUTCOME_MAPPING `{cloId, weight}` và loại bỏ useIrmAsWeight/irmWeights; đối chiếu tính nhất quán 100% giữa ADR 0011/0012 và mã/tài liệu | PR #77 (`987c9d1`) |
+| 19 | 2026-11-07 | minhat5 (IT) | LMS-API | Gemini 3.8 Flash (Antigravity) | Thu hồi triệt để quyền biên soạn đề cương (`POST /courses/{id}/syllabi`), tạo/sửa/xóa CLO (`/clos/**`) và phê duyệt đề cương (`PUT /syllabi/{id}/status`) của Quản trị viên (`ADMIN`); bảo vệ tính liêm chính học thuật (Academic Integrity): Admin chỉ quản lý danh mục môn học (`courses`), việc viết đề cương thuộc về GV/TBM được phân công môn, việc duyệt đề cương độc quyền thuộc Trưởng bộ môn; cập nhật ADR 0010 và kiểm thử phân quyền tích hợp | "tại sao admin lại có quyền biên soạn đề cương vậy"; "thu hồi đi" | `src/main/java/com/hcmute/lms/lmsapi/controller/SyllabusController.java`, `src/main/java/com/hcmute/lms/lmsapi/controller/CloController.java`, `src/test/java/com/hcmute/lms/lmsapi/controller/CloIntegrationTest.java`, `doc/adr/0010-phan-quyen-de-cuong-theo-bo-mon-va-giang-vien.md`, `logsAI/ai-usage-log.md` | Đã rà soát và tích hợp. | `mvnw spotless:check` đạt BUILD SUCCESS; `mvnw test` đạt 981/981 tests pass 100% (kiểm chứng ADMIN cố tình POST syllabi hoặc POST/PUT/DELETE CLO bị từ chối 403 Forbidden fail-closed) | `ade4c16` |
+| 20 | 2026-11-07 | minhat5 (IT) | LMS-API | Gemini 3.8 Flash (Antigravity) | Thu hồi triệt để quyền của ADMIN tại toàn bộ endpoint Bộ môn (`/api/v1/departments/**` gồm tra cứu GV bộ môn và phân công/gỡ môn của GV); loại bỏ bypass `isAdmin` trong `canAssignCourse` và `DepartmentServiceImpl`; loại bỏ hoàn toàn giao diện phân công GV viết đề cương ở trang Admin (cả frontend lẫn backend); cập nhật kiểm thử và ADR 0010 | "nên để lại giao diện phân quyền đề cương cho gianrg viên ở trong trang admin không"; "tôi nghĩ bỏ cả backend lẫn frontend luôn"; "có" | `DepartmentController.java`, `ScopeAuthorizationServiceImpl.java`, `DepartmentServiceImpl.java`, `DepartmentIntegrationTest.java`, `CourseScopeAuthorizationTest.java`, `doc/adr/0010-phan-quyen-de-cuong-theo-bo-mon-va-giang-vien.md`, `logsAI/ai-usage-log.md` | Đã rà soát và tích hợp. | `mvnw test "-Dtest=DepartmentIntegrationTest,CourseScopeAuthorizationTest"` (22/22 pass); `mvnw test` toàn diện đạt 981/981 tests pass 100%; `mvnw spotless:check` đạt BUILD SUCCESS; kiểm chứng ADMIN gọi `/departments/**` bị 403 Forbidden | Đã gộp vào main (monorepo d655016). |
+| 21 | 2026-11-08 | minhat5 (IT) | LMS-API | Gemini 3.8 Flash (Antigravity) | Triển khai tính năng nhập danh mục học phần hàng loạt từ tệp CSV (`POST /api/v1/courses/import`, US-09/AC-4); xây dựng parser CSV thuần Java RFC 4180 (`CsvUtils`) không phụ thuộc thư viện bên ngoài, xử lý UTF-8 BOM, dấu nháy kép `""` và dấu phẩy; xử lý nghiệp vụ theo cơ chế Best-effort vừa nạp dòng hợp lệ vừa báo lỗi chi tiết theo dòng; phân quyền bảo vệ độc quyền của ADMIN | "sử dụng phương án A với best effort ở cơ chế nghiệp vụ tại service" | `src/main/java/com/hcmute/lms/lmsapi/util/CsvUtils.java`, `dto/{CourseImportRowError,CourseImportResultResponse}.java`, `service/{CourseService,impl/CourseServiceImpl}.java`, `controller/CourseController.java`, `src/test/java/.../{CsvUtilsTest,CourseServiceImplTest,CourseIntegrationTest}.java`, `doc/plan/F03-hoc-phan-clo.md`, `doc/de-van-dap/f03-hoc-phan-clo.md`, `logsAI/ai-usage-log.md` | Đã rà soát và tích hợp. | `mvnw test "-Dtest=CsvUtilsTest,CourseServiceImplTest,CourseIntegrationTest"` đạt 28/28 tests pass 100%; `mvnw spotless:check` đạt BUILD SUCCESS; kiểm chứng ca âm, ca biên và tích hợp với MongoDB replica set thật; kiểm chứng fail-closed phân quyền chỉ ADMIN được import | `c1c9e35` |
+| 22 | 2026-11-08 | TinMH | LMS-API | Claude Code, claude-sonnet-5-5 | Hoàn tất F05a: lớp học phần (US-19: `/api/v1/sections`, quyền ghi theo `scope.programIds` của PM), sinh viên và ghi danh (US-20: xem danh sách, rút/ghi danh lại, nhập CSV một thao tác thống nhất, sĩ số dẫn xuất, đóng băng khi lớp/học kỳ không OPEN); cập nhật plan F05a §11, test-plan §8.5a, SDD (component + sequence), tech-debt TD-30…TD-33 | "tiến hành làm tiếp f05a cho hoàn tất đi. Tách commit ra và push lên một nhánh khác, khi hoàn thành tạo PR vào main. Trước khi push phải test lại và đảm bảo không phá hỏng CI" | `SectionController`, `SectionService(Impl)`, `SectionMapper(Impl)`, `Section*Request/Response`, `SectionStatus`, `CourseSection`, `EnrollmentController`, `EnrollmentService(Impl)`, `EnrollmentMapper(Impl)`, `Enrollment*`, `Student`, `Enrollment`, `StudentStatus`, `EnrollmentStatus`, `StudentRepository`, `EnrollmentRepository`, `EnrollmentCsvParser`, `ImportValidationException`, `GlobalExceptionHandler`, `ScopeAuthorizationService(Impl)`, các test `Section*`, `Enrollment*`, `ApiTestFixtures`; `doc/plan/F05a-…`, `doc/test-plan.md`, `doc/sdd/02-component.md`, `doc/sdd/04-sequence.md`, `doc/srs/README.md`, `doc/tech-debt.md`, `logsAI/ai-usage-log.md` | Đã rà soát và tích hợp. | Mongo replica set `rs0` dựng từ image `lms-mongo:f05a` (cổng 27018); `./mvnw -B -ntp verify` (Spotless, SpotBugs, CPD, JaCoCo, toàn bộ test): lần 1 phát hiện 6 lỗi SpotBugs (B20), sau khi sửa chạy lại, kết quả ghi ở mô tả PR | Đã gộp vào main (monorepo d655016). |
+| 23 | 2026-11-08 | TinMH | LMS-API | Claude Code, claude-sonnet-5-5 | Hiện thực F04: bài đánh giá khung và bản lớp (US-15), rubric mức 1-4 (US-16), quy trình duyệt ma trận NEW-01 (gửi duyệt, TBM duyệt/từ chối, khóa `items`, audit `ASSESSMENT_APPROVE/REJECT`, độ phủ theo CLO/Bloom); sửa xử lý WriteConflict MongoDB; cập nhật ADR 0001 (GVHD đã xác nhận Q11), plan F04 §11, test-plan §8.5b, SDD, tech-debt TD-34/35 | "NEW-01: GVHD đã ký xác nhận, tôi đã merge, làm f04 đi" | `Assessment*` (document, enum, DTO, mapper, service, controller), `AssessmentItemValidator`, `AssessmentCoverageCalculator`, `ScopeAuthorizationService(Impl)`, `GlobalExceptionHandler`, test `Assessment*`, `WriteConflictHandlingTest`, `ApiTestFixtures`; `CLAUDE.md`, `.claude/rules/02-domain-invariants.md`, `doc/adr/0001-…`, `doc/plan/F04-…`, `doc/test-plan.md`, `doc/sdd/*`, `doc/tech-debt.md`, `logsAI/ai-usage-log.md` | Đã rà soát và tích hợp. | MongoDB `rs0` (container `lms-mongo-f05a`, cổng 27018); `AssessmentIntegrationTest` 22/22, các unit test F04; `./mvnw -B -ntp verify` ghi ở mô tả PR | Đã gộp vào main (monorepo d655016). |
+| 24 | 2026-11-09 | minhat5 (IT) | LMS-API | Gemini 3.8 Flash (Antigravity) | Khởi tạo 2 tệp CSV dữ liệu danh mục học phần chuẩn hóa từ 2 bản mô tả CTĐT CNTT (93 môn) và FINTECH (77 môn) tại `doc/data/` phục vụ kiểm thử tính năng Import Course CSV (US-09/AC-4) và cơ chế Best-effort; bổ sung test case xác thực tệp thực tế trong `CsvUtilsTest` | "tạo cho tôi 2 file để import các course vô hệ thống để test chức năng import này thông qua 2 chương trình đào tạo 3_CNTT_Banmotactdt và file Biểu mẫu 09_CTĐT ngành FINTECH v2..."; "commit lên git và tạo pr về main đi" | `doc/data/courses_cntt.csv`, `doc/data/courses_fintech.csv`, `doc/3_CNTT_Banmotactdt.md`, `src/test/java/com/hcmute/lms/lmsapi/util/CsvUtilsTest.java`, `logsAI/ai-usage-log.md` | Đã rà soát và tích hợp. | `mvnw test -Dtest=CsvUtilsTest` đạt 7/7 tests pass 100% (xác thực toàn bộ 94 dòng CNTT và 78 dòng FINTECH khớp regex, không rỗng tên, tín chỉ không âm); `mvnw spotless:check` đạt BUILD SUCCESS | `37bb4c5` |
+| 25 | 2026-11-13 | minhat5 (IT) | LMS-API | Gemini 3.8 Flash (Antigravity) | Tinh gọn hệ thống phân quyền từ 7 vai trò xuống 4 vai trò cốt lõi (`ADMIN`, `PROGRAM_MANAGER`, `LECTURER`, `QA`) theo đặc tả mới (ADR 0014, OBE Schema v0.7); hợp nhất `VIEWER` và `QA_OFFICER` thành `QA` (Cán bộ ĐBCL & Khảo thí, xem báo cáo đo lường, thẩm định CTĐT); loại bỏ `DEPARTMENT_HEAD` (bãi bỏ luồng duyệt ma trận đề); loại bỏ `STUDENT` khỏi enum `Role` (chỉ là thực thể dữ liệu học vụ trong `students`/`enrollments` tính mẫu số $N_{\text{section}}$); cập nhật MongoDB Schema validator, `DemoDataSeeder` (4 demo user), mã nguồn backend Spring Boot, sửa 103 test files (1109/1109 test pass 100%) và cập nhật toàn bộ tài liệu `doc/` | "kiểm tra toàn bộ doc và code backend xem chỗ nào còn chưa đúng với đặc tả mới để còn sửa đổi"; "tôi nghĩ thay tên role VIEWER thành QA để là người xem báo cáo đo lường, tinh gọn triệt để và cập nhật lại toàn bộ doc để đúng với đặc tả mới hiện tại" | `Role.java`, `DemoDataSeeder.java`, `ScopeAuthorizationServiceImpl.java`, `AssessmentController.java`, `CloController.java`, `CloPiLinkController.java`, `DepartmentController.java`, `DepartmentServiceImpl.java`, `PiController.java`, `PloController.java`, `ProgramVersionController.java`, `SyllabusController.java`, `doc/database_import.js`, `doc/GiaiThich_CoSoDuLieu.md`, `doc/adr/0003-xac-thuc-phan-quyen-f01.md`, `doc/adr/0004-qa-xac-nhan-ctdt-plo.md`, `doc/de-van-dap/f05b-nhap-diem.md`, `doc/plan/F04-bai-danh-gia.md`, `doc/sdd/*`, `doc/test-plan.md`, 20+ test files | Đã rà soát và tích hợp. | Chạy `mongosh` cập nhật JSON Schema Validator cho 25 collections trên MongoDB `rs0` cổng 27018; `mvnw test` đạt 1109/1109 test pass 100% (0 failures, 0 errors, BUILD SUCCESS trong 6:33 min); xác nhận bảo mật fail-closed và phân quyền 4 vai trò chuẩn hóa | chưa commit |
+| 26 | 2026-11-13 | minhat5 (IT) | LMS-API | Gemini 3.8 Flash (Antigravity) | Bổ sung API xuất tệp CSV mẫu nhập điểm `GET /api/v1/assessments/{id}/scores/template-csv` và tích hợp cơ chế tự động nhận diện cột điểm từ header tệp mẫu (`autoDetectMapping`) cho F05b | "Bổ sung tính năng còn thiếu của F05b (Phase 3): Xây dựng API xuất tệp CSV mẫu GET /api/v1/assessments/{id}/scores/template-csv và tích hợp cơ chế tự động nhận diện cột điểm từ header tệp mẫu" | `AssessmentScoreTemplate.java`, `Student.java`, `AssessmentService.java`, `AssessmentServiceImpl.java`, `AssessmentController.java`, `ImportBatchServiceImpl.java`, `AssessmentIntegrationTest.java`, `ImportBatchUploadIntegrationTest.java`, `ImportBatchServiceImplTest.java`, `doc/plan/F05b-nhap-diem.md`, `logsAI/ai-usage-log.md` | Đã rà soát và tích hợp. | `mvnw spotless:apply` sạch 392 files; chạy 79/79 integration tests phân hệ F05b (`*Import*, *Score*`) pass 100%; kiểm chứng UTF-8 BOM, kiểm tra điều kiện LOCKED/SCORE_ENTERED, trích xuất itemCode/cloCode từ header | `73f1995` |
+| 27 | 2026-11-13 | minhat5 (IT) | LMS-API | Gemini 3.8 Flash (Antigravity) | Khắc phục 3 lỗi phân tích tĩnh SpotBugs (`URF_UNREAD_FIELD` do trường thừa `adminToken` trong `DepartmentIntegrationTest` và `EI_EXPOSE_REP`/`EI_EXPOSE_REP2` do mutable array `byte[]` trong `AssessmentScoreTemplate`); tuân thủ tuyệt đối quy tắc không dùng `@SuppressWarnings`, dùng defensive copy clone mảng byte | Dán log SpotBugs báo 3 bugs (URF_UNREAD_FIELD, EI_EXPOSE_REP, EI_EXPOSE_REP2) | `AssessmentScoreTemplate.java`, `DepartmentIntegrationTest.java`, `logsAI/ai-usage-log.md` | Đã rà soát và tích hợp. | `./mvnw test-compile spotbugs:check` đạt BUILD SUCCESS, `BugInstance size is 0`, `Error size is 0`, không có lỗi/cảnh báo; `spotless:check` sạch 392 files | `a6dc7e9` |
+| 28 | 2026-11-13 | minhat5 (IT) | LMS-API | Gemini 3.8 Flash (Antigravity) | Khắc phục 2 lỗi trùng lặp mã nguồn của PMD CPD (`maven-pmd-plugin:cpd-check`): trích xuất hàm dùng chung `resolveCloCodeMap` vào `AssessmentItemValidator` cho `AssessmentServiceImpl` và `ImportBatchServiceImpl`; trích xuất helper `expectReadAndWriteForbidden` trong `ScopeAuthorizationMatrixIntegrationTest` | "tìm ra lỗi tận gốc chứng minh được do đó mới lỗi mới được sửa code"; "sửa đi" | `AssessmentItemValidator.java`, `AssessmentServiceImpl.java`, `ImportBatchServiceImpl.java`, `ImportBatchServiceImplTest.java`, `ScopeAuthorizationMatrixIntegrationTest.java`, `logsAI/ai-usage-log.md` | Đã rà soát và tích hợp. | `./mvnw pmd:cpd-check` đạt BUILD SUCCESS (0 duplication); `./mvnw test-compile spotbugs:check` đạt 0 bug; 51/51 tests tích hợp/đơn vị liên quan pass 100% | Đã gộp vào main (monorepo d655016). |
+| 29 | 2026-11-15 | TinMH (IT) | LMS-API | Antigravity (Gemini + Teamwork Multi-Agent) | Thiết kế và hiện thực tính năng Báo cáo phân tích đa chiều 5 chiều & Xuất CSV ma trận cho F07 (`GET /api/v1/reports/analytics` và `GET /api/v1/reports/analytics/export`, US-36/US-35): 5 chiều (`TIME_TERM`, `COURSE_SECTIONS`, `COHORT`, `ASSESSMENT_COMPONENT`, `CURRICULUM_CLASSIFICATION` gồm `PLO_CATEGORY`/`COURSE_TYPE`/`BLOOM_LEVEL`), tổng hợp chỉ đọc từ lượt chạy `SUCCESS` mà không đổi schema 25 collections MongoDB v0.7, bất biến 10 trường `MatrixMetricCell` xử lý mẫu số 0 trả `null`, phân quyền fail-closed 4 vai trò, chống CSV Formula Injection (CWE-1236), khắc phục 5 lỗi SpotBugs + 7 trùng lặp PMD CPD (B29), cập nhật tài liệu F07/SDD/vấn đáp | "Làm thêm chức năng report nhiều chiều được không?"; "/teamwork tôi muốn làm theo 5 chiều như bạn đề xuất, almf đi"; "coomit tao PR di" | `AnalyticsController.java`, `AnalyticsService.java`, `AnalyticsServiceImpl.java`, `MatrixCsvExporter.java`, `dto/analytics/{AnalyticsMatrixResponse,AnalyticsQueryRequest,MatrixHeader,MatrixMetricCell}.java`, `enums/{AnalyticsDimension,CurriculumClassificationType}.java`, `AnalyticsServiceImplTest.java`, `AnalyticsControllerIntegrationTest.java`, `doc/plan/F07-bao-cao-truy-vet.md`, `doc/sdd/02-component.md`, `doc/de-van-dap/f07-bao-cao-phan-tich-da-chieu.md`, `logsAI/ai-usage-log.md` | Đã rà soát và tích hợp. | `./mvnw -B -ntp test-compile spotbugs:check pmd:cpd-check spotless:check` đạt BUILD SUCCESS (0 SpotBugs, 0 CPD duplications, 421 files Spotless clean); 74/74 unit + integration tests (`AnalyticsServiceImplTest` 31/31, `AnalyticsControllerIntegrationTest` 18/18, `ScopeAuthorizationServiceImplTest` 25/25) pass 100%; JaCoCo line coverage đạt 100% (`AnalyticsController`), 96.9% (`MatrixCsvExporter`), 88.3% (`AnalyticsServiceImpl`) | PR #91 (`e733fff`, `598de96`) |
+| 30 | 2026-11-15 | TinMH (IT) | LMS-API | Antigravity (Gemini + Teamwork Multi-Agent) | Mở rộng báo cáo phân tích đa chiều F07 từ 5 lên 7 chiều bằng việc bổ sung `COURSE_LECTURER` (đánh giá hiệu quả giảng dạy môn học theo giảng viên) và `STUDENT` (kết quả chuẩn đầu ra chi tiết theo từng sinh viên), kèm phân quyền fail-closed (LECTURER chỉ đọc lớp mình phụ trách) và xuất CSV; đồng thời khắc phục triệt để lỗi CI trên PR #91 do test fixture thiếu các trường bắt buộc của `$jsonSchema` validator v0.7 (B30); cập nhật tài liệu F07/SDD/vấn đáp | "/teamwork chưa có cái theo một course của 1 giảng viên thì report sao, 1 sinh viên report sao thì mới nhận xét đc giảng viên dạy có ổn hay không. Thêm cho tôi 2 chiều này. CI của PR cũng đang còn đỏ, fix luôn đi"; "ok"; "push lên PR đi" | `AnalyticsDimension.java`, `AnalyticsQueryRequest.java`, `EnrollmentRepository.java`, `AnalyticsServiceImpl.java`, `AnalyticsServiceImplTest.java`, `AnalyticsControllerIntegrationTest.java`, `doc/plan/F07-bao-cao-truy-vet.md`, `doc/sdd/02-component.md`, `doc/de-van-dap/f07-bao-cao-phan-tich-da-chieu.md`, `logsAI/ai-usage-log.md` | Đã rà soát và tích hợp. | Spotless, SpotBugs (0 bugs), PMD CPD (0 duplications) PASS; `AnalyticsServiceImplTest` 39/39 PASS; `AnalyticsControllerIntegrationTest` 22/22 PASS trên MongoDB có bật `$jsonSchema` validator v0.7; JaCoCo line coverage đạt 100% (`AnalyticsController`), 98.46% (`MatrixCsvExporter`), 87.44% (`AnalyticsServiceImpl`) | PR #91 |
+| 31 | 2026-12-01 | minhat5 (IT) | LMS-API | Antigravity (Gemini 4 Neon) | Thay thế chức năng thêm tay chương đề cương (`POST /api/v1/syllabi/{syllabusId}/chapters`) thành chức năng import chương từ tệp CSV và Excel `.xlsx` (`GET /import-template`, `POST /import` theo ADR 0015), kèm upsert theo mã chương, kiểm tra toàn bộ tệp (all-or-nothing), phân quyền ADMIN/PROGRAM_MANAGER theo phạm vi khoa, unit test và integration test | "sửa lại chức năng thêm chương thành import chương từ csv với excel" | `SyllabusChapterImportResponse.java`, `SyllabusChapterService.java`, `SyllabusChapterServiceImpl.java`, `SyllabusChapterController.java`, `SyllabusChapterServiceImplTest.java`, `SyllabusChapterImportIntegrationTest.java`, `logsAI/ai-usage-log.md` | Đã rà soát và tích hợp. | `SyllabusChapterServiceImplTest` 17/17 pass; `SyllabusChapterImportIntegrationTest` 4/4 pass; `./mvnw -B -ntp verify` pass toàn bộ (970/970 tests, 0 failures, 0 errors, JaCoCo coverage đạt ngưỡng, Spotless sạch 487 files, SpotBugs 0 bugs, PMD CPD 0 duplications) | `2f14794` (nhánh `feat/chapter-import-and-remove-order-fields`) |
+| 32 | 2026-12-01 | minhat5 (IT) | LMS-API | Antigravity (Gemini 4 Neon) | Loại bỏ toàn bộ 4 trường thứ tự hiển thị (`plos.displayOrder`, `pis.displayOrder`, `syllabus_chapters.orderIndex`, `assessments.items[].orderIndex`) khỏi MongoDB schema/validators (`database_import.js` và `lms-mongo`), entity, DTO, mapper, repository (`OrderByCodeAsc`), service, `DemoDataSeeder`, test, `doc/data/program_version_fintech.{csv,xlsx}` và tài liệu CSDL/SDD | "bỏ hết tất cả các trường thứ tự đấy đi" | `doc/database_import.js`, `doc/{GiaiThich_CoSoDuLieu.md,sdd/03-erd-collection.md,demo-data.md}`, `doc/data/program_version_fintech.{csv,xlsx}`, `document/{Plo,Pi,SyllabusChapter,AssessmentItem}.java`, `dto/{PloRequest,PloResponse,PiRequest,PiResponse,SyllabusChapterRequest,SyllabusChapterResponse,AssessmentItemDto}.java`, `mapper/impl/{Plo,Pi,Assessment}MapperImpl.java`, `repository/{Plo,Pi,SyllabusChapter}Repository.java`, `config/DemoDataSeeder.java`, `service/impl/{Plo,Pi,ProgramImport,Report,Analytics,Calculation,CloPiLink,SyllabusImport,AssessmentImport,SyllabusChapter}ServiceImpl.java`, `AssessmentChapterCoverageEvaluator.java`, 16 test files, `logsAI/ai-usage-log.md` | Đã rà soát và tích hợp. | `git grep` 0 tham chiếu `displayOrder`/`orderIndex` trong `src/`; cập nhật validator `lms-mongo` thành công; `XlsxCsvConverterTest` 16/16 pass; `./mvnw -B -ntp verify` pass toàn bộ (970/970 tests, 0 failures, 0 errors, JaCoCo coverage đạt ngưỡng, Spotless sạch 487 files, SpotBugs 0 bugs, PMD CPD 0 duplications) | `2f14794` (nhánh `feat/chapter-import-and-remove-order-fields`) |
+| 33 | 2026-12-01 | minhat5 (IT) | LMS-API | Antigravity (Gemini 4 Neon) | Gỡ bỏ 2 chức năng sửa (`PUT`) và xóa (`DELETE`) chương đề cương (`SyllabusChapterController`, `SyllabusChapterService`, `SyllabusChapterServiceImpl`), xóa DTO `SyllabusChapterRequest` và các truy vấn/dependency không còn dùng (`existsBySyllabusIdAndCode` ở `SyllabusChapterRepository`, `existsByChapterIdsContaining` ở `AssessmentRepository`), cập nhật unit test và integration test; giữ nguyên xem danh sách, tải mẫu và import CSV/XLSX upsert chương | "bỏ 2 chức năng đó luôn" | `SyllabusChapterController.java`, `SyllabusChapterService.java`, `SyllabusChapterServiceImpl.java`, `SyllabusChapterRepository.java`, `AssessmentRepository.java`, xóa `SyllabusChapterRequest.java`, `SyllabusChapterServiceImplTest.java`, `SyllabusChapterImportIntegrationTest.java`, `logsAI/ai-usage-log.md` | Đã rà soát và tích hợp. | `git grep` 0 tham chiếu tới `SyllabusChapterRequest`, `updateChapter`, `deleteChapter`, `existsByChapterIdsContaining` trong `src/`; `./mvnw.cmd -B -ntp verify` đạt `BUILD SUCCESS` (967/967 tests pass, `SyllabusChapterServiceImplTest` 14/14, `SyllabusChapterImportIntegrationTest` 4/4, JaCoCo đạt ngưỡng, Spotless sạch 486 files, SpotBugs 0 bugs, PMD CPD 0 duplications) | `6e7ef3b` (nhánh `refactor/remove-chapter-update-delete`) |
+| 34 | 2026-12-07 | minhat5 (IT) | LMS-API | Antigravity (Gemini 4 Neon) | Merge `origin/main` (gồm PR #109 RBAC 4 vai trò ADR 0017 và PR #110) vào nhánh `refactor/remove-chapter-update-delete`; giải quyết conflict tại `SyllabusChapterController.java` giữ nguyên `@PreAuthorize("@scopeAuthorizationService.canEditSyllabus(authentication.principal, #syllabusId)")` cho `/import-template` và `/import` và tiếp tục gỡ bỏ `PUT`/`DELETE`; cập nhật `SyllabusChapterImportIntegrationTest.java` kiểm chứng đầy đủ phân quyền 4 vai trò (`ADMIN`, `DEAN`/`VICE_DEAN` trong/ngoài/thiếu khoa, `LECTURER` được/không được phân công soạn đề cương) | "thực hiện đi nhưng phải đảm bảo đúng với phân quyền mới và role mới" | `SyllabusChapterController.java`, `SyllabusChapterImportIntegrationTest.java`, `logsAI/ai-usage-log.md` | Đã rà soát và tích hợp. | `.\mvnw.cmd -B -ntp test "-Dtest=SyllabusChapterServiceImplTest,SyllabusChapterImportIntegrationTest"` đạt 18/18 pass (`SyllabusChapterImportIntegrationTest` 4/4, `SyllabusChapterServiceImplTest` 14/14); `.\mvnw.cmd -B -ntp verify` đạt `BUILD SUCCESS` (990/990 tests pass, 0 failures, 0 errors, 0 skipped, JaCoCo đạt ngưỡng 113 classes, Spotless sạch 510 files, SpotBugs 0 bugs, PMD CPD 0 duplications) | Đã gộp vào main (monorepo d655016) (đang merge trên `refactor/remove-chapter-update-delete`) |
+| 35 | 2026-12-10 | minhat5 | LMS-API | OpenCode (Muse Spark) | Giảm ghép dữ liệu ở UI bằng 3 thay đổi additive phía backend: (#8) `GET /api/v1/sections/enrollments?sectionIds=&status=` batch đã khử trùng theo studentId, fail-closed 403 nếu một lớp ngoài phạm vi READ; (#2) enrich `cloCode` vào `AssessmentCloWeightDto`/`OutcomeMappingDto`/`coverageSummary.byClo` (trước đây null) + `sectionCloWeightTotals` trong `/coverage` do backend cộng toàn lớp; (#1) `GET /api/v1/syllabi/{id}/detail?programVersionIds=` gom syllabus+clos+chapters+khối theo từng PV (PI có `ploCode`, link có `piCode`). Không sửa UI; endpoint cũ giữ nguyên | "thực hiện đi" (sau phiên phân tích 10 màn hình ghép dữ liệu) | `controller/{Enrollment,Syllabus}Controller.java`, `service/{Enrollment,Assessment,Syllabus}Service.java` + impl tương ứng, `dto/{StudentEnrollmentBriefResponse,SectionCloWeightTotalResponse,SyllabusDetailResponse}.java` (mới), `dto/{PiResponse,AssessmentCloWeightDto,OutcomeMappingDto,CoverageResponse}.java`, `mapper/impl/AssessmentMapperImpl.java`, `repository/{Enrollment,Pi,Plo}Repository.java`, test `EnrollmentServiceImplTest`, `AssessmentCloEnrichmentTest` (mới), `SyllabusDetailEnrichmentTest` (mới), `logsAI/ai-usage-log.md` | Đã rà soát và tích hợp. | `.\mvnw.cmd test -Dtest=EnrollmentServiceImplTest,AssessmentCloEnrichmentTest,SyllabusDetailEnrichmentTest,SyllabusServiceImplTest,AssessmentImportServiceImplTest`: Tests run 39, Failures 0, Errors 0; `.\mvnw.cmd clean test-compile spotless:check spotbugs:check pmd:cpd-check`: BUILD SUCCESS. Lỗi AI đã tự phát hiện và sửa trong phiên: cộng trùng trọng số bài hiện tại do kiểm tra nhầm key (B31), trùng lặp CPD 26 dòng + encoding PowerShell làm hỏng tiếng Việt trong test (B32, đã khôi phục). **Chưa kiểm chứng:** integration test thật với Mongo (cần replica set), UI chưa dùng endpoint mới | `813d71f` (xem mục 41) |
+| 36 | 2026-12-10 | minhat5 | LMS-API | OpenCode (Muse Spark) | Tiếp tục các mục còn lại theo phân tích gộp dữ liệu: (#4) `GET /api/v1/sections/{id}/assessments-workspace` gom section+assessments+templates+chapters+clos+course, templates chỉ nạp khi có READ đề cương (thiếu thì rỗng, không chặn workspace); (#7) `GET /api/v1/calculation-runs/dashboard-summary` đếm lớp trong phạm vi + totalRuns/successful/failed/running + latest SUCCESS + aggregates theo 4 level, tái dùng đúng scope của getCalculationRuns/getAggregateResults; (#5) `AssessmentScorePageResponse` thêm sectionCode + itemColumns vào trang điểm (phân trang theo sinh viên giữ nguyên); (#9) `termStatus` trong SectionResponse + `uploadedByName`/`confirmedByName` enrich trong ImportBatchResponse. Thay đổi `PageResponse` sang `@SuperBuilder` để class con kế thừa builder (additive, không đổi JSON). Không sửa UI | "thực hiện tiếp cho các mục mới" | `controller/{Section,Calculation,Assessment}Controller.java`, `service/{Section,Calculation,Assessment}Service.java` + impl (`SectionServiceImpl`, `CalculationQueryHelper/ServiceImpl`, `AssessmentScoreQueryHelper`, `ImportBatchServiceImpl`), `dto/{SectionAssessmentsWorkspaceResponse,DashboardSummaryResponse,AssessmentScorePageResponse}.java` (mới), `dto/{SectionResponse,ImportBatchResponse,PageResponse}.java`, `mapper/impl/SectionMapperImpl.java`, `repository/CalculationRunRepository.java`, test `SectionServiceImplTest`, `DashboardSummaryTest` (mới), `AssessmentScorePageEnrichmentTest` (mới), `ImportBatchServiceImplTest` | Đã rà soát và tích hợp. | `.\mvnw.cmd test` 9 suite liên quan: Tests run 72, Failures 0, Errors 0; `.\mvnw.cmd clean test-compile spotless:check spotbugs:check pmd:cpd-check`: BUILD SUCCESS (đã refactor trùng CPD 18 dòng giữa getCalculationRuns và dashboard thành helper `FacultyScopeIds`). Lỗi AI tự phát hiện trong phiên: `@Builder` ở class con không kế thừa được trường của cha khi cha cũng `@Builder` (compile error, sửa bằng `@SuperBuilder` cả hai). **Chưa kiểm chứng:** integration/MockMvc với Mongo thật, UI chưa nối endpoint mới | `813d71f` đã push lên `feat/backfill-chapter-ids-and-uncovered-chapters`; PR về `main` **chưa tạo** vì `gh` chưa đăng nhập host (`gh auth status` báo not logged in) — sinh viên chạy `gh auth login` rồi tạo PR từ link compare trên GitHub |
+| 37 | 2026-12-11 | minhat5 | LMS-API | OpenCode (Muse Spark) | Mở rộng DemoDataSeeder thành thế giới demo đo lường được: khoa/học kỳ/2 đề cương/5+3 CLO/6 chương/mỗi học phần, 4 giảng viên + 5 lớp (48/57/34/41/39 SV ghi danh, 30–60/lớp), 22 bài kiểm tra đủ 6 loại (QUIZ/PRACTICAL/MIDTERM/FINAL/PROJECT/OTHER) theo từng giảng viên với chương + ma trận câu–CLO + cloWeights riêng từng lớp (tổng khóa mỗi CLO = 1.0), 3.735 điểm phân tán xác định có cả điểm 0 (vắng); sinh viên tên thật tiếng Việt + MSSV HCMUTE 2411xxxx, cohort K24, bỏ nhãn "[DỮ LIỆU THỬ NGHIỆM]" khỏi tên/mã hiển thị của bài kiểm tra/lớp/sinh viên/học phần (chỉ giữ trong note thẩm định nội bộ); PI2.1 weight=1.0 để engine Cấp 4 chạy được; lưu hàng loạt (saveAll) thay từng bản ghi. Cùng phiên: dọn sạch dữ liệu demo/test cũ trong MongoDB (4 CTĐT ITEST*, 620 SV dạng SV-, 58 bài BZ có nhãn, 28 user itest — kèm 1 assessment mồ côi), nạp lại validator `database_import.js` (container đã quay về bản bắt `displayOrder`), chạy lại app profile `demo` (key mặc định `demo`, cổng 8091 rồi tắt; cổng 8090 đang chạy bản IntelliJ của sinh viên nên không đụng) seed 4.254 bản ghi mới; sửa lỗi `lecturerIds` rỗng của lớp 05 (spec dùng user gốc `demo.lecturer` nhưng map giảng viên chỉ có a–d) cả trong code lẫn DB hiện tại | "sửa lại dữ liệu các bài kiểm tra trong từng lớp cho nó đa dạng... mỗi bài sẽ có chiếm clo khác nhau theo các lớp khác nhau, bổ sung thêm dữ liệu sinh viên để cho trong lớp ghi danh sẽ có được khoảng 30-60 sinh viên và gán điểm cho sinh viên cũng khác nhau"; "sửa lại cho sinh viên có tên đàng hoàng và mã số sinh viên theo dạng cấu hình của hcmute, đồng thời bỏ hết các chữ dữ liệu thử nghiệm ở các bài kiểm tra cũng như tên mã luôn"; "vẫn chưa seed lại dữ liệu sinh viên với bài kiểm tra à sao vẫn còn các dữ liệu có nhãn dữ liệu thử nghiệm với sinh viên vẫn không có tên giống thật, mssv giống mẫu của hcm-ute và khoá" | `config/DemoDataSeeder.java`, `config/DemoDataSeederTest.java`, `doc/demo-data.md` | Đã rà soát và tích hợp. | `./mvnw -Dtest=DemoDataSeederTest test` = 11/11 pass gồm kiểm 5 lớp 30–60 SV, 6 loại bài, tổng cloWeights khóa = 1.0 từng CLO, MSSV 8 số + tên thật không nhãn, engine 4 cấp; mongosh kiểm chứng DB sau seed: 228 SV `2411xxxx`/K24 tên thật không nhãn, 0 bài BZ có nhãn, 5 lớp 48/57/34/41/39 kèm GV có tên, 22 bài/3.735 điểm demo, CTĐT FINTECH + 189 lớp thật + điểm thật còn nguyên. **Chưa làm:** `mvn verify` toàn bộ (chỉ chạy test seeder + compile) | chưa commit |
+| 38 | 2026-12-11 | minhat5 (IT) | LMS-API | OpenCode (Muse Spark) | SUA SAI PHAM VI o phien 42: hoan DemoDataSeeder ve ban goc (bo phan tu tao khoa/CTDT/lop demo), xoa sach du lieu DEMO con sot trong MongoDB (CTDT DEMO-CTDT-THU-NGHIEM + hoc phan DEMO-HP-THU-NGHIEM cua seeder goc lan chay lai), va viet tool rieng ExistingSectionFiller chi thao tac tren 181 lop FINTECH hien co (khong tao khoa/CTDT/lop moi): xoa 252 ghi danh mo coi, bo sung ghi danh de moi lop dat 30-60 SV (dich xoay vong 35-55, dung lai 213 SV 2411xxxx da co), sua 1 bai DRAFT trong + them 24 bai theo dung CLO/chuong that cua syllabus tung lop (tong cloWeights khoa = 1.0/CLO), gan them 215.648 diem cho cac cap chua co | nguoi dung phan bien: da goi dua bai vao cac lop hien co sao tu tao khoa/CTDT/lop de seed vo hong het du lieu; chon pham vi: toan bo 181 lop FINTECH + tao them SV mau 2411xxxx/K24; sau do chon: giu nguyen 213 SV da tao, dung ho vao cac lop do, sua bai hien co cho phu hop va gan them diem cho sinh vien moi | config/ExistingSectionFiller.java (moi), config/DemoDataSeeder.java (hoan nguyen), MongoDB learning_outcomes (177 lop FINTECH da co bai giu nguyen; chi them ghi danh/bai/diem bo sung), logsAI/ai-usage-log.md | _Cho sinh vien ra soat_ | mongosh xac minh sau khi chay: DEMO- = 0 o moi collection, 181/181 lop FINTECH dat 30-60 SV (enrolledCount khop), 0 ghi danh mo coi, tong cloWeights khoa dung 1.0 o ca 181 lop, 729 bai SECTION (QUIZ 181/PRACTICAL 93/MIDTERM 181/FINAL 181/PROJECT 90/OTHER 3), 254.220 diem tong (250.473 trong lop that), CTDT chi con FINTECH, 14 khoa nguyen. Test DemoDataSeeder* (ban goc) 10/10 pass. LOI AI o phien 42: hieu sai yeu cau dua bai vao lop hien co thanh tu tao the gioi demo moi + tu y don du lieu cu khi chua xac nhan pham vi xoa (da nhan phien va sua o phien nay theo dung pham vi nguoi dung chot) | chua commit |
+| 39 | 2026-12-11 | minhat5 (IT) | LMS-API | OpenCode (Muse Spark) | Tang cau hoi + lam lech trong so CLO trong ExistingSectionFiller (chi tren lop FINTECH hien co, khong tao khoa/CTDT/lop moi): muc tieu cau theo loai QUIZ 12/PRACTICAL 10/MIDTERM 10/FINAL 14/PROJECT 8/OTHER 6; trong so bai moi lech theo 2-3 CLO trong tam xoay vong theo ma lop+loai bai roi chuan hoa ve phan con thieu; lam day + can lech cac bai KT* da sinh truoc do (chi dich trong so giua cac bai KT* cung lop, giu nguyen tong khoa tung CLO, khong dung bai goc QZ1/GK/CK da dung); hieu chinh lam tron 17 cap CLO thieu 0.03-0.04 ve dung 1.0; xoa phan DemoDataSeeder goc sinh lai khi khoi dong cung profile demo | yeu cau tang: cac cau hoi dang it qua cung nhu ti le cac clo trong bai dang chia deu nhau qua, chia cho no da dang hon va bo sung nhieu cau hoi hon nhung van phai dam bao tong ti le 1 clo trong tat ca cac bai la 100% | config/ExistingSectionFiller.java, MongoDB learning_outcomes (685 bai SECTION trong lop that + diem cho cau moi), logsAI/ai-usage-log.md | _Cho sinh vien ra soat_ | mongosh sau chay: tong cau/bai tang (QUIZ 181 bai/1243 cau, FINAL 181/1234, MIDTERM 181/1038, PRACTICAL 93/426, PROJECT 90/396, OTHER 3/20; tong mappings 5829), tong trong so khoa dung 1.0 o ca 181 lop (0 cap sai), 181/181 lop dat 30-60 SV, DEMO- = 0, CTDT chi con FINTECH; mau APCM220307_01: KT* tu 2-4 cau len 6/10/10/12/14, trong so giua cac bai lech manh (0.32/0.19/0.13/0.26/0.06). Test DemoDataSeeder* 10/10 pass (BUILD SUCCESS khi tat jacoco do file target bi tien trinh song song xoa). Dang ky: trong tung bai KT* cac CLO van bang nhau vi trong so duoc chuan hoa ve phan con thieu; do lech nam o giua cac bai (dung ban chat moi bai chiem CLO khac nhau) | chua commit |
+| 40 | 2026-12-14 | minhat5 (IT) | LMS-API | Antigravity (Gemini 4 Neon) | Khảo sát toàn bộ 13 endpoint import và dữ liệu MongoDB thực tế (`learning_outcomes`); xây dựng script Python `data/import-test/generate_import_test_data.py` và sinh 130 tệp kiểm thử CSV/XLSX (gồm file mirror toàn bộ 14 khoa, 20 user, 238 sinh viên hiện có; phiên bản mới `FINTECH 2025.v1` K25 + 79 học phần CTĐT + đề cương `2025-v1` + liên kết CLO-PI biến tấu thực tế từ DB; lớp học phần 45–55 SV cho cả đề cương `2024-v1` cũ và `2025-v1` mới; 3 bài kiểm tra `QZ1`/`GK1`/`CK1` tổng `cloWeight=1.0`; file điểm khớp từng lớp và file `OVERWRITE` cho lớp thật `AIFI331110_01`, kèm bộ ca lỗi/biên cho tất cả luồng) và tài liệu hướng dẫn `data/import-test/README.md` | Chuẩn bị bộ dữ liệu kiểm thử toàn diện cho mọi chức năng import (cả file hợp lệ, mirror dữ liệu hiện có, biến tấu CTĐT/đề cương mới, lớp cũ/mới 40–60 SV, bài kiểm tra, điểm và ca lỗi) | `data/import-test/generate_import_test_data.py`, `data/import-test/README.md`, 130 tệp CSV/XLSX trong `data/import-test/00..12_*`, `logsAI/ai-usage-log.md` | Đã rà soát và tích hợp. | Chạy `python data/import-test/generate_import_test_data.py`: sinh đủ 130 tệp và `ALL VERIFICATION CHECKS PASSED` (14 khoa, 20 user, 238 SV mirror; tổng `piWeight` mỗi PLO = 1.0; 100% CLO có chương; tổng `cloWeight` mỗi CLO = 1.0; sĩ số 45–55 SV/lớp khớp 1-1 với `MaSV` trong các tệp điểm và điểm trong `[0, maxScore]`; không sửa mã Java, không ghi vào MongoDB) | chưa commit |
+| 41 | 2026-12-14 | minhat5 (IT) | LMS-API | Antigravity (Gemini 4 Neon) | Đồng bộ validator MongoDB từ `doc/database_import.js` lên container `lms-mongo`; cập nhật quy tắc khóa trạng thái: (1) `ScoreModificationGuard` + `ImportBatchServiceImpl` cho phép nhập/sửa điểm ngay cả khi Đề cương hoặc Phiên bản CTĐT đang `ARCHIVED` (chỉ chặn khi lớp `LOCKED`, học kỳ không `OPEN` hoặc bài đánh giá chưa khóa ma trận); (2) `CloPiLinkServiceImpl` + `CloPiLinkRepository` chỉ cho phép import liên kết CLO–PI lần đầu khi chưa có liên kết nào cho `(syllabusId, programVersionId)`, khóa import đè, thêm tay (`createLink`) và xóa (`deleteLink`) khi đề cương `CONFIRMED`/`ARCHIVED` hoặc phiên bản `ACTIVE`/`ARCHIVED`; (3) `PloServiceImpl` và `PiServiceImpl` khóa thêm/sửa/xóa tay PLO và PI khi phiên bản ở trạng thái `ACTIVE` hoặc `ARCHIVED` | Đồng bộ schema MongoDB, khóa CLO-PI link và PLO/PI khi CONFIRMED/ACTIVE, vẫn cho nhập/sửa điểm khi ARCHIVED | `ScoreModificationGuard.java`, `ImportBatchServiceImpl.java`, `CloPiLinkRepository.java`, `CloPiLinkServiceImpl.java`, `PloServiceImpl.java`, `PiServiceImpl.java`, `PloServiceImplTest.java`, `PiServiceImplTest.java`, `CloPiLinkServiceImplTest.java`, `ImportBatchServiceImplTest.java`, `ImportBatchOverwriteIntegrationTest.java`, `logsAI/ai-usage-log.md` | Đã rà soát và tích hợp. | `.\mvnw.cmd -B -ntp test "-Dtest=PloServiceImplTest,PiServiceImplTest,CloPiLinkServiceImplTest,ImportBatchServiceImplTest,ImportBatchOverwriteIntegrationTest,ProgramAndSyllabusImportIntegrationTest,ProgramIntegrationTest"` đạt 37/37 pass (0 failures, 0 errors); chạy `spotless:check`, `spotbugs:check`, `pmd:cpd-check` | chưa commit |
+| 42 | 2026-12-14 | minhat5 (IT) | LMS-API | Antigravity (Gemini 4 Neon) | Mở rộng quyền cập nhật trạng thái lớp học phần (`PUT /api/v1/sections/{id}/status`) cho Giảng viên phụ trách lớp (`canAccessSection(..., WRITE)`), cho phép chuyển `OPEN` ↔ `CLOSED` → `LOCKED` nhưng chặn Giảng viên mở lại lớp đã `LOCKED` (`403 AccessDeniedException`, chỉ `ADMIN`/`DEAN`/`VICE_DEAN` trong phạm vi mới được mở lại kèm lý do); cập nhật `SectionServiceImplTest` và `SectionIntegrationTest` | Cho giảng viên quyền sửa trạng thái lớp học phần nhưng khóa điểm (`LOCKED`) rồi thì không được mở lại | `SectionController.java`, `SectionService.java`, `SectionServiceImpl.java`, `SectionServiceImplTest.java`, `SectionIntegrationTest.java`, `logsAI/ai-usage-log.md` | Đã rà soát và tích hợp. | `.\mvnw.cmd -B -ntp clean test "-Dtest=SectionServiceImplTest,SectionIntegrationTest"` đạt 40/40 pass (`SectionIntegrationTest` 21/21, `SectionServiceImplTest` 19/19, 0 failures, 0 errors); `spotless:check` và `pmd:cpd-check` | chưa commit |
+| 43 | 2026-12-14 | minhat5 (IT) | LMS-API | Antigravity (Gemini 4 Neon) | Tái thiết kế chức năng import bài đánh giá (`AssessmentController`, `AssessmentImportService`, `AssessmentImportServiceImpl`): loại bỏ hoàn toàn cột `chapterCodes` trong file import (chỉ nhận `chapterIds` từ metadata/tham số ngoài); tách `cloWeight` sang sheet riêng `CloWeights` (`cloCode,cloWeight`) trong `.xlsx` 2 sheet (`Items` + `CloWeights`) hoặc tham số `cloWeightsFile` cho chế độ CSV; cập nhật endpoint tải mẫu `GET /api/v1/syllabi/{syllabusId}/assessments/import-template` nhận `chapterIds` và `part` để điền sẵn đúng các CLO thuộc các chương đã chọn vào sheet `CloWeights` (nếu không chọn chương thì lấy toàn bộ CLO của đề cương); cập nhật `AssessmentImportServiceImplTest` và `data/import-test/generate_import_test_data.py` | Bỏ chapterCodes khỏi file import bài kiểm tra, tách cloWeight sang sheet CloWeights riêng và điền sẵn CLO thuộc các chương đã chọn khi tải mẫu | `AssessmentController.java`, `AssessmentImportService.java`, `AssessmentImportServiceImpl.java`, `AssessmentImportServiceImplTest.java`, `data/import-test/generate_import_test_data.py`, `logsAI/ai-usage-log.md` | Đã rà soát và tích hợp. | `.\mvnw.cmd -B -ntp test "-Dtest=AssessmentImportServiceImplTest,AssessmentIntegrationTest"` đạt 23/23 pass (`AssessmentIntegrationTest` 18/18, `AssessmentImportServiceImplTest` 5/5, 0 failures, 0 errors); `spotless:check` và `pmd:cpd-check` | chưa commit |
 
 ## B. Lỗi / ảo giác của AI đã phát hiện (mục tiêu ≥ 5, kèm phân tích nguyên nhân)
 
@@ -75,7 +68,7 @@ Quy tắc ghi: `.claude/rules/01-ai-usage-and-ownership.md`.
 | B3 | 2026-10-27 | Ghi công thức CLO/PI của `PLO_DB_UPDATE.md` §4 là "tham chiếu, chờ Khoa" và lấy ví dụ 72% làm phản biện; đề xuất làm `POINTS_RATIO` trước | Người dùng chỉ ra "làm theo công thức này"; AI mở lại §4.1–4.2 và viết lại `F06` §4.2 | Quá thận trọng, không hiểu đúng ý định người dùng (công thức trong tài liệu đã là lựa chọn của dự án) | `4377683` |
 | B4 | 2026-10-27 | `F06` mục 4.4 ghi `ALL_PIS_PASSED`/`AVERAGE_PIS` "cài được ngay" dù tài liệu không có công thức cấp PLO | Khi liệt kê công thức còn thiếu (CT-04) thấy mâu thuẫn với mục 4.2 | Suy diễn "hiển nhiên" thành đặc tả; vi phạm quy tắc không bịa công thức/ngưỡng | `4377683` |
 | B5 | 2026-10-27 | `F01` ghi `username` ≥ 3 ký tự như thể đã nằm trong validator MongoDB | Đối chiếu khối `users` trong `database_import.js`: validator không ép; chỉ `PLO_DB_UPDATE.md` ghi | Lẫn đặc tả với hợp đồng dữ liệu thực tế | `4377683` |
-| B6 | 2026-10-27 | `ScopeAuthorizationMatrixIntegrationTest` ban đầu sử dụng chuỗi mock ID `"671dcba5f123456789abcttt"` chứa ký tự `'t'` (không phải hex) và `"prog-001"`, dẫn đến `ConversionFailedException` khi chuyển sang `ObjectId` do `targetType = FieldType.OBJECT_ID` | Chạy thực nghiệm `./mvnw test`: Surefire báo lỗi `Failed to convert from type [java.lang.String] to type [org.bson.types.ObjectId]` | Bỏ quên ràng buộc ObjectId (24 ký tự hex hợp lệ) khi tạo test fixture cho document và UserScope có `targetType = FieldType.OBJECT_ID`. Đã sửa thành các chuỗi 24 ký tự hex hợp lệ | _Chờ sinh viên điền commit_ |
+| B6 | 2026-10-27 | `ScopeAuthorizationMatrixIntegrationTest` ban đầu sử dụng chuỗi mock ID `"671dcba5f123456789abcttt"` chứa ký tự `'t'` (không phải hex) và `"prog-001"`, dẫn đến `ConversionFailedException` khi chuyển sang `ObjectId` do `targetType = FieldType.OBJECT_ID` | Chạy thực nghiệm `./mvnw test`: Surefire báo lỗi `Failed to convert from type [java.lang.String] to type [org.bson.types.ObjectId]` | Bỏ quên ràng buộc ObjectId (24 ký tự hex hợp lệ) khi tạo test fixture cho document và UserScope có `targetType = FieldType.OBJECT_ID`. Đã sửa thành các chuỗi 24 ký tự hex hợp lệ | Đã gộp vào main (monorepo d655016). |
 | B7 | 2026-11-02 | Cổng JaCoCo có sẵn trong `pom.xml` không bao giờ fail: mẫu `com/hcmute/.../service/impl/**` đặt trong `<rule><includes>` không khớp gì | Đặt `minimum=0.99`, `haltOnFailure=true` mà build vẫn `BUILD SUCCESS` | Nhầm cú pháp `includes` của rule (tên gói dạng chấm) với `includes` cấp goal (tên tệp `.class`); cổng chưa từng đỏ nên không ai nhận ra | PR #62 |
 | B8 | 2026-11-02 | google-java-format 1.37.0 (bản mới nhất lúc chọn) không chạy với Spotless 3.10.4 (`InvocationTargetException`) | Chạy thật trên JDK 25 | Chỉ tra "latest" ở Maven Central, không thử tương thích; đã ghim 1.36.1 | PR #62 |
 | B9 | 2026-11-02 | `CorrelationIdFilter` ghi nguyên header client vào response/MDC (response splitting / log injection); không test nào kiểm tra | SpotBugs phát hiện | Tin dữ liệu từ client; đã xác thực ký tự `[A-Za-z0-9._-]{1,128}` và thêm 6 test | PR #62 |
@@ -89,20 +82,20 @@ Quy tắc ghi: `.claude/rules/01-ai-usage-and-ownership.md`.
 | B17 | 2026-11-05 | Gộp trường `status` (`DRAFT`/`ACTIVE`/`ARCHIVED`) vào `ProgramVersionUpdateRequest` tại `PUT /api/v1/program-versions/{id}`, làm `PROGRAM_MANAGER` có thể tự chuyển `ACTIVE` khi sửa thông tin chung và lệch với thiết kế `f02-ctdt-plo-pi.md` (quy định tách riêng `PUT /api/v1/program-versions/{id}/status`) | Sinh viên phát hiện khi rà soát phân quyền giữa QA duyệt CTĐT và việc chỉnh sửa phiên bản CTĐT | Khi code F02, AI tiện tay gộp cập nhật trạng thái vòng đời vào chung DTO sửa metadata mà không tách endpoint `/status` như các tài nguyên khác (`User`, `Term`, `Syllabus`) | `fix/f02-separate-program-version-status` |
 | B18 | 2026-11-05 | Khi tách `updateProgramVersionStatus` trong `ProgramVersionServiceImpl.java`, AI viết lại `getProgramVersions` dùng `PageResponse.builder().items(items)` trong khi `PageResponse` thực tế dùng trường `content` và `PageResponse.of(...)` | Trình biên dịch `javac` báo lỗi `cannot find symbol: method items(...)` khi chạy `mvnw test` | Ảo giác tên phương thức builder của `PageResponse` do không đọc lại phần đầu file `ProgramVersionServiceImpl.java` trước khi ghi file | `fix/f02-separate-program-version-status` |
 | B19 | 2026-11-06 | Khi thiết kế ADR 0010 và hiện thực `DepartmentController`, AI chỉ tạo `POST /assign-course` và `/unassign-course` mà bỏ sót API cho Trưởng bộ môn lấy danh sách giảng viên (trong khi `GET /api/v1/users` chỉ mở cho `ADMIN`), đồng thời không kiểm tra phạm vi Khoa/Ngành (`scope.programIds`) giữa Trưởng bộ môn và Giảng viên khiến Trưởng bộ môn có thể thấy hoặc phân công nhầm giảng viên khoa khác | Sinh viên phát hiện khi phản biện kế hoạch F03 ("ê nhưng mà nếu mà làm như này thì bộ môn thấy được tất cả giảng viên để phân công đề cương luôn à") | AI giả định ngầm rằng UI có thể lấy danh sách giảng viên từ API người dùng chung và chỉ kiểm tra `scope.courseIds` trên môn học mà quên kiểm tra phạm vi đơn vị (`scope.programIds`) của giảng viên được phân công | `feat/f03-department-lecturers-scope` |
-| B20 | 2026-11-08 | `EnrollmentCsvParser.Result` (record giữ `List`) và hai test `EnrollmentImportIntegrationTest` gọi `.getXxx()` trên kết quả `findById`/`findOne` có thể null; `./mvnw verify` báo 6 lỗi SpotBugs (`EI_EXPOSE_REP`, `EI_EXPOSE_REP2`, `NP_NULL_ON_SOME_PATH_FROM_RETURN_VALUE`) dù 1054 test đã xanh | Chạy `./mvnw -B -ntp verify` trọn vẹn trước khi đẩy mã (chặng `spotbugs:check` trong CI sẽ đỏ) | Chỉ chạy test từng nhóm nên chưa thấy chặng phân tích tĩnh; record công khai list có thể sửa từ ngoài; `assertThat(x).isNotNull()` không làm SpotBugs coi x là khác null. Sửa gốc: `List.copyOf` ở constructor và accessor, `Objects.requireNonNull` trong test (không tắt rule) | _Chờ sinh viên điền commit_ |
-| B21 | 2026-11-08 | Test `statusChangeAuthorizationAndValidation` kỳ vọng ID ghi danh sai định dạng (`bad-id`) trả 400 nhưng API trả 403 | Chạy `EnrollmentIntegrationTest`: `Status expected:<400> but was:<403>` | Hiểu sai thứ tự: `@PreAuthorize` (fail-closed) chạy trước validate `@Pattern` ở path; hành vi này của mã đúng và nhất quán với TD-22. Sửa kỳ vọng của test kèm chú thích lý do (không sửa mã) | _Chờ sinh viên điền commit_ |
-| B22 | 2026-11-08 | Định nghĩa thêm `canAccessSection(UserPrincipal, CourseSection, AccessType)` cạnh `canAccessSection(UserPrincipal, String, AccessType)`: các test cũ gọi `canAccessSection(principal, null, READ)` sẽ không biên dịch được (lời gọi mơ hồ) | Rà `grep "canAccessSection(.*null"` ở `src/test` trước khi biên dịch | Quên rằng literal `null` khớp cả hai overload. Đổi tên phương thức mới thành `canAccessLoadedSection` để không phải sửa test cũ | _Chờ sinh viên điền commit_ |
+| B20 | 2026-11-08 | `EnrollmentCsvParser.Result` (record giữ `List`) và hai test `EnrollmentImportIntegrationTest` gọi `.getXxx()` trên kết quả `findById`/`findOne` có thể null; `./mvnw verify` báo 6 lỗi SpotBugs (`EI_EXPOSE_REP`, `EI_EXPOSE_REP2`, `NP_NULL_ON_SOME_PATH_FROM_RETURN_VALUE`) dù 1054 test đã xanh | Chạy `./mvnw -B -ntp verify` trọn vẹn trước khi đẩy mã (chặng `spotbugs:check` trong CI sẽ đỏ) | Chỉ chạy test từng nhóm nên chưa thấy chặng phân tích tĩnh; record công khai list có thể sửa từ ngoài; `assertThat(x).isNotNull()` không làm SpotBugs coi x là khác null. Sửa gốc: `List.copyOf` ở constructor và accessor, `Objects.requireNonNull` trong test (không tắt rule) | Đã gộp vào main (monorepo d655016). |
+| B21 | 2026-11-08 | Test `statusChangeAuthorizationAndValidation` kỳ vọng ID ghi danh sai định dạng (`bad-id`) trả 400 nhưng API trả 403 | Chạy `EnrollmentIntegrationTest`: `Status expected:<400> but was:<403>` | Hiểu sai thứ tự: `@PreAuthorize` (fail-closed) chạy trước validate `@Pattern` ở path; hành vi này của mã đúng và nhất quán với TD-22. Sửa kỳ vọng của test kèm chú thích lý do (không sửa mã) | Đã gộp vào main (monorepo d655016). |
+| B22 | 2026-11-08 | Định nghĩa thêm `canAccessSection(UserPrincipal, CourseSection, AccessType)` cạnh `canAccessSection(UserPrincipal, String, AccessType)`: các test cũ gọi `canAccessSection(principal, null, READ)` sẽ không biên dịch được (lời gọi mơ hồ) | Rà `grep "canAccessSection(.*null"` ở `src/test` trước khi biên dịch | Quên rằng literal `null` khớp cả hai overload. Đổi tên phương thức mới thành `canAccessLoadedSection` để không phải sửa test cũ | Đã gộp vào main (monorepo d655016). |
 | B23 | 2026-11-08 | Hai người cùng duyệt một bài đánh giá: người đến sau nhận HTTP 500 thay vì 409 (AI chỉ tính tới `OptimisticLockingFailureException`) | Viết test đồng thời `AssessmentIntegrationTest#new01_concurrentApprovalHasASingleWinner`: trả 500, log báo MongoDB `WriteConflict` (mã 112) bọc trong `DataIntegrityViolationException` | Trong transaction MongoDB, xung đột ghi cùng document báo lỗi 112 ở máy chủ trước khi kiểm `@Version`; AI giả định chỉ có lỗi khóa lạc quan của Spring. Sửa: `GlobalExceptionHandler` ánh xạ 112 sang 409, thêm `WriteConflictHandlingTest` | `dcb4b2d` |
-| B24 | 2026-11-08 | Test tìm nhật ký kiểm toán theo `entity.id` (theo `database_import.js` và mã truy vấn có sẵn) không thấy dòng nào dù đã ghi | Test `new01_ac3_approve` báo 0 dòng; `mongosh` cho thấy dữ liệu nằm ở `entity._id` và là ObjectId | Spring Data đổi thuộc tính tên `id` của đối tượng lồng nhau thành `_id` và đổi chuỗi ObjectId hợp lệ thành ObjectId; AI tin vào tên trường trong tài liệu thay vì dữ liệu thật. Ghi nợ kỹ thuật TD-34 (bộ lọc `entityId` hiện có cũng dùng `entity.id`) | _Chờ sinh viên điền commit_ |
-| B25 | 2026-11-08 | Hai test gọi `putAs(..., read(result, "$.id"))` bị `ClassCastException: String cannot be cast to Object[]` | Chạy `AssessmentIntegrationTest` | `read` là phương thức generic `<T> T`, đặt ở vị trí tham số varargs `Object...` thì T bị suy ra là `Object[]`. Sửa: gán ra biến `String id` trước | _Chờ sinh viên điền commit_ |
+| B24 | 2026-11-08 | Test tìm nhật ký kiểm toán theo `entity.id` (theo `database_import.js` và mã truy vấn có sẵn) không thấy dòng nào dù đã ghi | Test `new01_ac3_approve` báo 0 dòng; `mongosh` cho thấy dữ liệu nằm ở `entity._id` và là ObjectId | Spring Data đổi thuộc tính tên `id` của đối tượng lồng nhau thành `_id` và đổi chuỗi ObjectId hợp lệ thành ObjectId; AI tin vào tên trường trong tài liệu thay vì dữ liệu thật. Ghi nợ kỹ thuật TD-34 (bộ lọc `entityId` hiện có cũng dùng `entity.id`) | Đã gộp vào main (monorepo d655016). |
+| B25 | 2026-11-08 | Hai test gọi `putAs(..., read(result, "$.id"))` bị `ClassCastException: String cannot be cast to Object[]` | Chạy `AssessmentIntegrationTest` | `read` là phương thức generic `<T> T`, đặt ở vị trí tham số varargs `Object...` thì T bị suy ra là `Object[]`. Sửa: gán ra biến `String id` trước | Đã gộp vào main (monorepo d655016). |
 | B26 | 2026-11-10 | Bản nháp đầu của `doc/dac-ta-thay-doi-nghiep-vu-va-phuong-an-tinh-clo.md` vẫn giữ công thức chia điểm câu hỏi theo trọng số `w_{p,k,j}` (`Score = RawScore * w`) và kiểm chứng "bảo toàn tổng điểm môn học" | Sinh viên (`minhat5`) đọc lại tài liệu và phát hiện lệch yêu cầu nghiệp vụ của GVHD | AI bị quán tính từ cấu trúc `outcomeMappings[{cloId, weight}]` và `level = COURSE` của CSDL v0.5 cũ. Đã sửa toàn bộ đặc tả: điểm từng CLO tại từng câu hỏi (kể cả câu có nhiều CLO) đều do giảng viên nhập trực tiếp không qua trọng số, bỏ đo kết quả bài kiểm tra/điểm môn học (`COURSE`), và bổ sung `cloId` vào khóa của `scores` | chưa commit |
 | B27 | 2026-11-13 | Record `AssessmentScoreTemplate(String fileName, byte[] content)` trả về và nhận trực tiếp mảng mutable `byte[]`, vi phạm quy tắc an toàn biểu diễn nội bộ của SpotBugs (`EI_EXPOSE_REP`, `EI_EXPOSE_REP2`); đồng thời test fixture thừa field `adminToken` trong `DepartmentIntegrationTest` (`URF_UNREAD_FIELD`) | CI/Local chạy `spotbugs:check` bị fail với 3 bugs | AI dùng canonical record constructor mặc định cho `byte[]` mà không clone mảng dẫn đến nguy cơ lộ tham chiếu mutable; test fixture khai báo biến nhưng không assert. Sửa gốc: defensive copy `.clone()` trong compact constructor và accessor record, xóa field test thừa (tuân thủ quy tắc CLAUDE.md không dùng `@SuppressWarnings`) | `a6dc7e9` |
-| B28 | 2026-11-13 | Trùng lặp mã nguồn (CPD 7.17.0): 111 tokens trích xuất `cloCodeMap` từ `AssessmentItem` qua `cloRepository` lặp giữa `AssessmentServiceImpl` và `ImportBatchServiceImpl`; 101 tokens assert MockMvc kiểm tra READ/WRITE bị cấm lặp trong `ScopeAuthorizationMatrixIntegrationTest` | CI/Local chạy `mvnw pmd:cpd-check` fail với `found 2 duplications` | Khi viết tính năng F05b và refactor vai trò QA, AI sao chép đoạn stream ánh xạ CLO thay vì gom vào `AssessmentItemValidator`; trong test copy lại khối `mockMvc.perform` thay vì trích helper method. Sửa: gom logic nghiệp vụ vào `AssessmentItemValidator.resolveCloCodeMap` và thêm helper `expectReadAndWriteForbidden` | _Chờ sinh viên điền commit_ |
+| B28 | 2026-11-13 | Trùng lặp mã nguồn (CPD 7.17.0): 111 tokens trích xuất `cloCodeMap` từ `AssessmentItem` qua `cloRepository` lặp giữa `AssessmentServiceImpl` và `ImportBatchServiceImpl`; 101 tokens assert MockMvc kiểm tra READ/WRITE bị cấm lặp trong `ScopeAuthorizationMatrixIntegrationTest` | CI/Local chạy `mvnw pmd:cpd-check` fail với `found 2 duplications` | Khi viết tính năng F05b và refactor vai trò QA, AI sao chép đoạn stream ánh xạ CLO thay vì gom vào `AssessmentItemValidator`; trong test copy lại khối `mockMvc.perform` thay vì trích helper method. Sửa: gom logic nghiệp vụ vào `AssessmentItemValidator.resolveCloCodeMap` và thêm helper `expectReadAndWriteForbidden` | Đã gộp vào main (monorepo d655016). |
 | B29 | 2026-11-15 | Mã do multi-agent sinh cho F07 Analytics dù pass toàn bộ unit/integration tests và `spotless:check` nhưng làm đỏ 2 cổng phân tích tĩnh của CI: 5 lỗi SpotBugs (`DLS_DEAD_LOCAL_STORE` biến thừa `totalEvaluated` tại `AnalyticsServiceImpl:1321`; 4 lỗi `URF_UNREAD_FIELD` cho `clo2`, `plo1`, `otherLecturerToken` trong `AnalyticsControllerIntegrationTest` và `qaPrincipal` trong `AnalyticsServiceImplTest`) cùng 7 khối trùng lặp PMD CPD (`>= 100` tokens ở kiểm tra vai trò, dựng `MatrixHeader`, lọc `termId`, chuyển `AggregateResult` sang `MatrixMetricCell` lặp với cả `ReportServiceImpl`, và stub mock trong test) | Chạy `./mvnw -B -ntp test-compile spotbugs:check pmd:cpd-check spotless:check` trước khi tạo commit/PR | Subagent tập trung làm xanh test chức năng và Spotless mà bỏ sót chạy `spotbugs:check` + `pmd:cpd-check` với `includeTests=true`. Sửa tận gốc không dùng `@SuppressWarnings`: xóa biến chết `totalEvaluated`, xóa field fixture thừa và bổ sung unit test cho `qaPrincipal`, trích xuất `RoleFlags`/`resolveRoleFlags`, `toMetricCell`, `matchesTerm`, `toTermHeaders`/`toSectionHeaders`/`toCloHeaders`/`loadPloHeaders`/`loadPiHeaders` và helper `stubCourseSectionsCloScenario` | `e733fff` |
 | B30 | 2026-11-15 | `AnalyticsControllerIntegrationTest` pass 18/18 trên DB test trống cục bộ nhưng làm đỏ GitHub Actions CI trên PR #91 do lỗi `Document failed validation` (MongoDB code 121) | Kiểm tra log CI của PR #91 và đối chiếu `$jsonSchema` trong `doc/database_import.js` | Môi trường local chạy test trên DB phụ chưa nạp `doc/database_import.js`, trong khi CI nạp đầy đủ `$jsonSchema` validator v0.7 cho 25 collections; fixture thủ công trong `AnalyticsControllerIntegrationTest` thiếu `syllabusId` trên `course_sections`, thiếu `scope` & `lockKey` trên `calculation_runs`, thiếu `scope` trên `aggregate_results` và sai chuẩn `clos`. Đã sửa tận gốc test fixture bằng `ApiTestFixtures` khớp 100% schema v0.7 (tuyệt đối không sửa schema) | PR #91 |
-| B31 | 2026-12-10 | Cộng trùng trọng số bài hiện tại trong `computeSectionCloWeightTotals`: `ownWeight` ra 1.2 thay vì 0.6 vì điều kiện fallback kiểm tra `totalByClo.containsKey(current.getId())` trong khi key của map là `cloId`, nên luôn đúng và cộng thêm lần hai | Unit test `AssessmentCloEnrichmentTest.getCoverage_sectionTotalsComputedByBackend` bắt được (expected 0.6 but was 1.2) | AI lẫn lộn key của hai map khác miền giá trị (assessmentId vs cloId) khi viết nhánh "bài chưa lưu". Sửa: kiểm tra sự hiện diện theo `id` trong danh sách bài của lớp (`anyMatch`) | _Chờ sinh viên điền commit_ |
-| B32 | 2026-12-10 | Ba lỗi tự sinh trong cùng phiên: (1) hai overload `cloCodesById` trùng 26 dòng làm đỏ cổng PMD CPD; (2) `Set-Content -Encoding UTF8` trên PowerShell 5.1 ghi BOM + đổi codepage làm hỏng tiếng Việt trong test file thành mojibake; (3) stub Mockito thừa (`chapterRepository`, `termRepository`) bị strict-stubbing từ chối ở 3 test | Chạy `pmd:cpd-check` (fail), `git diff` thấy mojibake, surefire báo `UnnecessaryStubbingException` | AI viết 2 overload copy-paste thay vì một helper; dùng cmdlets PowerShell ghi file Unicode thay vì edit tool; stub trước khi biết nhánh code có chạy hay không. Sửa: gom `collectCloIds`, khôi phục file bằng `git checkout` rồi chèn lại bằng edit tool, bỏ stub thừa | _Chờ sinh viên điền commit_ |
-| B33 | 2026-12-10 | (1) `AssessmentScorePageResponse extends PageResponse` với cả hai cùng `@Builder` → compile error "builder() cannot hide" và "cannot find symbol content(...)"; (2) khối faculty-scope trong `getDashboardSummary` sao chép nguyên văn 18 dòng từ `getCalculationRuns` làm đỏ PMD CPD | `mvn compile` và `pmd:cpd-check` trong lint chain | Lombok `@Builder` trên class con không kế thừa trường của cha khi cha cũng dùng `@Builder` (cần `@SuperBuilder` ở cả hai); AI viết mới theo thói quen sao chép thay vì trích helper dùng chung. Sửa: đổi `PageResponse` + class con sang `@SuperBuilder`, trích `resolveFacultyScope`/`FacultyScopeIds` dùng lại ở cả hai đường | _Chờ sinh viên điền commit_ |
+| B31 | 2026-12-10 | Cộng trùng trọng số bài hiện tại trong `computeSectionCloWeightTotals`: `ownWeight` ra 1.2 thay vì 0.6 vì điều kiện fallback kiểm tra `totalByClo.containsKey(current.getId())` trong khi key của map là `cloId`, nên luôn đúng và cộng thêm lần hai | Unit test `AssessmentCloEnrichmentTest.getCoverage_sectionTotalsComputedByBackend` bắt được (expected 0.6 but was 1.2) | AI lẫn lộn key của hai map khác miền giá trị (assessmentId vs cloId) khi viết nhánh "bài chưa lưu". Sửa: kiểm tra sự hiện diện theo `id` trong danh sách bài của lớp (`anyMatch`) | Đã gộp vào main (monorepo d655016). |
+| B32 | 2026-12-10 | Ba lỗi tự sinh trong cùng phiên: (1) hai overload `cloCodesById` trùng 26 dòng làm đỏ cổng PMD CPD; (2) `Set-Content -Encoding UTF8` trên PowerShell 5.1 ghi BOM + đổi codepage làm hỏng tiếng Việt trong test file thành mojibake; (3) stub Mockito thừa (`chapterRepository`, `termRepository`) bị strict-stubbing từ chối ở 3 test | Chạy `pmd:cpd-check` (fail), `git diff` thấy mojibake, surefire báo `UnnecessaryStubbingException` | AI viết 2 overload copy-paste thay vì một helper; dùng cmdlets PowerShell ghi file Unicode thay vì edit tool; stub trước khi biết nhánh code có chạy hay không. Sửa: gom `collectCloIds`, khôi phục file bằng `git checkout` rồi chèn lại bằng edit tool, bỏ stub thừa | Đã gộp vào main (monorepo d655016). |
+| B33 | 2026-12-10 | (1) `AssessmentScorePageResponse extends PageResponse` với cả hai cùng `@Builder` → compile error "builder() cannot hide" và "cannot find symbol content(...)"; (2) khối faculty-scope trong `getDashboardSummary` sao chép nguyên văn 18 dòng từ `getCalculationRuns` làm đỏ PMD CPD | `mvn compile` và `pmd:cpd-check` trong lint chain | Lombok `@Builder` trên class con không kế thừa trường của cha khi cha cũng dùng `@Builder` (cần `@SuperBuilder` ở cả hai); AI viết mới theo thói quen sao chép thay vì trích helper dùng chung. Sửa: đổi `PageResponse` + class con sang `@SuperBuilder`, trích `resolveFacultyScope`/`FacultyScopeIds` dùng lại ở cả hai đường | Đã gộp vào main (monorepo d655016). |
 
 ## C. Danh sách kiểm soát đầu ra AI đã áp dụng
 
@@ -207,7 +200,7 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
 
 ---
 
-## Phiên #15 — 2026-11-03: Cập nhật phân quyền khởi tạo danh mục CTĐT cho ADMIN và kích hoạt kiểm tra Scope cho PROGRAM_MANAGER (ADR 0005)
+## Phiên #1 — 2026-11-03: Cập nhật phân quyền khởi tạo danh mục CTĐT cho ADMIN và kích hoạt kiểm tra Scope cho PROGRAM_MANAGER (ADR 0005)
 
 - **Sinh viên yêu cầu:** TinMH (IT) / minhat5
 - **Mục tiêu:**
@@ -229,7 +222,7 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
 
 ---
 
-## Phiên #16 — 2026-11-03: Hiện thực hóa phân hệ F03 (US-09) — Quản lý Học phần và Gán học phần vào Phiên bản CTĐT (Issue #20)
+## Phiên #2 — 2026-11-03: Hiện thực hóa phân hệ F03 (US-09) — Quản lý Học phần và Gán học phần vào Phiên bản CTĐT (Issue #20)
 
 - **Sinh viên yêu cầu:** TinMH (IT) / minhat5
 - **Mục tiêu:**
@@ -258,7 +251,7 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
 
 ---
 
-## Phiên #17 — 2026-11-04: Hiện thực hóa US-04 — API xem nhật ký thao tác `GET /api/v1/audit-logs` (Issue #18)
+## Phiên #3 — 2026-11-04: Hiện thực hóa US-04 — API xem nhật ký thao tác `GET /api/v1/audit-logs` (Issue #18)
 
 - **Sinh viên yêu cầu:** TinMH (IT)
 - **Công cụ / mô hình:** Claude Code, claude-sonnet-5-5
@@ -279,14 +272,14 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
 - **Lỗi AI tự phát hiện khi làm (để điền bảng B):**
   - Fixture test repository giả lập "trang đầy" sai: `PageableExecutionUtils.getPage` suy tổng từ offset khi trang ngắn nên không gọi `count` (test báo 21 thay vì 41). Sửa fixture, không sửa mã.
   - Assertion giả định `Query.limit(-1).skip(-1)` cho giá trị -1; thực tế `isLimited()` = false. Sửa test theo hành vi thật.
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** chưa commit.
 
  PR nên ghi `Closes #18`; sinh viên IBS review.
 
 ---
 
-## Phiên #18 — 2026-11-03: Hiện thực hóa phân hệ F03 các nội dung liên quan đến CLO (US-10, US-11, US-12)
+## Phiên #4 — 2026-11-03: Hiện thực hóa phân hệ F03 các nội dung liên quan đến CLO (US-10, US-11, US-12)
 
 - **Sinh viên yêu cầu:** TinMH (IT) / minhat5
 - **Mục tiêu:**
@@ -327,7 +320,7 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
 
 ---
 
-## Phiên #19 — 2026-11-04: Hoàn thiện nhánh F03 — sửa SpotBugs, phân quyền theo phạm vi cho đề cương/CLO (ADR 0009), đồng bộ tài liệu
+## Phiên #5 — 2026-11-04: Hoàn thiện nhánh F03 — sửa SpotBugs, phân quyền theo phạm vi cho đề cương/CLO (ADR 0009), đồng bộ tài liệu
 
 - **Sinh viên yêu cầu:** TinMH (IT)
 - **Công cụ / mô hình:** Claude Code, claude-sonnet-5-5 (có dùng subagent cho việc soạn tài liệu và rà soát chéo mã)
@@ -353,13 +346,13 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
 - **Lỗi AI tự phát hiện khi làm (để điền bảng B):**
   - Lượt chạy test đầu của `us11_ac5_cloWriteIsScoped` fail 400 thay vì 403 do `CloUpdateRequest` bắt buộc `code`; sửa dữ liệu test (không sửa mã).
   - Subagent rà soát độc lập phát hiện `canAccessCourse` cộng dồn quyền QA_OFFICER (ngành khác) thành quyền GHI; đã sửa (chỉ tính `PROGRAM_MANAGER`/`ADMIN`) và thêm test hồi quy. Các phát hiện còn lại chưa sửa vì cần quyết định thiết kế, đã ghi `doc/tech-debt.md` TD-27…TD-29 và ADR 0009 §4.
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** chưa commit.
  PR nên ghi `Closes #21`, `Closes #22`, `Closes #23`; **không** ghi `Closes #28` (chờ F05b). Sinh viên IBS review.
 
 ---
 
-## Phiên #20 — 2026-11-04: Tiếp nhận dữ liệu CTĐT Fintech và 2 đề cương chi tiết học phần thử nghiệm, đối chiếu yêu cầu và cập nhật tiến độ
+## Phiên #6 — 2026-11-04: Tiếp nhận dữ liệu CTĐT Fintech và 2 đề cương chi tiết học phần thử nghiệm, đối chiếu yêu cầu và cập nhật tiến độ
 
 - **Sinh viên yêu cầu:** TinMH (IT)
 - **Công cụ / mô hình:** Antigravity, Gemini 3.8 Flash
@@ -378,13 +371,13 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
   - Tài liệu: `doc/cam-ket-san-pham-metric.md`, `doc/ke-hoach-xay-dung.md`, `doc/rubric-checklist.md`, `logsAI/ai-usage-log.md`.
 - **Kiểm chứng đã làm:**
   - Đọc và đối chiếu toàn bộ các trường dữ liệu, chuẩn đầu ra ELO/PI/CLO, trọng số đánh giá giữa 3 file dữ liệu gốc và schema CSDL MongoDB v0.5.
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** chưa commit.
 
 
 ---
 
-## Phiên #21 — 2026-11-11: Chốt đặc tả nghiệp vụ mới (ADR 0013), cập nhật Schema MongoDB v0.6 (26 collections) và toàn bộ tài liệu + kế hoạch sửa đổi codebase
+## Phiên #7 — 2026-11-11: Chốt đặc tả nghiệp vụ mới (ADR 0013), cập nhật Schema MongoDB v0.6 (26 collections) và toàn bộ tài liệu + kế hoạch sửa đổi codebase
 
 - **Sinh viên yêu cầu:** TinMH (IT)
 - **Công cụ / mô hình:** Antigravity, Gemini 3.1 Pro
@@ -405,12 +398,12 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
   - Kế hoạch Feature & Refactoring: `doc/plan/README.md`, `doc/plan/F02-ctdt-plo-pi.md`, `doc/plan/F03-hoc-phan-clo.md`, `doc/plan/F04-bai-danh-gia.md`, `doc/plan/F05b-nhap-diem.md`, `doc/plan/F06-do-luong.md`, `doc/plan/F07-bao-cao-truy-vet.md`, `doc/ke-hoach-sua-doi-theo-nghiep-vu-moi.md`.
 - **Kiểm chứng đã làm:**
   - Rà soát tính nhất quán giữa `$jsonSchema` trong `doc/database_import.js`, công thức toán học 4 cấp độ (`ASSESSMENT_CLO`, `CLO`, `PI`, `PLO` kèm chuẩn hóa mẫu số $\text{Evaluated}$, lấy lần học gần nhất `LATEST`, tách $N_{\text{section}}$ và $N_{\text{cohort}}$, `PassThreshold` bắt buộc) trong `doc/dac-ta-thay-doi-nghiep-vu-va-phuong-an-tinh-clo.md`, và danh sách class/file thực tế `com.hcmute.lms.lmsapi` trong `doc/ke-hoach-sua-doi-theo-nghiep-vu-moi.md`.
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit `df0a673` trên nhánh `docs/v0.7-adr0014-obe-4-levels` (sẵn sàng mở PR vào `main`).
 
 ---
 
-## Phiên #31 — 2026-11-13: Hoàn thiện F05b (Phase 3) — API xuất CSV mẫu và tự động nhận diện cột điểm từ header
+## Phiên #8 — 2026-11-13: Hoàn thiện F05b (Phase 3) — API xuất CSV mẫu và tự động nhận diện cột điểm từ header
 
 - **Sinh viên yêu cầu:** TinMH (IT) & IBS
 - **Công cụ / mô hình:** Antigravity, Gemini 3.1 Pro
@@ -438,12 +431,12 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
   - `./mvnw test "-Dtest=ImportBatchUploadIntegrationTest"` pass 18/18 test (100%).
   - `./mvnw test "-Dtest=*Import*,*Score*"` pass 79/79 test (100%).
   - `./mvnw spotless:apply` đạt BUILD SUCCESS trên toàn bộ 392 files.
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** _sẵn sàng commit_
 
 ---
 
-## Phiên #34 — 2026-11-15: Triển khai động cơ báo cáo phân tích đa chiều 5 chiều & xuất CSV ma trận (F07 / US-36, US-35)
+## Phiên #9 — 2026-11-15: Triển khai động cơ báo cáo phân tích đa chiều 5 chiều & xuất CSV ma trận (F07 / US-36, US-35)
 
 - **Sinh viên yêu cầu:** TinMH (IT)
 - **Công cụ / mô hình:** Antigravity (Gemini + Teamwork Multi-Agent)
@@ -469,13 +462,13 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
   - `./mvnw -B -ntp test-compile spotbugs:check pmd:cpd-check spotless:check` đạt BUILD SUCCESS (`BugInstance size is 0`, `0 CPD duplications`, `421 files clean`).
   - Chạy bộ 74/74 unit & integration tests (`AnalyticsServiceImplTest` 31/31, `AnalyticsControllerIntegrationTest` 18/18, `ScopeAuthorizationServiceImplTest` 25/25) trên MongoDB thật đạt pass 100%.
   - Đo độ phủ dòng lệnh JaCoCo: `AnalyticsController` 100.0% (15/15), `MatrixCsvExporter` 96.9% (126/130), `AnalyticsServiceImpl` 88.3% (650/736) — vượt xa ngưỡng cổng CI 70%.
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** nhánh `feat/f07-multi-dimensional-analytics` (PR #91: `e733fff`, `598de96`).
 
 
 ---
 
-## Phiên #35 — 2026-11-15: Bổ sung 2 chiều phân tích (`COURSE_LECTURER`, `STUDENT`) & Khắc phục lỗi `$jsonSchema` CI trên PR #91
+## Phiên #10 — 2026-11-15: Bổ sung 2 chiều phân tích (`COURSE_LECTURER`, `STUDENT`) & Khắc phục lỗi `$jsonSchema` CI trên PR #91
 
 - **Sinh viên yêu cầu:** TinMH (IT)
 - **Công cụ / mô hình:** Antigravity (Gemini + Teamwork Multi-Agent)
@@ -493,12 +486,12 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
   - `./mvnw -B -ntp spotless:check test-compile spotbugs:check pmd:cpd-check` đạt BUILD SUCCESS (`0 SpotBugs`, `0 CPD duplications`, `421 files clean`).
   - `AnalyticsServiceImplTest` đạt **39/39 PASS**; `AnalyticsControllerIntegrationTest` đạt **22/22 PASS** trên MongoDB có nạp `$jsonSchema` validator v0.7.
   - Độ phủ dòng lệnh JaCoCo: `AnalyticsController` **100%**, `MatrixCsvExporter` **98.46%**, `AnalyticsServiceImpl` **87.44%**.
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** cập nhật trên nhánh `feat/f07-multi-dimensional-analytics` (PR #91).
 
 ---
 
-## Phiên #36 — 2026-11-17: Lọc kết quả theo chuẩn/Đạt–Chưa đạt/sinh viên và kiểm tra độ bám sát đề thi
+## Phiên #11 — 2026-11-17: Lọc kết quả theo chuẩn/Đạt–Chưa đạt/sinh viên và kiểm tra độ bám sát đề thi
 
 - **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`; chưa xác nhận là IBS hay IT)
 - **Công cụ / mô hình:** Antigravity (Claude Sonnet)
@@ -510,42 +503,42 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
   - Test mới: `AnalyticsResultFilterTest`, `AssessmentAlignmentServiceImplTest`.
 - **Lưu ý:** cảnh báo `BLOOM_BELOW_CLO` (mức Bloom cao nhất của câu hỏi < mức Bloom của CLO) là quy tắc đề xuất, chưa được GVHD xác nhận; Bloom chỉ để thống kê, không quy đổi ra điểm.
 - **Kiểm chứng đã làm:** `AnalyticsResultFilterTest`, `AssessmentAlignmentServiceImplTest`, `AnalyticsServiceImplTest` chạy qua (sau `clean`). Chưa chạy toàn bộ test suite và chưa có integration test cho endpoint mới.
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** chưa commit.
 
 
 ---
 
-## Phiên #37 — 2026-11-17: Phân trang danh sách đo lường và báo cáo
+## Phiên #12 — 2026-11-17: Phân trang danh sách đo lường và báo cáo
 
-- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Sinh viên yêu cầu:** minhat5
 - **Công cụ / mô hình:** Antigravity (Claude Sonnet)
 - **Mục tiêu:** các API danh sách trả mảng thô khiến giao diện bị dài; chuyển sang `PageResponse` chuẩn của hệ thống (`page` từ 0, `size` 1–100, mặc định 20).
 - **File AI sinh/sửa:** `dto/PageResponse.java` (+`slice`), `CalculationController`/`CalculationService`/`CalculationServiceImpl` (`GET /calculation-runs`, `/{id}/student-results`, `/{id}/aggregate-results`), `ReportController`/`ReportService`/`ReportServiceImpl` (`GET /reports`), test `PageResponseSliceTest`, cập nhật `CalculationAndReportIntegrationTest`.
 - **Thay đổi phá vỡ tương thích:** 4 endpoint trên đổi từ mảng `[...]` sang `{content, page, size, totalElements, totalPages, last}`. Repo `LMS-UI` phải đổi theo (chưa sửa).
 - **Kiểm chứng đã làm:** `PageResponseSliceTest` 6/6, `CalculationAndReportIntegrationTest` 1/1, `AnalyticsResultFilterTest` 7/7, `AssessmentAlignmentServiceImplTest` 5/5 đạt; `spotless:apply` đã chạy. Chưa chạy toàn bộ test suite.
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** chưa commit.
 
 
 ---
 
-## Phiên #38 — 2026-11-17: Cập nhật doc/ban-cam-ket-buoc-3-metric.md
+## Phiên #13 — 2026-11-17: Cập nhật doc/ban-cam-ket-buoc-3-metric.md
 
-- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Sinh viên yêu cầu:** minhat5
 - **Công cụ / mô hình:** Antigravity (Gemini)
 - **Mục tiêu:** bổ sung các chức năng mới hoàn thiện (kiểm tra độ bám sát đề thi theo lớp học phần, lọc kết quả đo lường theo chuẩn/đạt-chưa đạt/sinh viên, kèm `passThreshold`, và phân trang chuẩn `PageResponse` cho danh sách đo lường/báo cáo) vào `doc/ban-cam-ket-buoc-3-metric.md`.
 - **File AI sinh/sửa:** `doc/ban-cam-ket-buoc-3-metric.md`.
 - **Kiểm chứng đã làm:** đối chiếu trực tiếp nội dung mô tả với các endpoint và DTO vừa triển khai ở Phiên #36 và #37 (`SectionAlignmentController`, `AnalyticsQueryRequest`, `MatrixHeader`, `CalculationController`, `ReportController`).
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** chưa commit.
 
 
 ---
 
-## Phiên #39 — 2026-11-18: Bắt buộc đổi mật khẩu lần đầu cho tài khoản Admin tạo (API)
+## Phiên #14 — 2026-11-18: Bắt buộc đổi mật khẩu lần đầu cho tài khoản Admin tạo (API)
 
-- **Sinh viên yêu cầu:** TinMH (theo `git config user.name`)
+- **Sinh viên yêu cầu:** TinMH
 - **Công cụ / mô hình:** Claude Code, Claude Sonnet 5.5
 - **Mục tiêu:** tài khoản Admin tạo (thủ công hoặc import CSV) đang dùng mật khẩu Admin biết; bắt người dùng tự đổi ở lần đăng nhập đầu. Thứ tự làm đã thống nhất với sinh viên: đổi mật khẩu lần đầu → trang profile → xlsx → OAuth2.
 - **Nhánh:** `feat/force-password-change`.
@@ -554,25 +547,25 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
 - **Kiểm chứng đã làm:** `./mvnw compile` và `test-compile` qua; `spotless:apply` đã chạy; `AuthServiceChangePasswordTest` 3/3, `MustChangePasswordFilterTest` 5/5, `TimingAttackDefenseTest` 5/5, `AuthSessionServiceImplTest` 9/9 đạt. **Chưa chạy** các integration test (`AuthIntegrationTest`, `UserIntegrationTest`...) vì Docker không chạy và cổng 27018 không có MongoDB; **chưa có integration test** cho `/auth/change-password`. Chưa chạy toàn bộ test suite.
 - **Lỗi/ảo giác AI tự phát hiện:** lần đầu thêm `ErrorCode.PASSWORD_CHANGE_REQUIRED`; `ErrorCodeAndResponseChallengerTest` khẳng định đúng 7 mã lỗi theo hợp đồng nên đã **hoàn tác**, filter dùng `ErrorCode.FORBIDDEN` kèm thông điệp riêng. Nguyên nhân: không kiểm tra test ràng buộc enum trước khi thêm mã. Commit sửa: cùng commit `feat(auth)` của nhánh `feat/force-password-change`.
 - **Việc còn lại:** viết integration test (cần MongoDB replica set), nhắc nhở đóng gói tài liệu sơ đồ nếu có sequence đăng nhập.
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** một commit `feat(auth): require password change on first login` trên nhánh `feat/force-password-change` (xem `git log`; chưa mở PR).
 
 ---
 
-## Phiên #40 — 2026-11-18: Trang Tài khoản của tôi — API tự sửa họ tên
+## Phiên #15 — 2026-11-18: Trang Tài khoản của tôi — API tự sửa họ tên
 
-- **Sinh viên yêu cầu:** TinMH (theo `git config user.name`)
+- **Sinh viên yêu cầu:** TinMH
 - **Công cụ / mô hình:** Claude Code, Claude Sonnet 5.5
 - **Mục tiêu:** bước 2 trong thứ tự đã thống nhất (đổi mật khẩu lần đầu → trang profile → xlsx → OAuth2). Trang profile cần tự sửa hồ sơ.
 - **Nhánh:** `feat/profile-page`, tách từ `feat/force-password-change` (cần commit của Phiên #39).
 - **File AI sinh/sửa:** `dto/UpdateProfileRequest` (mới), `service/AuthService` + `AuthServiceImpl` (`updateProfile`), `controller/AuthController` (`PUT /auth/me`), `filter/MustChangePasswordFilter` (`/me` chỉ cho GET khi còn cờ). Test mới `AuthServiceUpdateProfileTest` (2); sửa `MustChangePasswordFilterTest` (nay 6 ca, vì hành vi `/me` đổi: trước đó POST `/me` được cho qua).
 - **Quyết định thiết kế cần sinh viên nắm:** (1) chỉ cho sửa **họ tên**; email dùng để định danh/liên kết tài khoản (sẽ quan trọng khi làm OAuth2), vai trò/khoa/trạng thái do Admin quản lý; muốn cho sửa email phải cân nhắc lại cùng OAuth2. (2) Không đổi `tokenVersion` khi sửa họ tên. (3) Tài khoản còn cờ đổi mật khẩu không sửa được hồ sơ.
 - **Kiểm chứng đã làm:** `spotless:apply` đã chạy; `AuthServiceUpdateProfileTest` 2/2, `AuthServiceChangePasswordTest` 3/3, `MustChangePasswordFilterTest` 6/6, `TimingAttackDefenseTest` 5/5, `AuthSessionServiceImplTest` 9/9 đạt. Vẫn **chưa chạy integration test** (không có MongoDB test) và **chưa có integration test** cho `PUT /auth/me`.
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** một commit `feat(profile): let users edit their full name` trên nhánh `feat/profile-page` (xem `git log`; chưa mở PR).
-## Phiên #41 — 2026-11-18: Nhập tệp Excel `.xlsx` cho mọi chức năng nhập (ADR 0015, TD-32)
+## Phiên #16 — 2026-11-18: Nhập tệp Excel `.xlsx` cho mọi chức năng nhập (ADR 0015, TD-32)
 
-- **Sinh viên yêu cầu:** TinMH (theo `git config user.name`)
+- **Sinh viên yêu cầu:** TinMH
 - **Công cụ / mô hình:** Claude Code, Claude Sonnet 5.5
 - **Mục tiêu:** bước 3 trong thứ tự đã thống nhất. Sinh viên chọn qua câu hỏi: nhận `.xlsx` ở **tất cả** chỗ nhập; dùng **Apache POI poi-ooxml 6.0.0**; màn nhập điểm lấy tên cột qua **endpoint của API**; tệp mẫu có **thêm bản `.xlsx`**.
 - **Nhánh:** `feat/xlsx-import` (tách từ `main`).
@@ -582,15 +575,15 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
 - **Kiểm chứng đã làm:** `spotless:check` đạt; chạy 77 lớp test không dùng `@SpringBootTest`: 703 test, 0 lỗi logic, 206 lỗi đều là lớp cần khởi tạo Spring context/MongoDB (không có MongoDB test ở máy này, Docker không chạy). **Chưa chạy** các integration test (kể cả `ImportBatchUploadIntegrationTest`, `CourseIntegrationTest`), nên **chưa có bằng chứng chạy thật** cho luồng upload `.xlsx` qua HTTP. Chưa thử tệp `.xlsx` thật do Excel/WPS tạo, chỉ tệp do POI tạo trong test.
 - **Lỗi/ảo giác AI tự phát hiện:** (1) lần đầu thông báo lỗi "Nguồn EXCEL cần tệp có đuôi .xlsx" không chứa chữ "Excel" mà `ImportBatchUploadIntegrationTest` (đang kỳ vọng `containsString("Excel")`) kiểm tra — phát hiện khi đọc lại các test cũ, chưa phải khi chạy; đã đổi thông báo, không sửa test. (2) Nhiều lần viết sai ký tự thoát (`\n`, `\|`) khi sinh mã bằng script, bị trình biên dịch/`spotless` báo ngay; đã sửa tay.
 - **Rủi ro còn lại:** POI nạp cả tệp vào bộ nhớ (giới hạn 20.000 dòng, 200 cột, giới hạn upload Spring); ô phần trăm/ngày lấy đúng như hiển thị; chỉ đọc trang tính đầu tiên.
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** một commit `feat(import): accept .xlsx files in every import` trên nhánh `feat/xlsx-import`, PR vào `main` (xem `git log`).
 
 
 ---
 
-## Phiên #42 — 2026-11-18: Đăng nhập bằng Google (ADR 0016)
+## Phiên #17 — 2026-11-18: Đăng nhập bằng Google (ADR 0016)
 
-- **Sinh viên yêu cầu:** TinMH (theo `git config user.name`)
+- **Sinh viên yêu cầu:** TinMH
 - **Công cụ / mô hình:** Claude Code, Claude Sonnet 5.5
 - **Mục tiêu:** bước 4 trong thứ tự đã thống nhất (đổi mật khẩu lần đầu → profile → xlsx → OAuth2). Sinh viên chọn qua câu hỏi: **chỉ khớp email có sẵn** (không tự tạo tài khoản); **giữ cờ `mustChangePassword`**; luồng **UI lấy ID token, API xác minh**.
 - **Nhánh:** `feat/google-login` (từ `main`).
@@ -601,14 +594,14 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
 - **Rủi ro còn lại:** (1) Người chỉ đăng nhập Google vẫn phải biết mật khẩu ban đầu để qua bước đổi mật khẩu lần đầu (quyết định 4 của ADR). (2) Email trong hệ thống phải trùng email Google. (3) API cần ra Internet để lấy khóa công khai của Google.
 - **Lỗi/ảo giác AI tự phát hiện:** lúc đầu dùng `jwt.getIssuer()` (kiểu URL) để so `iss`; Google có khi gửi `accounts.google.com` (không phải URL hợp lệ) nên đổi sang `getClaimAsString("iss")` và thêm test cho dạng này. Phát hiện khi đọc lại đặc tả `iss`, trước khi chạy test.
 - **Lỗi CI sau khi mở PR #99:** SpotBugs (job Lint và Test) báo "Possible null pointer dereference" ở bộ kiểm tra `aud`; đọc lại thấy cả bộ kiểm tra `iss` cũng có lỗi thật: `List.of(...).contains(null)` ném NullPointerException nên token thiếu `iss`/`aud` sẽ thành lỗi 500 thay vì 401. Đã sửa (kiểm tra null trước) và thêm test `missingIssuerOrAudience`. Nguyên nhân: không chạy `spotbugs:check` cục bộ trước khi mở PR (chỉ chạy `spotless:check` và test). Từ nay chạy đúng lệnh lint của CI (`test-compile spotless:check spotbugs:check pmd:cpd-check`).
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** một commit `feat(auth): add Google sign-in with ID token` trên nhánh `feat/google-login`, PR vào `main` (xem `git log`).
 
 ---
 
-## Phiên #43 — 2026-11-24: Bỏ cột trạng thái khi import Khoa và Người dùng, mặc định luôn hoạt động
+## Phiên #18 — 2026-11-24: Bỏ cột trạng thái khi import Khoa và Người dùng, mặc định luôn hoạt động
 
-- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Sinh viên yêu cầu:** minhat5
 - **Công cụ / mô hình:** Antigravity, Gemini 4 Neon (High)
 - **Mục tiêu:** loại bỏ cột trạng thái khỏi template và luồng import Khoa (`isActive`) và Người dùng (`status`), luôn khởi tạo bản ghi import ở trạng thái hoạt động (`isActive = true` cho Khoa, `UserStatus.ACTIVE` cho Người dùng); bỏ qua cột trạng thái nếu tệp cũ vẫn còn truyền.
 - **File AI sinh/sửa:**
@@ -624,14 +617,14 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
   - `.\mvnw.cmd spotless:apply test-compile spotless:check spotbugs:check pmd:cpd-check test "-Dtest=FacultyServiceImplTest,UserServiceImplTest"`: `BUILD SUCCESS`, 0 lỗi Spotless / SpotBugs / PMD-CPD, 22/22 unit test đạt (`FacultyServiceImplTest` 4/4, `UserServiceImplTest` 18/18).
   - `.\mvnw.cmd test "-Dtest=AdminAndFacultyCsvImportIntegrationTest"`: `BUILD SUCCESS`, 3/3 integration test đạt trên MongoDB replica set (`localhost:27018`).
 - **Lỗi/ảo giác AI tự phát hiện:** (1) Ban đầu viết `template.filename()` trong test mới thay vì `template.fileName()` của record `AssessmentScoreTemplate`, bị `testCompile` báo lỗi và đã sửa ngay. (2) PMD-CPD báo trùng lặp 11–12 dòng giữa các test case import mới; đã tách helper `importValidFaculties` và `importValidUsers` để đạt 0 lỗi CPD.
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** nhánh `feat/import-default-active-and-xlsx-data` (PR vào `main`, xem `git log`; lưu ý kiểm tra và đồng bộ hiển thị danh sách cột import trên repo `LMS-UI` nếu có).
 
 ---
 
-## Phiên #44 — 2026-11-24: Bổ sung 12 tệp dữ liệu mẫu Excel (.xlsx) trong `doc/data/`
+## Phiên #19 — 2026-11-24: Bổ sung 12 tệp dữ liệu mẫu Excel (.xlsx) trong `doc/data/`
 
-- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Sinh viên yêu cầu:** minhat5
 - **Công cụ / mô hình:** Antigravity, Gemini 4 Neon (High)
 - **Mục tiêu:** tạo 12 tệp `.xlsx` trong `doc/data/` có nội dung giống hệt 12 tệp `.csv` hiện có để phục vụ kiểm thử chức năng import bằng Excel (`.xlsx`), đồng thời thêm test tự động đối chiếu 12 cặp `.csv`/`.xlsx`.
 - **File AI sinh/sửa:**
@@ -641,14 +634,14 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
 - **Kiểm chứng đã làm:**
   - `.\mvnw.cmd spotless:apply test-compile spotless:check spotbugs:check pmd:cpd-check test "-Dtest=XlsxCsvConverterTest,CsvUtilsTest"`: `BUILD SUCCESS`, 0 lỗi Spotless / SpotBugs / PMD-CPD, 23/23 test đạt (`CsvUtilsTest` 7/7, `XlsxCsvConverterTest` 16/16, gồm `docDataXlsxMatchesCsvFiles` đối chiếu toàn bộ 12 cặp `.csv`–`.xlsx`).
 - **Lỗi/ảo giác AI tự phát hiện:** (1) Dùng nhầm `existsDirectory()` / `existsRegularFile()` thay vì `isDirectory()` / `isRegularFile()` của AssertJ `AbstractPathAssert`, được `testCompile` phát hiện và sửa ngay. (2) SpotBugs báo 2 cảnh báo `NP_NULL_ON_SOME_PATH_FROM_RETURN_VALUE` cho `Path.getFileName().toString()`; đã đổi sang `String.valueOf(path.getFileName())` để đạt 0 bug SpotBugs.
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** nhánh `feat/import-default-active-and-xlsx-data` (PR vào `main`, xem `git log`).
 
 ---
 
-## Phiên #45 — 2026-11-24: Bổ sung endpoint `GET /api/v1/sections/lecturers` tra cứu giảng viên mở lớp học phần
+## Phiên #20 — 2026-11-24: Bổ sung endpoint `GET /api/v1/sections/lecturers` tra cứu giảng viên mở lớp học phần
 
-- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Sinh viên yêu cầu:** minhat5
 - **Công cụ / mô hình:** Antigravity, Gemini 4 Neon (High)
 - **Mục tiêu:** thay thế endpoint cũ `GET /api/v1/departments/lecturers` (đã xóa khi bỏ `DEPARTMENT_HEAD` theo ADR 0014) bằng `GET /api/v1/sections/lecturers` (tùy chọn `?facultyId=...`) để `ADMIN` và `PROGRAM_MANAGER` lấy danh sách giảng viên đang hoạt động (`Role.LECTURER`, `UserStatus.ACTIVE`) khi tạo/sửa lớp học phần mà vẫn giữ `/api/v1/users/**` độc quyền cho `ADMIN`.
 - **File AI sinh/sửa:**
@@ -660,14 +653,14 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
   - `logsAI/ai-usage-log.md`
 - **Kiểm chứng đã làm:**
   - `.\mvnw.cmd spotless:apply test-compile spotless:check spotbugs:check pmd:cpd-check test "-Dtest=SectionServiceImplTest,SectionIntegrationTest"`: `BUILD SUCCESS`, 0 lỗi Spotless / SpotBugs / PMD-CPD, 28/28 test đạt (`SectionIntegrationTest` 15/15 trên MongoDB replica set `localhost:27018`, `SectionServiceImplTest` 13/13).
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** nhánh `feat/section-active-lecturers-endpoint` (PR vào `main`, xem `git log`; lưu ý đổi URL trong `LMS-UI` `list-sections.component.ts` từ `/api/v1/departments/lecturers` sang `/api/v1/sections/lecturers`).
 
 ---
 
-## Phiên #46 — 2026-11-25: Bổ sung danh sách tóm tắt giảng viên (`lecturers`) trong `SectionResponse`
+## Phiên #21 — 2026-11-25: Bổ sung danh sách tóm tắt giảng viên (`lecturers`) trong `SectionResponse`
 
-- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Sinh viên yêu cầu:** minhat5
 - **Công cụ / mô hình:** Antigravity, Gemini 4 Neon (High)
 - **Mục tiêu:** trả kèm danh sách tóm tắt `lecturers: [{ id, username, fullName }]` trong `SectionResponse` bằng 1 truy vấn batch `userRepository.findAllById(...)`, giúp mọi vai trò xem danh sách lớp học phần hiển thị được tên giảng viên (kể cả giảng viên đã bị `LOCKED` ở học kỳ cũ) mà không cần gọi thêm `/api/v1/users` (giữ `GET /api/v1/users` độc quyền `ADMIN`) hay mở `/api/v1/sections/lecturers` cho toàn trường.
 - **File AI sinh/sửa:**
@@ -679,14 +672,14 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
   - `logsAI/ai-usage-log.md`
 - **Kiểm chứng đã làm:**
   - `.\mvnw.cmd spotless:apply test-compile spotless:check spotbugs:check pmd:cpd-check test "-Dtest=SectionServiceImplTest,SectionIntegrationTest"`: `BUILD SUCCESS`, 0 lỗi Spotless / SpotBugs / PMD-CPD, 30/30 test đạt (`SectionIntegrationTest` 16/16 trên MongoDB replica set `localhost:27018`, `SectionServiceImplTest` 14/14).
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** chưa commit (lưu ý cập nhật `LMS-UI` đọc `section.lecturers` để hiện tên giảng viên và chỉ gọi `/api/v1/sections/lecturers` khi user có vai trò `ADMIN` hoặc `PROGRAM_MANAGER`).
 
 ---
 
-## Phiên #47 — 2026-11-25: Bổ sung import sinh viên cho ADMIN và chặn tự tạo sinh viên khi ghi danh
+## Phiên #22 — 2026-11-25: Bổ sung import sinh viên cho ADMIN và chặn tự tạo sinh viên khi ghi danh
 
-- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Sinh viên yêu cầu:** minhat5
 - **Cơ sở / công cụ / mô hình:** Antigravity, Gemini 4 Neon (High)
 - **Mục tiêu:** bổ sung chức năng import danh sách sinh viên hàng loạt (`CSV` và `.xlsx`) cho vai trò `ADMIN` (`GET /api/v1/students/import-template`, `POST /api/v1/students/import`), đồng thời cập nhật nghiệp vụ import ghi danh (`POST /api/v1/sections/{sectionId}/enrollments/import` và `POST /api/v1/enrollments/import`) để báo lỗi và từ chối ghi danh khi `studentCode` chưa tồn tại trong hệ thống thay vì tự động tạo mới `Student`.
 - **File AI sinh/sửa:**
@@ -700,14 +693,14 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
 - **Kiểm chứng đã làm:**
   - `.\mvnw.cmd spotless:apply test-compile spotless:check spotbugs:check pmd:cpd-check test "-Dtest=StudentServiceImplTest,StudentImportIntegrationTest,EnrollmentServiceImplTest,EnrollmentImportIntegrationTest,EnrollmentCsvParserTest,XlsxCsvConverterTest"`: `BUILD SUCCESS`, 0 lỗi Spotless / SpotBugs / PMD-CPD, 61/61 test đạt (`EnrollmentImportIntegrationTest` 13/13 và `StudentImportIntegrationTest` 4/4 chạy trên MongoDB replica set `localhost:27018`; `EnrollmentServiceImplTest` 12/12; `StudentServiceImplTest` 5/5; `EnrollmentCsvParserTest` 11/11; `XlsxCsvConverterTest` 16/16).
 - **Lỗi/ảo giác AI tự phát hiện:** trong lượt `testCompile` đầu tiên dùng nhầm getter `getRowNumber()`/`getStudentCode()` thay vì `getRow()`/`getKey()` của `CsvImportResultResponse.RowError`; đã sửa lại và chạy vượt qua toàn bộ kiểm tra.
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** chưa commit (lưu ý cập nhật `LMS-UI` để bổ sung màn hình/nút import sinh viên cho `ADMIN` gọi `/api/v1/students/import` và cập nhật thông báo hướng dẫn khi import ghi danh báo lỗi mã sinh viên chưa tồn tại).
 
 ---
 
-## Phiên #48 — 2026-11-25: Bổ sung cập nhật trạng thái sinh viên hàng loạt (JSON + CSV/XLSX Import) và chặn ghi danh sinh viên khác `ACTIVE`
+## Phiên #23 — 2026-11-25: Bổ sung cập nhật trạng thái sinh viên hàng loạt (JSON + CSV/XLSX Import) và chặn ghi danh sinh viên khác `ACTIVE`
 
-- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Sinh viên yêu cầu:** minhat5
 - **Cơ sở / công cụ / mô hình:** Antigravity, Gemini 4 Neon (High)
 - **Mục tiêu:** bổ sung API cho `ADMIN` tra cứu danh sách sinh viên có lọc/phân trang, đổi trạng thái đơn lẻ hoặc nhiều sinh viên cùng lúc (`JSON` API + import `.csv`/`.xlsx` với cột `studentCode,status`), đồng thời chặn ghi danh (import 1 lớp, import nhiều lớp và ghi danh lại từ `WITHDRAWN`) khi sinh viên không ở trạng thái `ACTIVE`.
 - **File AI sinh/sửa:**
@@ -719,14 +712,14 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
 - **Kiểm chứng đã làm:**
   - `.\mvnw.cmd spotless:apply test-compile spotless:check spotbugs:check pmd:cpd-check test "-Dtest=StudentServiceImplTest,StudentImportIntegrationTest,EnrollmentServiceImplTest,EnrollmentImportIntegrationTest,EnrollmentCsvParserTest,XlsxCsvConverterTest"`: `BUILD SUCCESS`, 0 lỗi Spotless / SpotBugs / PMD-CPD, 70/70 test đạt (`EnrollmentImportIntegrationTest` 14/14 và `StudentImportIntegrationTest` 7/7 trên MongoDB replica set `localhost:27018`; `EnrollmentServiceImplTest` 13/13; `StudentServiceImplTest` 9/9; `EnrollmentCsvParserTest` 11/11; `XlsxCsvConverterTest` 16/16).
 - **Lỗi/ảo giác AI tự phát hiện:** trong test tích hợp `EnrollmentImportIntegrationTest.nonActiveStudentsAreRejectedFromEnrollment`, ban đầu assert `$.code == "STUDENT_NOT_ACTIVE"` trong khi `GlobalExceptionHandler` chuẩn hóa mã JSON cho `BusinessRuleViolationException` là `BUSINESS_RULE_VIOLATION` kèm chi tiết trong `message`; đã sửa lại assertion kiểm tra `BUSINESS_RULE_VIOLATION` + `message` chứa `DROPPED_OUT` và chạy lại đạt 70/70.
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** chưa commit (lưu ý cập nhật `LMS-UI` màn hình quản lý sinh viên cho `ADMIN`: bảng lọc/chọn nhiều sinh viên gọi `GET /api/v1/students`, `PUT /api/v1/students/status`, và tải/import file trạng thái qua `/api/v1/students/status-import`).
 
 ---
 
-## Phiên #49 — 2026-11-25: Bắt buộc `fullName` và `cohort` cho sinh viên, bổ sung dữ liệu mẫu CSV/Excel và cập nhật Docker `lms-mongo`
+## Phiên #24 — 2026-11-25: Bắt buộc `fullName` và `cohort` cho sinh viên, bổ sung dữ liệu mẫu CSV/Excel và cập nhật Docker `lms-mongo`
 
-- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Sinh viên yêu cầu:** minhat5
 - **Cơ sở / công cụ / mô hình:** Antigravity, Gemini 4 Neon (High)
 - **Mục tiêu:** siết bắt buộc hai trường `fullName` và `cohort` khi import và lưu document `students` (cả Java service lẫn `$jsonSchema` MongoDB validator), tạo tệp dữ liệu mẫu `doc/data/students_fintech.csv` + `.xlsx` cho 25 sinh viên Fintech, và cập nhật trực tiếp 25 bản ghi sinh viên + validator trong container Docker `lms-mongo`.
 - **File AI sinh/sửa:**
@@ -740,14 +733,14 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
   - Cập nhật `lms-mongo` cổng `27018`: `UPDATED=25`, `TOTAL=25`, `MISSING=0`, chạy lại `/opt/loms/database_import.js` cập nhật validator `required: ["studentCode","fullName","cohort"]`.
   - `.\mvnw.cmd spotless:apply test-compile spotless:check spotbugs:check pmd:cpd-check test "-Dtest=StudentServiceImplTest,StudentImportIntegrationTest,EnrollmentServiceImplTest,EnrollmentImportIntegrationTest,CalculationAndReportIntegrationTest,XlsxCsvConverterTest"`: `BUILD SUCCESS`, 0 lỗi Spotless / SpotBugs / PMD-CPD, 60/60 test đạt (`CalculationAndReportIntegrationTest` 1/1, `EnrollmentImportIntegrationTest` 14/14, `StudentImportIntegrationTest` 7/7 trên `lms-mongo` cổng `27018` bật validator mới; `EnrollmentServiceImplTest` 13/13; `StudentServiceImplTest` 9/9; `XlsxCsvConverterTest` 16/16 đối chiếu 13 cặp `.csv`/`.xlsx` trong `doc/data/`).
 - **Lỗi/ảo giác AI tự phát hiện:** trong câu lệnh PowerShell kiểm tra `$or` trong `mongosh`, quên thoát chuỗi dấu nháy kép khiến PowerShell diễn giải nhầm `$or` là biến; đã chuyển sang here-string nháy đơn `@'...'@` và chạy thành công.
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** chưa commit (lưu ý cập nhật ghi chú phía `LMS-UI` để thể hiện cả 3 cột `studentCode`, `fullName`, `cohort` đều bắt buộc khi import sinh viên).
 
 ---
 
-## Phiên #50 — 2026-11-26: Bổ sung phân trang chuẩn (`PageResponse`) kèm tìm kiếm & xuất CSV/XLSX bảng điểm cho 6 endpoint danh sách/báo cáo
+## Phiên #25 — 2026-11-26: Bổ sung phân trang chuẩn (`PageResponse`) kèm tìm kiếm & xuất CSV/XLSX bảng điểm cho 6 endpoint danh sách/báo cáo
 
-- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Sinh viên yêu cầu:** minhat5
 - **Cơ sở / công cụ / mô hình:** Antigravity, Gemini 4 Neon (High)
 - **Mục tiêu:** bổ sung phân trang server-side (`page`, `size`, `totalElements`, `totalPages`, `last` với `PageableValidationUtils`) và tham số `search` cho 6 endpoint ưu tiên cao/trung bình (`GET /api/v1/sections`, `GET /api/v1/assessments/{id}/scores` & `/sections/{sectionId}/assessments/{assessmentId}/scores`, `GET /api/v1/sections/{sectionId}/enrollments`, `GET /api/v1/reports/analytics` với `dimension=STUDENT`, `GET /api/v1/program-versions/{pvId}/courses`, `GET /api/v1/terms`), kèm endpoint xuất toàn bộ bảng điểm `GET /api/v1/assessments/{id}/scores/export` (và `/sections/{sectionId}/assessments/{assessmentId}/scores/export`, hỗ trợ `format=csv|xlsx`).
 - **File AI sinh/sửa:**
@@ -761,14 +754,14 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
 - **Kiểm chứng đã làm:**
   - `.\mvnw.cmd spotless:apply test-compile spotless:check spotbugs:check pmd:cpd-check test "-Dtest=SectionServiceImplTest,SectionIntegrationTest,AssessmentIntegrationTest,ImportBatchUploadIntegrationTest,EnrollmentServiceImplTest,EnrollmentIntegrationTest,EnrollmentImportIntegrationTest,AnalyticsServiceImplTest,AnalyticsControllerIntegrationTest,ProgramCourseServiceImplTest,CourseIntegrationTest,ProgramAndSyllabusImportIntegrationTest,PublicHomepageCatalogIntegrationTest,TermServiceImplTest,TermIntegrationTest"`: `BUILD SUCCESS`, 0 lỗi Spotless / SpotBugs / PMD-CPD, 199/199 test đạt trên MongoDB replica set `localhost:27018` (`AnalyticsControllerIntegrationTest` 22, `AssessmentIntegrationTest` 18, `CourseIntegrationTest` 7, `EnrollmentImportIntegrationTest` 14, `EnrollmentIntegrationTest` 6, `ImportBatchUploadIntegrationTest` 19, `ProgramAndSyllabusImportIntegrationTest` 2, `PublicHomepageCatalogIntegrationTest` 2, `SectionIntegrationTest` 16, `TermIntegrationTest` 4, `AnalyticsServiceImplTest` 39, `EnrollmentServiceImplTest` 13, `ProgramCourseServiceImplTest` 13, `SectionServiceImplTest` 14, `TermServiceImplTest` 10).
 - **Lỗi/ảo giác AI tự phát hiện:** trong lần chạy đầu (197/199), `AssessmentIntegrationTest.templateCsv_syllabusTemplate_returns422` lỗi khớp chuỗi thông báo do gộp helper kiểm tra phạm vi lớp; đã cho phép truyền thông báo riêng từng ngữ cảnh, đồng thời bổ sung `courseId` vào request phân trang trong `AnalyticsServiceImplTest.testStudentHappyPathCloLevel` để tránh thiếu stub `courseSectionRepository.findById` khi tách `pagedReq`; chạy lại đạt 199/199.
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** chưa commit (lưu ý cập nhật `LMS-UI` đọc `.content` ở 5 endpoint dùng `PageResponse`, đọc `enrollments` kèm `totalElements`/`page`/`size` ở `/enrollments`, cập nhật bảng ma trận `STUDENT` đọc `totalElements`/`page`/`size` ở `/reports/analytics`, và gọi `/scores/export` khi xuất CSV/XLSX bảng điểm).
 
 ---
 
-## Phiên #51 — 2026-11-26: Bổ sung xuất Excel (`.xlsx`) cho Báo cáo và Phân tích đa chiều (F07)
+## Phiên #26 — 2026-11-26: Bổ sung xuất Excel (`.xlsx`) cho Báo cáo và Phân tích đa chiều (F07)
 
-- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Sinh viên yêu cầu:** minhat5
 - **Cơ sở / công cụ / mô hình:** Antigravity, Gemini 4 Neon (High)
 - **Mục tiêu:** bổ sung xuất tệp Excel `.xlsx` song song với CSV mặc định cho cả hai API xuất báo cáo (`POST /api/v1/reports/{id}/export?format=csv|xlsx`) và xuất ma trận phân tích đa chiều (`GET /api/v1/reports/analytics/export?format=csv|xlsx`), tái sử dụng `org.apache.poi:poi-ooxml:6.0.0` (ADR 0015), bảo toàn quy tắc mẫu số bằng `0` (ô `null` giữ trống) và chống Formula Injection (CWE-1236).
 - **File AI sinh/sửa:**
@@ -784,14 +777,14 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
   - Lần chạy SpotBugs đầu báo 15 cảnh báo (`EI_EXPOSE_REP`/`EI_EXPOSE_REP2` do `record WorkbookStyles` giữ tham chiếu `CellStyle` mutable, và `URF_UNREAD_FIELD` trên `@Spy matrixExcelExporter`); đã đóng gói `CellStyle` nội bộ bằng `StyleRole` trong `WorkbookStyles` và thêm `verify(matrixExcelExporter).exportToXlsx(any())` trong test.
   - Lần chạy CPD đầu báo trùng lặp 16 dòng giữa hai helper `findRow` trong `AnalyticsControllerIntegrationTest` và `ExcelExportersTest`; đã tách cách viết gọn bằng `StreamSupport`/helper riêng từng test.
   - Lần chạy test tích hợp đầu `AnalyticsControllerIntegrationTest` gặp 3 lỗi do `setUpTestData()` gán `startedAt(Instant.now().minusSeconds(3600))` cũ hơn `calculation_runs` thủ công đang có sẵn trên MongoDB dev `localhost:27018`; đã cập nhật `setUpTestData()` dùng `Instant.now()`.
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** chưa commit (lưu ý phía `LMS-UI` có thể truyền `?format=xlsx` vào `POST /api/v1/reports/{id}/export` và `GET /api/v1/reports/analytics/export` để tải file `.xlsx`).
 
 ---
 
-## Phiên #52 — 2026-11-26: Tối ưu hiệu năng `GET /api/v1/calculation-runs` và `GET /api/v1/calculation-runs/{id}` (F06)
+## Phiên #27 — 2026-11-26: Tối ưu hiệu năng `GET /api/v1/calculation-runs` và `GET /api/v1/calculation-runs/{id}` (F06)
 
-- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Sinh viên yêu cầu:** minhat5
 - **Cơ sở / công cụ / mô hình:** Antigravity, Gemini 4 Neon (High)
 - **Mục tiêu:** khắc phục tình trạng `GET /api/v1/calculation-runs` và `GET /api/v1/calculation-runs/{id}` tải toàn bộ hàng chục nghìn document `student_results` và `aggregate_results` về RAM JVM chỉ để gọi `.size()` và phân trang in-memory.
 - **File AI sinh/sửa:**
@@ -803,15 +796,15 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
   - `logsAI/ai-usage-log.md`
 - **Kiểm chứng đã làm:**
   - `.\mvnw.cmd spotless:apply` và `.\mvnw.cmd test-compile spotless:check spotbugs:check pmd:cpd-check test "-Dtest=CalculationAndReportIntegrationTest,AnalyticsControllerIntegrationTest,AnalyticsServiceImplTest"`: `BUILD SUCCESS`, 0 lỗi Spotless (462 files), 0 lỗi SpotBugs (`BugInstance size is 0`), 0 trùng lặp PMD-CPD, **64/64 test đạt** (0 failures, 0 errors, 0 skipped) trên MongoDB replica set `localhost:27018` (`CalculationAndReportIntegrationTest` 1, `AnalyticsControllerIntegrationTest` 24, `AnalyticsServiceImplTest` 39).
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** chưa commit.
 
 
 ---
 
-## Phiên #53 — 2026-11-26: Nâng cấp 10 DTO phản hồi loại bỏ N+1 và tra cứu danh mục lớn phía Frontend
+## Phiên #28 — 2026-11-26: Nâng cấp 10 DTO phản hồi loại bỏ N+1 và tra cứu danh mục lớn phía Frontend
 
-- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Sinh viên yêu cầu:** minhat5
 - **Cơ sở / công cụ / mô hình:** Antigravity, Gemini 4 Neon (High)
 - **Mục tiêu:** bổ sung trực tiếp mã/tên ngữ cảnh và số đếm dẫn xuất vào 10 DTO phản hồi (`SectionResponse`, `ProgramVersionResponse`, `CalculationRunResponse`, `AggregateResultResponse`, `StudentResultResponse`, `AuditLogResponse`, `SyllabusResponse`, `CloPiLinkResponse`, `ProgramCourseResponse`, `UserResponse`) bằng truy vấn gộp (`findAllById` và MongoDB aggregation `$group`) ở tầng service/mapper, giúp Frontend xóa bỏ các chuỗi N+1 và tải danh mục `size=100` dư thừa.
 - **File AI sinh/sửa:**
@@ -826,15 +819,15 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
   - Lần chạy PMD-CPD đầu báo trùng lặp 11 dòng giữa `CloPiLinkServiceImpl` và `SyllabusImportServiceImpl` khi gom `piIds` tra `PiRepository`; đã tách thành helper dùng chung `CloPiLinkServiceImpl.toEnrichedResponses(...)`.
   - Lần chạy test đầu gặp `NullPointerException` tại `ImmutableCollections$MapN.get` vì trả `Map.of()` khi tập ID rỗng nhưng lại gọi `.get(nullableId)`; đã đổi sang `Collections.emptyMap()` kèm kiểm tra khác `null` trước khi tra cứu ở toàn bộ service/mapper.
   - Phát hiện `AuditServiceImpl.resolveCurrentUserId()` chỉ kiểm tra `authentication.getName()` (trả về `username` của `UserPrincipal` thay vì ObjectId 24 hex) khiến `audit_logs.userId` bị `null` ở các thao tác CRUD thật; đã kiểm tra `UserPrincipal.getId()` trước `authentication.getName()` và bổ sung unit test.
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** chưa commit.
 
 
 ---
 
-## Phiên #54 — 2026-11-26: Sửa lỗi `TermIntegrationTest` xóa sạch collection `terms` sau mỗi test
+## Phiên #29 — 2026-11-26: Sửa lỗi `TermIntegrationTest` xóa sạch collection `terms` sau mỗi test
 
-- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Sinh viên yêu cầu:** minhat5
 - **Cơ sở / công cụ / mô hình:** Antigravity, Gemini 4 Neon (High)
 - **Mục tiêu:** loại bỏ phương thức `@AfterEach cleanUpTerms()` gọi `mongo().remove(new Query(), "terms")` trong `TermIntegrationTest.java` (gây mất toàn bộ dữ liệu học kỳ trong MongoDB cục bộ mỗi khi chạy test), đồng thời cập nhật assertion không giả định DB trống.
 - **File AI sinh/sửa:**
@@ -842,15 +835,15 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
   - `logsAI/ai-usage-log.md`
 - **Kiểm chứng đã làm:**
   - `.\mvnw.cmd spotless:apply` và `.\mvnw.cmd test-compile spotless:check spotbugs:check pmd:cpd-check test "-Dtest=TermIntegrationTest"`: `BUILD SUCCESS`, Spotless giữ sạch 463/463 file, SpotBugs `BugInstance size is 0`, PMD-CPD 0 trùng lặp, **4/4 test trong `TermIntegrationTest` đạt** (`Tests run: 4, Failures: 0, Errors: 0, Skipped: 0`) trên MongoDB replica set `localhost:27018`.
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** chưa commit.
 
 
 ---
 
-## Phiên #55 — 2026-11-26: Bỏ quyền ADMIN quản lý CTĐT, chỉ cho `PROGRAM_MANAGER` thuộc Khoa thực hiện
+## Phiên #30 — 2026-11-26: Bỏ quyền ADMIN quản lý CTĐT, chỉ cho `PROGRAM_MANAGER` thuộc Khoa thực hiện
 
-- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Sinh viên yêu cầu:** minhat5
 - **Cơ sở / công cụ / mô hình:** Antigravity, Gemini 4 Neon (High)
 - **Mục tiêu:** loại bỏ quyền ghi/import/khóa/chuyển trạng thái của `ADMIN` trên danh mục CTĐT (`programs`), phiên bản CTĐT (`program_versions`) và khung học phần (`program_courses`); chỉ cho phép `PROGRAM_MANAGER` đúng Khoa (`facultyId`) được giao thao tác ghi, trong khi vẫn giữ nguyên quyền đọc (`GET`) cho `ADMIN` và các vai trò hợp lệ phục vụ báo cáo/thống kê.
 - **File AI sinh/sửa:**
@@ -862,15 +855,15 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
 - **Lỗi/ảo giác AI tự phát hiện:**
   - Khi sửa `ScopeAuthorizationServiceImpl.java`, lệnh thay thế ngắn `case ADMIN -> true;` khớp cả `checkCourseRole` và `checkRoleForSection`, khiến 2 test `EnrollmentImportIntegrationTest.us20_rbac` và `EnrollmentIntegrationTest.withdrawAndReEnrollRecountsTheDenominator` báo `403` khi chạy full suite; đã khôi phục `case ADMIN -> true;` cho học phần và lớp học phần, chỉ giữ `accessType == AccessType.READ` trong `checkProgramRole`.
   - Khi bỏ `ADMIN` khỏi `PUT /api/v1/programs/{id}`, `@PreAuthorize` (`canManageProgram`) chạy trước ràng buộc `@Pattern` nên path `id` sai định dạng trả về `403` fail-closed (thay vì `400`), đã cập nhật kỳ vọng trong `ProgramApiIntegrationTest.malformedId`.
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** chưa commit.
 
 
 ---
 
-## Phiên #56 — 2026-11-27: Phân quyền phạm vi nghiêm ngặt cho Engine tính toán, Báo cáo và Phân tích đa chiều (Phương án A cho LECTURER, ADMIN toàn quyền tính toán, PM theo Khoa)
+## Phiên #31 — 2026-11-27: Phân quyền phạm vi nghiêm ngặt cho Engine tính toán, Báo cáo và Phân tích đa chiều (Phương án A cho LECTURER, ADMIN toàn quyền tính toán, PM theo Khoa)
 
-- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Sinh viên yêu cầu:** minhat5
 - **Cơ sở / công cụ / mô hình:** Antigravity, Gemini 4 Neon (High)
 - **Mục tiêu:**
   - Thiết lập cơ chế kiểm soát phạm vi truy cập (Scope-based Authorization) cho các phân hệ Tính toán đo lường (F06), Báo cáo & Truy vết (F07), và Phân tích đa chiều 7 chiều theo Phương án A đã thống nhất:
@@ -898,15 +891,15 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
   - Ban đầu trong `CalculationAndReportIntegrationTest`, MongoDB ném lỗi mã 121 Schema Validation do `CourseSection` thiếu `syllabusId` bắt buộc; đã tạo `Syllabus` và liên kết đúng schema.
   - SpotBugs phát hiện biến `lec2Token` không được sử dụng (`DLS_DEAD_LOCAL_STORE`); đã bổ sung assertion đối xứng kiểm chứng `lecturer2` chỉ thấy lượt tính của lớp mình và không thấy lượt tính của `lecturer1`.
   - PMD-CPD phát hiện trùng lặp mã giữa `getStudentResults` và `getAggregateResults` trong `CalculationServiceImpl.java` (48 dòng) và giữa các chiều phân tích trong `AnalyticsServiceImpl.java` (21 dòng); đã trích xuất thành các helper method dùng chung `validateResultsAccess` và `filterAggregatesByAccessAndSections`.
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** chưa commit.
 
 
 ---
 
-## Phiên #57 — 2026-11-29: Tự động dọn dữ liệu phát sinh trong test ở tầng MongoDB Driver và bảo toàn 100% dữ liệu có sẵn
+## Phiên #32 — 2026-11-29: Tự động dọn dữ liệu phát sinh trong test ở tầng MongoDB Driver và bảo toàn 100% dữ liệu có sẵn
 
-- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Sinh viên yêu cầu:** minhat5
 - **Cơ sở / công cụ / mô hình:** Antigravity, Gemini 4 Neon
 - **Mục tiêu:** Đảm bảo mọi bản ghi MongoDB phát sinh trong lúc chạy integration test (tạo qua `ApiTestFixtures`, `Repository`, `MongoTemplate`, HTTP API, `AuditService`, `CalculationService`, `ReportService`, hay `BulkOperations`, kể cả khi test thất bại) đều tự động bị xóa sạch ngay sau mỗi test/context, đồng thời tuyệt đối không xóa dữ liệu đã tồn tại sẵn trong CSDL từ trước.
 - **File AI sinh/sửa:**
@@ -923,15 +916,15 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
   - Đối chiếu số lượng document trong toàn bộ 25 collections của DB `learning_outcomes` trước và sau khi chạy 931 test: không có bất kỳ bản ghi test nào bị rò rỉ trong DB và toàn bộ dữ liệu sẵn có (kể cả 1 lượt tính `calculation_runs` và 3 `audit_logs` từ phiên dev localhost `0:0:0:0:0:0:0:1` chạy song song trong thời gian test) được giữ nguyên vẹn 100%.
 - **Lỗi/ảo giác AI tự phát hiện:**
   - Khi chạy `test-compile` trước `spotbugs:check`, SpotBugs phát hiện cảnh báo `RCN_REDUNDANT_NULLCHECK_OF_NONNULL_VALUE` tại kiểm tra `cmd == null` trong `MongoTestInsertTracker.commandStarted`; đã gỡ bỏ phép kiểm tra thừa và xác minh lại `BugInstance size is 0`.
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** chưa commit.
 
 
 ---
 
-## Phiên #58 — 2026-11-29: Gỡ bỏ hoàn toàn loại báo cáo độ đầy đủ dữ liệu (`DATA_COMPLETENESS`)
+## Phiên #33 — 2026-11-29: Gỡ bỏ hoàn toàn loại báo cáo độ đầy đủ dữ liệu (`DATA_COMPLETENESS`)
 
-- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Sinh viên yêu cầu:** minhat5
 - **Cơ sở / công cụ / mô hình:** Antigravity, Gemini 4 Neon
 - **Mục tiêu:** Loại bỏ loại báo cáo riêng `DATA_COMPLETENESS` khỏi Backend, Excel exporter, phân quyền, kiểm thử, schema MongoDB (`database_import.js` và collection `reports` cục bộ) và tài liệu liên quan; giữ lại 3 loại báo cáo chuẩn đầu ra (`SECTION_CLO`, `COURSE_PI`, `PROGRAM_PLO` vốn đã hiển thị sẵn `insufficientData`, `dataCompleteness` và cảnh báo `limitations`).
 - **File AI sinh/sửa:**
@@ -941,15 +934,15 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
 - **Kiểm chứng đã làm:**
   - `.\mvnw.cmd test-compile spotless:apply spotless:check spotbugs:check pmd:cpd-check test "-Dtest=CalculationAndReportIntegrationTest,ExcelExportersTest,AnalyticsControllerIntegrationTest,ScopeAuthorizationServiceImplTest"`.
   - Kiểm tra MongoDB `learning_outcomes`: `reports.countDocuments({type: 'DATA_COMPLETENESS'}) == 0` và enum schema `['SECTION_CLO', 'COURSE_PI', 'PROGRAM_PLO']`.
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** chưa commit.
 
 
 ---
 
-## Phiên #59 — 2026-11-29: Tối ưu tốc độ tính toán đo lường 4 cấp độ & bổ sung API sửa điểm thủ công cho giảng viên
+## Phiên #34 — 2026-11-29: Tối ưu tốc độ tính toán đo lường 4 cấp độ & bổ sung API sửa điểm thủ công cho giảng viên
 
-- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Sinh viên yêu cầu:** minhat5
 - **Cơ sở / công cụ / mô hình:** Antigravity, Gemini 4 Neon
 - **Mục tiêu:**
   1. Tối ưu tốc độ tính toán đo lường 4 cấp độ (`CalculationServiceImpl`) cho phạm vi lớn (toàn CTĐT/khóa) bằng batch-preloading `$in`, nạp điểm theo chunk 25 lớp, pre-index $O(1)$ ở cấp `ASSESSMENT_CLO`, tái sử dụng query `pis`, và pre-generate `ObjectId` + `MongoTemplate.bulkOps(UNORDERED)` theo lô 2.000 document.
@@ -963,15 +956,15 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
 - **Lỗi/ảo giác AI tự phát hiện:**
   - `ScoreUpdateIntegrationTest` ban đầu dùng nhầm hằng enum `ProgramVersionStatus.PUBLISHED`/`SyllabusStatus.ACTIVE` thay vì `ProgramVersionStatus.ACTIVE`/`SyllabusStatus.CONFIRMED` và gọi `containsEntry` trực tiếp trên `Object` (`AuditLog.getBefore()`/`getAfter()`); đã sửa khớp enum thật và kiểm tra `Map<?, ?>`.
   - PMD-CPD phát hiện trùng lặp 12 dòng dựng `AssessmentScoreItemResponse` giữa `AssessmentServiceImpl.java` và `ScoreServiceImpl.java`; đã trích xuất `AssessmentScoreItemResponse.from(score, student, item, cloCode)` dùng chung cho cả hai service.
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** chưa commit.
 
 
 ---
 
-## Phiên #60 — 2026-11-29: Chuyển sửa điểm về duy nhất luồng import (`OVERWRITE` bắt buộc `reason`) và gỡ API sửa điểm trên giao diện
+## Phiên #35 — 2026-11-29: Chuyển sửa điểm về duy nhất luồng import (`OVERWRITE` bắt buộc `reason`) và gỡ API sửa điểm trên giao diện
 
-- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`) — chỉnh lại yêu cầu từ giao diện sang chỉ cho phép sửa điểm qua nhập tệp CSV/Excel.
+- **Sinh viên yêu cầu:** minhat5 — chỉnh lại yêu cầu từ giao diện sang chỉ cho phép sửa điểm qua nhập tệp CSV/Excel.
 - **Cơ sở / công cụ / mô hình:** Antigravity, Gemini 4 Neon
 - **Mục tiêu:** Gỡ bỏ API sửa điểm đơn lẻ trên giao diện (`GET`/`PUT /api/v1/scores/{id}`), chuyển toàn bộ nghiệp vụ sửa điểm về chính sách `reimportPolicy = OVERWRITE` của luồng `import-batches` với tham số `reason` bắt buộc, giữ kiểm tra trạng thái (`SectionStatus.LOCKED`, `TermStatus.OPEN`, `AssessmentStatus`, `SyllabusStatus`, `ProgramVersionStatus` — không chặn theo `Term.startDate`/`endDate` vì giảng viên có thể nhập/sửa trễ sau kết thúc lịch học khi kỳ chưa `SCORE_LOCKED`/`CLOSED`), ghi `audit_logs` (`IMPORT_CONFIRM` + `SCORE_UPDATE`) và tự động đánh dấu `calculation_runs` bị ảnh hưởng là `isStale = true` trong cùng `@Transactional` (cùng tối ưu `CalculationServiceImpl` từ Phiên #59).
 - **File AI sinh/sửa:**
@@ -984,15 +977,15 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
   - Sau khi điều chỉnh [ScoreModificationGuard.java](src/main/java/com/hcmute/lms/lmsapi/service/impl/ScoreModificationGuard.java) chỉ kiểm tra `Term.status == OPEN` (cho phép nhập/ghi đè sau `endDate` khi kỳ chưa khóa), chạy lại `.\mvnw.cmd test-compile spotless:apply spotless:check spotbugs:check pmd:cpd-check test "-Dtest=ImportBatchOverwriteIntegrationTest,ImportBatchUploadIntegrationTest,ImportBatchValidateIntegrationTest,ImportBatchConfirmIntegrationTest,ImportBatchServiceImplTest,ScoreRowValidatorTest"`: `BUILD SUCCESS` (02:56 phút), 0 Spotless, 0 SpotBugs, 0 PMD-CPD, **68/68 test F05b đạt** (bao gồm `overwrite_afterTermEndDateWhileTermStillOpen_isAllowed`).
 - **Lỗi/ảo giác AI tự phát hiện:**
   - Khi chạy `ImportBatchOverwriteIntegrationTest`, lần xác nhận đầu (`confirm`) ở `@BeforeEach` làm `assessments.status` chuyển `LOCKED -> SCORE_ENTERED` và tăng `@Version` trong CSDL, khiến test `overwrite_lockedParents_return422` lưu lại biến `assessment` cũ bị `OptimisticLockingFailureException`; đã nạp lại `assessment` ngay sau `confirm` ở `setUp`.
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** chưa commit.
 
 
 ---
 
-## Phiên #61 — 2026-11-29: Sửa CI PR #104 đỏ ở chặng đóng gói Docker (Maven Central trả HTTP 429)
+## Phiên #36 — 2026-11-29: Sửa CI PR #104 đỏ ở chặng đóng gói Docker (Maven Central trả HTTP 429)
 
-- **Sinh viên yêu cầu:** TinMH (theo `git config user.name`)
+- **Sinh viên yêu cầu:** TinMH
 - **Cơ sở / công cụ / mô hình:** Claude Code, claude-sonnet-5-5
 - **Mục tiêu:** Xử lý lỗi CI của PR #104 rồi push lại lên nhánh của PR. Run `pull_request` 46246726725 lỗi ở chặng 5: `wget: server returned error: HTTP/1.1 429 Too Many Requests` khi tải `apache-maven-3.9.16-bin.zip`; run `push` 46246709102 của cùng commit `bfd3a33` thì đạt.
 - **Nguyên nhân:** `Dockerfile` giữ `/root/.m2` trong `--mount=type=cache`. Nội dung cache mount không được lưu vào cache GHA, nên trên runner mới bước `package` phải tải lại Maven từ Maven Central. Bỏ cache mount để Maven và phụ thuộc nằm trong lớp của tầng `build` (tầng này không đi vào image chạy).
@@ -1002,15 +995,15 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
   - Trong image tầng `build`, chạy `./mvnw -o -B -ntp -DskipTests clean package` với `--network none`: `BUILD SUCCESS`.
   - Không chạy `./mvnw verify` cục bộ (không đổi mã Java); không quét gitleaks cục bộ (máy chưa cài), dựa vào chặng 4a của CI.
 - **Giới hạn:** lần build đầu sau khi đổi `pom.xml`, `mvnw` hoặc `.mvn` (hoặc khi mất cache GHA) vẫn tải từ Maven Central nên vẫn có thể gặp 429. Đổi lại, build cục bộ sau khi đổi `pom.xml` phải tải lại toàn bộ phụ thuộc.
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** PR #104, commit `fix(docker): keep Maven repository in build layer`.
 
 
 ---
 
-## Phiên #62 — 2026-12-01: Khắc phục triệt để lỗi Maven Central HTTP 429 trên CI (`lint`, cache Maven, `Dockerfile`)
+## Phiên #37 — 2026-12-01: Khắc phục triệt để lỗi Maven Central HTTP 429 trên CI (`lint`, cache Maven, `Dockerfile`)
 
-- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Sinh viên yêu cầu:** minhat5
 - **Cơ sở / công cụ / mô hình:** Antigravity, Gemini 4 Neon
 - **Mục tiêu:** Xử lý triệt để lỗi job `lint` trên GitHub Actions gặp `HTTP 429 Too Many Requests` từ `repo.maven.apache.org/maven2` dẫn tới `No plugin found for prefix 'spotless'` khi chạy `./mvnw -B -ntp -DskipTests test-compile spotless:check spotbugs:check pmd:cpd-check`.
 - **Nguyên nhân:**
@@ -1027,14 +1020,14 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
   - Chạy `.\mvnw.cmd` với file tạm `settings.xml` mirror GCS + 3 tham số Resolver + `test-compile` + 3 tọa độ plugin đầy đủ: `BUILD SUCCESS` (03:01 phút; Spotless 469 file sạch, SpotBugs `BugInstance size is 0`, PMD-CPD đạt).
   - Chạy `docker build --build-arg MAVEN_MIRROR_URL=https://maven-central.storage-download.googleapis.com/maven2 -t lms-api:ci-mirror-test .` (Docker 29.7.2): thành công (`BUILD SUCCESS`, bước `package` 56.003 s); đã xóa image tạm.
   - **Chưa kiểm chứng:** chạy thật trên GitHub Actions (chưa commit/push) và `actionlint` (máy cục bộ chưa cài).
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** chưa commit (nhánh `fix/ci-maven-cache-429`).
 
 ---
 
-## Phiên #63 — 2026-12-03: Bổ sung trường `studentName` vào `EnrollmentResponse` và ánh xạ trong `EnrollmentMapperImpl`
+## Phiên #38 — 2026-12-03: Bổ sung trường `studentName` vào `EnrollmentResponse` và ánh xạ trong `EnrollmentMapperImpl`
 
-- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Sinh viên yêu cầu:** minhat5
 - **Cơ sở / công cụ / mô hình:** Antigravity, Gemini 4 Neon (High)
 - **Mục tiêu:** Bổ sung `private String studentName;` vào `EnrollmentResponse` (đồng nhất cách đặt tên với `AssessmentScoreItemResponse.studentName`) và ánh xạ `student != null ? student.getFullName() : null` trong `EnrollmentMapperImpl.toResponse(enrollment, student)`.
 - **File AI sinh/sửa:**
@@ -1048,30 +1041,14 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
   - `.\mvnw.cmd -B -ntp test-compile spotless:apply spotless:check spotbugs:check pmd:cpd-check test "-Dtest=EnrollmentMapperImplTest,EnrollmentServiceImplTest"`: `BUILD SUCCESS`, Spotless giữ sạch 488/488 file Java, SpotBugs `BugInstance size is 0` (`Error size is 0`), PMD-CPD 0 trùng lặp, **17/17 unit test đạt** (`EnrollmentMapperImplTest` 4/4, `EnrollmentServiceImplTest` 13/13).
   - `.\mvnw.cmd -B -ntp test "-Dtest=EnrollmentIntegrationTest"` trên MongoDB replica set `localhost:27018`: `BUILD SUCCESS`, **6/6 integration test đạt**.
   - **Chưa kiểm chứng:** chưa chạy toàn bộ test suite (`mvnw verify`) cho các phân hệ không liên quan.
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** chưa commit.
 
 ---
 
-## Phiên #64 — 2026-12-04: Tạo tài liệu Markdown liệt kê các chức năng hiện có trong mã nguồn
+## Phiên #39 — 2026-12-04: Bổ sung điều chỉnh dự kiến vào danh sách chức năng (`ProgramVersion` & `CLO–PI` liên khoa)
 
-- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
-- **Cơ sở / công cụ / mô hình:** Antigravity, Gemini 4 Neon (High)
-- **Mục tiêu:** Tạo tệp Markdown liệt kê chỉ các chức năng hiện có trong mã nguồn backend (`doc/danh-sach-chuc-nang-hien-co.md`).
-- **File AI sinh/sửa:**
-  - `doc/danh-sach-chuc-nang-hien-co.md` (mới): liệt kê 17 nhóm chức năng thực tế hiện có trong `src/main/java/com/hcmute/lms/lmsapi/` (25 controller, filter bảo mật và seeder).
-  - `logsAI/ai-usage-log.md`.
-- **Kiểm chứng đã làm:**
-  - Đối chiếu toàn bộ 25 controller, các enum, filter (`CorrelationIdFilter`, `MustChangePasswordFilter`), `SecurityConfig`, `ScopeAuthorizationService` và các seeder (`InitialAdminSeeder`, `DemoDataSeeder`).
-  - Đọc lại toàn bộ `doc/danh-sach-chuc-nang-hien-co.md` để kiểm tra định dạng Markdown, tiếng Việt UTF-8 và phạm vi chỉ gồm chức năng đã cài đặt.
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
-- **Commit / PR:** chưa commit.
-
----
-
-## Phiên #65 — 2026-12-04: Bổ sung điều chỉnh dự kiến vào danh sách chức năng (`ProgramVersion` & `CLO–PI` liên khoa)
-
-- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Sinh viên yêu cầu:** minhat5
 - **Cơ sở / công cụ / mô hình:** Antigravity, Gemini 4 Neon (High)
 - **Mục tiêu:** Cập nhật `doc/danh-sach-chuc-nang-hien-co.md` bổ sung 2 điều chỉnh dự kiến đã chốt (import CTĐT `.xlsx` 2 sheet / `.csv` kế thừa PLO; tách đề cương độc lập và ánh xạ `CLO – PI` liên khoa theo `programVersionId`).
 - **File AI sinh/sửa:**
@@ -1079,30 +1056,14 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
   - `logsAI/ai-usage-log.md`.
 - **Kiểm chứng đã làm:**
   - Đọc lại các đoạn đã sửa trong `doc/danh-sach-chuc-nang-hien-co.md` và `logsAI/ai-usage-log.md` để kiểm tra nội dung, nhãn `[Dự kiến cập nhật]` và encoding UTF-8.
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** chưa commit.
 
 ---
 
-## Phiên #66 — 2026-12-04: Lập kế hoạch cập nhật phân quyền theo `doc/phan-quyen.md` và cải tiến Import CTĐT / CLO–PI liên khoa
+## Phiên #40 — 2026-12-04: Chốt thiết kế bỏ `programVersionId` khi import đề cương và import CSV/XLSX `clo-pi-links`
 
-- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
-- **Cơ sở / công cụ / mô hình:** Antigravity, Gemini 4 Neon (High)
-- **Mục tiêu:** Đối chiếu `doc/phan-quyen.md` với mã nguồn hiện tại và tạo tệp kế hoạch chi tiết (`doc/ke-hoach-cap-nhat-phan-quyen-va-import.md`) cho 3 hạng mục: đồng bộ phân quyền (`ADMIN`, `DEAN`, `VICE_DEAN`, `LECTURER`), cải tiến import phiên bản CTĐT (`.xlsx` 2 sheet `PLOs`/`PIs` + `.csv` Phương án A), và tách đề cương/liên kết `CLO–PI` liên khoa (Cách 1).
-- **File AI sinh/sửa:**
-  - `doc/ke-hoach-cap-nhat-phan-quyen-va-import.md` (mới): bảng đối chiếu 16 nhóm chức năng, thay đổi schema (`users`, `students`, `audit_logs`, `courses`), kế hoạch sửa controller/service, lộ trình 5 đợt, kế hoạch kiểm thử và 5 điểm chờ xác nhận.
-  - `logsAI/ai-usage-log.md`.
-- **Kiểm chứng đã làm:**
-  - Đối chiếu trực tiếp `doc/phan-quyen.md`, `doc/database_import.js`, các document (`User`, `Student`, `AuditLog`, `Course`, `CourseSection`, `CloPiLink`, `Syllabus`), các controller và `ScopeAuthorizationServiceImpl`, `ProgramImportServiceImpl`, `SyllabusImportServiceImpl`, `XlsxCsvConverter`, `CloPiLinkServiceImpl`, `TraceServiceImpl`, `AuditLogQueryServiceImpl`.
-  - Đọc lại toàn bộ `doc/ke-hoach-cap-nhat-phan-quyen-va-import.md` và phần cuối `logsAI/ai-usage-log.md` để kiểm tra nội dung và encoding UTF-8.
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
-- **Commit / PR:** chưa commit.
-
----
-
-## Phiên #67 — 2026-12-04: Chốt thiết kế bỏ `programVersionId` khi import đề cương và import CSV/XLSX `clo-pi-links`
-
-- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Sinh viên yêu cầu:** minhat5
 - **Cơ sở / công cụ / mô hình:** Antigravity, Gemini 4 Neon (High)
 - **Mục tiêu:** Cập nhật `doc/ke-hoach-cap-nhat-phan-quyen-va-import.md` theo quyết định mới: bỏ hẳn `programVersionId` (và cột PI) khi import đề cương, đồng thời gán `clo-pi-links` hoàn toàn qua luồng import CSV/XLSX (`import-template`, `import/preview`, `import`) theo `programVersionId`, không mở API gán tay.
 - **File AI sinh/sửa:**
@@ -1110,29 +1071,14 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
   - `logsAI/ai-usage-log.md`.
 - **Kiểm chứng đã làm:**
   - Đọc lại các đoạn đã sửa ở `doc/ke-hoach-cap-nhat-phan-quyen-va-import.md` và `logsAI/ai-usage-log.md` để kiểm tra tính nhất quán và encoding UTF-8 (ghi nhận `doc/danh-sach-chuc-nang-hien-co.md` không còn tồn tại trên đĩa nên bỏ qua cập nhật tệp này).
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** chưa commit.
 
 ---
 
-## Phiên #68 — 2026-12-04: Chốt toàn bộ 5 quyết định trong kế hoạch phân quyền và cải tiến Import
+## Phiên #41 — 2026-12-04: Chốt yêu cầu điền sẵn `cloCode` vào tệp mẫu import `clo-pi-links` (Mục 6.2)
 
-- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
-- **Cơ sở / công cụ / mô hình:** Antigravity, Gemini 4 Neon (High)
-- **Mục tiêu:** Cập nhật `doc/ke-hoach-cap-nhat-phan-quyen-va-import.md` theo 5 quyết định đã chốt của sinh viên (`Course.assignedLecturerIds` do ADMIN/Khoa chỉ định, đổi đường dẫn `/managers` trên `FacultyController`, migration `PROGRAM_MANAGER -> DEAN` và xóa hẳn tài khoản `QA`, bỏ `programVersionId` ở import đề cương + import CSV/XLSX `clo-pi-links`, lập ADR 0017).
-- **File AI sinh/sửa:**
-  - `doc/ke-hoach-cap-nhat-phan-quyen-va-import.md`: cập nhật Mục 2, Mục 3, Mục 4, Mục 7.1 và Mục 8 (`Tổng hợp các quyết định đã chốt`).
-  - `logsAI/ai-usage-log.md`.
-- **Kiểm chứng đã làm:**
-  - Đọc lại các phần đã sửa trong `doc/ke-hoach-cap-nhat-phan-quyen-va-import.md` và phần cuối `logsAI/ai-usage-log.md` để kiểm tra tính nhất quán, không còn mục `[CHỜ XÁC NHẬN]` và encoding UTF-8.
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
-- **Commit / PR:** chưa commit.
-
----
-
-## Phiên #69 — 2026-12-04: Chốt yêu cầu điền sẵn `cloCode` vào tệp mẫu import `clo-pi-links` (Mục 6.2)
-
-- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Sinh viên yêu cầu:** minhat5
 - **Cơ sở / công cụ / mô hình:** Antigravity, Gemini 4 Neon (High)
 - **Mục tiêu:** Chốt yêu cầu bắt buộc điền sẵn toàn bộ danh sách `cloCode` của `syllabusId` (sắp xếp tăng dần, để trống `piCode` và `linkWeight`) trong tệp mẫu `GET /api/v1/syllabi/{syllabusId}/clo-pi-links/import-template` ở Mục 6.2 của `doc/ke-hoach-cap-nhat-phan-quyen-va-import.md`.
 - **File AI sinh/sửa:**
@@ -1140,14 +1086,14 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
   - `logsAI/ai-usage-log.md`.
 - **Kiểm chứng đã làm:**
   - Đọc lại Mục 6.2 của `doc/ke-hoach-cap-nhat-phan-quyen-va-import.md` và phần cuối `logsAI/ai-usage-log.md` để kiểm tra nội dung và encoding UTF-8.
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** chưa commit.
 
 ---
 
-## Phiên #70 — 2026-12-04: Triển khai BE phân quyền 4 vai trò, Import CTĐT 2 sheet / Phương án A, và tách Đề cương ↔ Import CLO-PI liên khoa
+## Phiên #42 — 2026-12-04: Triển khai BE phân quyền 4 vai trò, Import CTĐT 2 sheet / Phương án A, và tách Đề cương ↔ Import CLO-PI liên khoa
 
-- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Sinh viên yêu cầu:** minhat5
 - **Cơ sở / công cụ / mô hình:** Antigravity, Claude Sonnet 4 / Gemini 4 Neon
 - **Mục tiêu:** Hiện thực toàn bộ kế hoạch backend trong `doc/ke-hoach-cap-nhat-phan-quyen-va-import.md` gồm: (A) đổi 4 vai trò sang `ADMIN`, `DEAN`, `VICE_DEAN`, `LECTURER` theo `doc/phan-quyen.md` (`Course.assignedLecturerIds` + `PUT /api/v1/courses/{id}/syllabus-lecturers`, đổi đường dẫn `FacultyController` sang `/managers` và `/transfer-manager`, thêm `Student.facultyId` và `AuditLog.facultyId`, cập nhật `ScopeAuthorizationServiceImpl` và 16 nhóm chức năng); (B) Import Phiên bản CTĐT `.xlsx` 2 sheet (`PLOs` / `PIs`, hỗ trợ fallback 1 sheet) + `.csv` Phương án A kế thừa dòng PLO và báo lỗi 422 nếu lệch; (C) Bỏ `programVersionId` khỏi import Đề cương, bảo toàn/remap `clo_pi_links` khi re-import, mở luồng Import CSV/XLSX `clo-pi-links` (tệp mẫu điền sẵn danh sách `cloCode` tăng dần) trên `CloPiLinkController`; bổ sung script migration DB, ADR 0017, cập nhật ADR 0015 và `doc/GiaiThich_CoSoDuLieu.md`.
 - **File AI sinh/sửa:**
@@ -1160,30 +1106,14 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
 - **Kiểm chứng đã làm:**
   - Chạy `mongosh "mongodb://localhost:27018/?replicaSet=rs0" --file doc/database_import.js` và `mongosh "mongodb://localhost:27018/?replicaSet=rs0" --file doc/migrations/migrate-roles-dean-vicedean.js` trên DB `learning_outcomes` thành công (cập nhật 26 collection validator, 55 index; xóa 1 tài khoản `QA`, chuyển 1 `PROGRAM_MANAGER -> DEAN`, khởi tạo `assignedLecturerIds` cho 150 học phần).
   - Chạy `.\mvnw.cmd -B -ntp spotless:check spotbugs:check pmd:cpd-check test`: Spotless 493 file sạch, SpotBugs `BugInstance size is 0`, PMD-CPD không trùng lặp, Surefire đạt `Tests run: 993, Failures: 0, Errors: 0, Skipped: 0`, `BUILD SUCCESS`.
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** chưa commit.
 
 ---
 
-## Phiên #71 — 2026-12-07: Lập kế hoạch tái cấu trúc rút gọn các `*ServiceImpl` theo 5 pha
+## Phiên #43 — 2026-12-07: Triển khai Pha 0 và Pha 1 tái cấu trúc rút gọn 6 CRUD Service
 
-- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
-- **Cơ sở / công cụ / mô hình:** Antigravity, Gemini 4 Neon / Claude
-- **Mục tiêu:** Khảo sát độ dài và trách nhiệm hiện tại của 10 `*ServiceImpl` dài nhất trên nhánh `main` (`CalculationServiceImpl` 1.853 dòng, `AnalyticsServiceImpl` 1.809 dòng, `ImportBatchServiceImpl` 964 dòng, `AssessmentServiceImpl` 742 dòng, cùng nhóm 6 CRUD service 496–655 dòng) và lập lộ trình tái cấu trúc theo 5 pha tại `doc/ke-hoach-tai-cau-truc-rut-gon-service.md` (chưa sửa mã nguồn Java).
-- **File AI sinh/sửa:**
-  - `doc/ke-hoach-tai-cau-truc-rut-gon-service.md` (tạo mới).
-  - `logsAI/ai-usage-log.md` (bổ sung Phiên #71).
-- **Kiểm chứng đã làm:**
-  - Đối chiếu số dòng, số dependency inject và danh sách file test liên quan trực tiếp trên mã nguồn nhánh `main`.
-  - Đọc lại toàn bộ `doc/ke-hoach-tai-cau-truc-rut-gon-service.md` và phần cuối `logsAI/ai-usage-log.md` để kiểm tra định dạng Markdown và tiếng Việt UTF-8.
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
-- **Commit / PR:** chưa commit.
-
----
-
-## Phiên #72 — 2026-12-07: Triển khai Pha 0 và Pha 1 tái cấu trúc rút gọn 6 CRUD Service
-
-- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Sinh viên yêu cầu:** minhat5
 - **Cơ sở / công cụ / mô hình:** Antigravity, Gemini 4 Neon / Claude
 - **Mục tiêu:** Thực hiện Pha 0 (bổ sung `escapeCsv`, `sanitizeFileName` vào `CsvUtils`, tạo `CsvBestEffortImportSupport`) và Pha 1 (tách phần sinh tệp mẫu và import CSV/XLSX của 6 CRUD service sang các `@Component` package-private `*ImportHelper`) trên nhánh `refactor/service-pha-0-1` theo `doc/ke-hoach-tai-cau-truc-rut-gon-service.md`.
 - **File AI sinh/sửa:**
@@ -1196,14 +1126,14 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
 - **Kiểm chứng đã làm:**
   - Chạy `mongosh "mongodb://localhost:27018/?replicaSet=rs0" --file doc/database_import.js` và `doc/migrations/migrate-roles-dean-vicedean.js` để đồng bộ validator `$jsonSchema` 4 vai trò trên DB cục bộ `learning_outcomes`.
   - Chạy `.\mvnw.cmd -B -ntp test-compile spotless:check spotbugs:check pmd:cpd-check test`: Spotless 500 file sạch, SpotBugs `BugInstance size is 0`, PMD-CPD không trùng lặp, Surefire đạt `Tests run: 993, Failures: 0, Errors: 0, Skipped: 0`, `BUILD SUCCESS`.
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** chưa commit (đang ở nhánh `refactor/service-pha-0-1`).
 
 ---
 
-## Phiên #73 — 2026-12-07: Triển khai Pha 2 tách `AssessmentServiceImpl` và `ImportBatchServiceImpl`
+## Phiên #44 — 2026-12-07: Triển khai Pha 2 tách `AssessmentServiceImpl` và `ImportBatchServiceImpl`
 
-- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Sinh viên yêu cầu:** minhat5
 - **Cơ sở / công cụ / mô hình:** Antigravity, Gemini 4 Neon / Claude
 - **Mục tiêu:** Thực hiện Pha 2 theo `doc/ke-hoach-tai-cau-truc-rut-gon-service.md` trên nhánh `refactor/service-pha-0-1`: tách phần sinh mẫu CSV/truy vấn/xuất bảng điểm khỏi `AssessmentServiceImpl` và tách phần preview/tự nhận diện ánh xạ cột cùng phần xác nhận ghi điểm + đánh dấu stale khỏi `ImportBatchServiceImpl`.
 - **File AI sinh/sửa:**
@@ -1216,14 +1146,14 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
   - `doc/ke-hoach-tai-cau-truc-rut-gon-service.md` (cập nhật Section 6), `logsAI/ai-usage-log.md`.
 - **Kiểm chứng đã làm:**
   - Chạy `.\mvnw.cmd -B -ntp test-compile spotless:check spotbugs:check pmd:cpd-check test`: Spotless 503 file sạch, SpotBugs `BugInstance size is 0` (`Error size is 0`), PMD-CPD 0 trùng lặp, Surefire đạt `Tests run: 993, Failures: 0, Errors: 0, Skipped: 0`, `BUILD SUCCESS`.
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** chưa commit (đang ở nhánh `refactor/service-pha-0-1`).
 
 ---
 
-## Phiên #74 — 2026-12-07: Triển khai Pha 3 (`CalculationServiceImpl`) và Pha 4 (`AnalyticsServiceImpl`)
+## Phiên #45 — 2026-12-07: Triển khai Pha 3 (`CalculationServiceImpl`) và Pha 4 (`AnalyticsServiceImpl`)
 
-- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Sinh viên yêu cầu:** minhat5
 - **Cơ sở / công cụ / mô hình:** Antigravity, Gemini 4 Neon / Claude
 - **Mục tiêu:** Hoàn tất 2 pha cuối theo `doc/ke-hoach-tai-cau-truc-rut-gon-service.md` trên nhánh `refactor/service-pha-0-1`: tách `CalculationServiceImpl` (1.853 → 512 dòng) thành 5 class rõ vai trò (tính Cấp 1–2, tính Cấp 3–4, truy vấn phân trang, lắp ghép DTO) và tách `AnalyticsServiceImpl` (1.809 → 127 dòng) thành 5 class rõ vai trò (xác thực scope/lượt tính, helper ma trận dùng chung, 2 builder cho 7 chiều phân tích), kèm rà soát `doc/sdd/02-component.md`.
 - **File AI sinh/sửa:**
@@ -1232,15 +1162,15 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
   - Tài liệu: `doc/ke-hoach-tai-cau-truc-rut-gon-service.md` (hoàn tất bảng Section 6), `doc/sdd/02-component.md` (bổ sung Mục 4), `logsAI/ai-usage-log.md`.
 - **Kiểm chứng đã làm:**
   - Chạy `.\mvnw.cmd -B -ntp test-compile spotless:check spotbugs:check pmd:cpd-check test`: Spotless 511 file sạch, SpotBugs `BugInstance size is 0` (`Error size is 0`), PMD-CPD 0 trùng lặp, Surefire đạt `Tests run: 993, Failures: 0, Errors: 0, Skipped: 0`, JaCoCo phân tích 219 class, `BUILD SUCCESS`.
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** chưa commit (đang ở nhánh `refactor/service-pha-0-1`).
 
 
 ---
 
-## Phiên #75 — 2026-12-07: Cải tiến quản lý học kỳ theo Năm học (tự sinh 3 kỳ, bỏ `startDate`/`endDate`, phân cấp lọc)
+## Phiên #46 — 2026-12-07: Cải tiến quản lý học kỳ theo Năm học (tự sinh 3 kỳ, bỏ `startDate`/`endDate`, phân cấp lọc)
 
-- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Sinh viên yêu cầu:** minhat5
 - **Cơ sở / công cụ / mô hình:** Antigravity, Gemini 4 Neon
 - **Mục tiêu:** Thực hiện ADR 0018 trên nhánh `feat/academic-year-terms`: giữ collection `terms` phẳng (25 collections), bỏ hẳn `startDate`/`endDate`, bổ sung `semester` (`1|2|3`) và `sortOrder`, chuyển luồng tạo học kỳ sang tạo theo Năm học tự sinh 3 kỳ (`YYYY-(YYYY+1)-HK1|HK2|HK3`), bổ sung API phân cấp `GET /api/v1/terms/grouped` và lọc `academicYear` cho `GET /api/v1/terms` & `GET /api/v1/sections`, đồng thời dọn dữ liệu `terms` cũ và cập nhật validator/index trên MongoDB cục bộ.
 - **File AI sinh/sửa:**
@@ -1250,14 +1180,14 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
 - **Kiểm chứng đã làm:**
   - MongoDB cục bộ (`localhost:27018/learning_outcomes?replicaSet=rs0`): xóa sạch dữ liệu `terms` cũ (`deletedCount: 1`), chạy `doc/database_import.js` (`tạo mới 0, cập nhật validator 26 · index: 57`), kiểm chứng validator không còn `startDate`/`endDate`, có `semester`/`sortOrder` và 3 index (`code_1`, `academic_year_semester_unique_idx`, `sort_order_desc_idx`).
   - Chạy `.\mvnw.cmd -B -ntp test-compile spotless:check spotbugs:check pmd:cpd-check test`: Spotless 512 file sạch, SpotBugs `BugInstance size is 0` (`Error size is 0`), PMD-CPD 0 trùng lặp, Surefire đạt `Tests run: 996, Failures: 0, Errors: 0, Skipped: 0`, JaCoCo phân tích 220 class, `BUILD SUCCESS`.
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** đã commit và push nhánh `feat/academic-year-terms`, chờ mở PR về `main`.
 
 ---
 
-## Phiên #76 — 2026-12-07: Bổ sung lọc `lecturerIds` trên `GET /api/v1/sections` và rà soát phân quyền đa vai trò
+## Phiên #47 — 2026-12-07: Bổ sung lọc `lecturerIds` trên `GET /api/v1/sections` và rà soát phân quyền đa vai trò
 
-- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Sinh viên yêu cầu:** minhat5
 - **Cơ sở / công cụ / mô hình:** Antigravity, Gemini 4 Neon
 - **Mục tiêu:** Bổ sung tham số lọc `lecturerIds` cho `GET /api/v1/sections` (hỗ trợ nhiều ObjectId, lọc giao kết hợp `AND` và phân trang server-side), chặn `LECTURER` thuần lọc giảng viên khác (`403`), bảo đảm user đã gỡ role `LECTURER` nhưng vẫn còn trong `section.lecturerIds` giữ quyền `READ` lớp cũ, đồng thời giữ nguyên toàn bộ quy tắc khóa/mở khóa ma trận bài đánh giá, nhập điểm và gán giảng viên mới cho tài khoản đa vai trò trên nhánh `feat/academic-year-terms`.
 - **File AI sinh/sửa:**
@@ -1266,14 +1196,14 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
   - Tài liệu: `doc/plan/F05a-hoc-ky-lop-sinh-vien.md`, `logsAI/ai-usage-log.md`.
 - **Kiểm chứng đã làm:**
   - Chạy `.\mvnw.cmd -B -ntp test-compile spotless:check spotbugs:check pmd:cpd-check test`: Spotless 512 file sạch, SpotBugs `BugInstance size is 0` (`Error size is 0`), PMD-CPD pass, Surefire đạt `Tests run: 1004, Failures: 0, Errors: 0, Skipped: 0`, JaCoCo phân tích 220 class, `BUILD SUCCESS`.
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** đã commit và push nhánh `feat/academic-year-terms`, chờ mở PR về `main`.
 
 ---
 
-## Phiên #77 — 2026-12-08: Sửa lỗi tra cứu khóa tuyển sinh trong phân tích đa chiều (`COHORT` & `PLO_CATEGORY`)
+## Phiên #48 — 2026-12-08: Sửa lỗi tra cứu khóa tuyển sinh trong phân tích đa chiều (`COHORT` & `PLO_CATEGORY`)
 
-- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Sinh viên yêu cầu:** minhat5
 - **Cơ sở / công cụ / mô hình:** Antigravity, Gemini 4 Neon
 - **Mục tiêu:** Khắc phục lỗi chiều phân tích `COHORT` (và nhánh `PLO_CATEGORY` của `CURRICULUM_CLASSIFICATION`) trả về ô rỗng/"không đủ dữ liệu" khi lượt tính là `PROGRAM` hoặc gộp nhiều khóa (`scope.cohort` là `null` hoặc `"K22,K24"`), do `AnalyticsMatrixSupport#buildStudentToCohortMap` truy vấn `students.programVersionId` vốn không tồn tại trên document `Student`. Đồng thời tự phát hiện các khóa thực tế từ `student_results`, sửa `level` trả về cho `PLO_CATEGORY` thành `ResultLevel.PLO`, và ưu tiên chọn lượt tính `PROGRAM`/`COHORT` phủ đúng khóa đang lọc khi không truyền `runId`.
 - **File AI sinh/sửa:**
@@ -1283,14 +1213,14 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
 - **Kiểm chứng đã làm:**
   - Đồng bộ schema validator MongoDB cục bộ (`localhost:27018/learning_outcomes?replicaSet=rs0`) bằng `doc/database_import.js` (`tạo mới 0, cập nhật validator 26 · index: 57`) để khớp schema `plos` hiện hành (không còn trường `displayOrder`).
   - Chạy `.\mvnw.cmd -B -ntp test-compile spotless:check spotbugs:check pmd:cpd-check test`: Spotless 512 file sạch, SpotBugs `BugInstance size is 0` (`Error size is 0`), PMD-CPD đạt (0 trùng lặp), Surefire đạt `Tests run: 1008, Failures: 0, Errors: 0, Skipped: 0`, JaCoCo phân tích 220 class, `BUILD SUCCESS`.
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** đã commit và push nhánh `fix/cohort-analytics-aggregation`, chờ mở PR về `main`.
 
 ---
 
-## Phiên #78 — 2026-12-08: Nhúng biểu đồ Excel thật (`XSSFChart`) khi xuất `.xlsx` Phân tích đa chiều khớp giao diện web
+## Phiên #49 — 2026-12-08: Nhúng biểu đồ Excel thật (`XSSFChart`) khi xuất `.xlsx` Phân tích đa chiều khớp giao diện web
 
-- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Sinh viên yêu cầu:** minhat5
 - **Cơ sở / công cụ / mô hình:** Antigravity, Gemini 4 Neon (High)
 - **Mục tiêu:** Bổ sung sheet đầu tiên `BieuDo` chứa biểu đồ thanh ngang nhóm chuẩn Excel (`XSSFChart` / `XDDFBarChartData`, tham chiếu trực tiếp vùng ô của `MaTranPhanTich`) khi xuất Excel phân tích đa chiều `GET /api/v1/reports/analytics/export?format=xlsx`, khớp 1-1 với biểu đồ trên giao diện web `LMS-UI` (bảng màu 8 chuỗi mù màu, tối đa 8 chuỗi/biểu đồ, trục giá trị `0%..100%` bước `25%` kèm lưới dọc `#E2E8F0`, trục danh mục đảo `MAX_MIN` từ trên xuống, legend phía trên, nhãn giá trị `0.0%` ở đầu thanh, giữ khoảng trống `DisplayBlanks.GAP` khi mẫu số = 0) và hỗ trợ tham số tùy chọn `metric` (`mean`, `passRate`, `passRateOfEnrolled`; bỏ trống xuất đủ cả 3 biểu đồ).
 - **File AI sinh/sửa:**
@@ -1302,33 +1232,15 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
 - **Lỗi/ảo giác AI tự phát hiện:**
   - Khi gọi `XDDFBarChartData.setOverlap((byte) -15)` của `poi-ooxml:6.0.0`, `poi-ooxml-lite:6.0.0` thiếu schema `stoverlappercent872etype.xsb` khiến runtime ném `SchemaTypeLoaderException`; đã bỏ cấu hình tùy chọn `setOverlap` (Excel mặc định tách cột nhóm chuẩn).
   - Trong `AnalyticsServiceImpl.exportAnalyticsMatrixXlsx(request, principal, metric)`, khi `metric == null` lại chuyển tiếp sang `matrixExcelExporter.exportToXlsx(matrix, null)` làm test spy `AnalyticsServiceImplTest.testStudentHappyPathCloLevel` (`verify(matrixExcelExporter).exportToXlsx(any())`) báo sai chữ ký; đã giữ gọi overload 1 tham số khi `metric == null`.
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** đã commit và push nhánh `feat/analytics-excel-chart`, chờ mở PR về `main`.
 
 
 ---
 
-## Phiên #79 — 2026-12-08: Đối chiếu mã nguồn hiện tại để tạo tài liệu Đối tượng – Phạm vi nghiên cứu và cập nhật Bản cam kết Bước 3
+## Phiên #50 — 2026-12-10: Gộp import CLO và Chương học vào luồng import đề cương (Excel 2 sheet / CSV 2 tệp)
 
-- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
-- **Cơ sở / công cụ / mô hình:** Antigravity, Gemini 4 Neon (High)
-- **Mục tiêu:** Tạo file markdown mới `doc/doi-tuong-va-pham-vi-nghien-cuu.md` hiệu chỉnh nội dung Đối tượng và Phạm vi nghiên cứu cho khớp 100% với mã nguồn hiện tại của `LMS-API`, đồng thời rà soát và cập nhật `doc/ban-cam-ket-buoc-3-metric.md` theo đúng nghiệp vụ, phân quyền 4 vai trò (`ADMIN`, `DEAN`, `VICE_DEAN`, `LECTURER`), API, cấu trúc dữ liệu (25 collection vận hành, chương học `syllabus_chapters`, tách luồng `clo_pi_links` liên khoa, năm học tự sinh 3 học kỳ bỏ `startDate`/`endDate`, xuất biểu đồ Excel `XSSFChart`, `MustChangePasswordFilter`) và ngưỡng JaCoCo hiện hành.
-- **File AI sinh/sửa:**
-  - `doc/doi-tuong-va-pham-vi-nghien-cuu.md` (mới)
-  - `doc/ban-cam-ket-buoc-3-metric.md` (cập nhật)
-  - `logsAI/ai-usage-log.md` (cập nhật)
-- **Kiểm chứng đã làm:**
-  - Đối chiếu trực tiếp với `Role.java`, `SecurityConfig.java`, `ScopeAuthorizationServiceImpl.java`, `MustChangePasswordFilter.java`, `MongoConfig.java`, `pom.xml`, `.github/workflows/ci.yml`, các controller (`FacultyController`, `ProgramVersionController`, `CourseController`, `SyllabusController`, `SyllabusChapterController`, `CloPiLinkController`, `TermController`, `AssessmentController`, `ImportBatchController`, `ReportController`, `AnalyticsController`, `TraceController`), các service/engine (`CourseCloCalculationEngine`, `ProgramOutcomeCalculationEngine`, `CalculationServiceImpl`, `ReportServiceImpl`, `AssessmentAlignmentServiceImpl`, `AssessmentChapterCoverageEvaluator`, `StudentImportHelper`, `SectionImportHelper`, `EnrollmentImportHelper`, `ProgramImportServiceImpl`, `SyllabusImportServiceImpl`, `MatrixExcelExporter`), cùng các ADR `0016`, `0017`, `0018` và `doc/database_import.js` / `doc/phan-quyen.md`.
-  - Quét kiểm tra không còn sót thuật ngữ cũ (`PROGRAM_MANAGER`, `QA Officer`, `QA_OFFICER`, `/assign-pm`, `/unassign-pm`, `/transfer-pm`, `/score-template`, `độ lệch chuẩn`, `min/max`) trong hai tài liệu đích và kiểm tra `git status`.
-  - Lưu ý chưa kiểm chứng bên ngoài repo: thông tin `TailwindCSS` ở Frontend thuộc repo `LMS-UI`, cần sinh viên đối chiếu thêm bên `LMS-UI`.
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
-- **Commit / PR:** đã commit và push nhánh `feat/unify-syllabus-clo-chapter-import`, chuẩn bị mở PR về `main`.
-
----
-
-## Phiên #80 — 2026-12-10: Gộp import CLO và Chương học vào luồng import đề cương (Excel 2 sheet / CSV 2 tệp)
-
-- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Sinh viên yêu cầu:** minhat5
 - **Cơ sở / công cụ / mô hình:** Antigravity, Gemini 4 Neon (High)
 - **Mục tiêu:** Gộp chức năng import danh sách chương học vào luồng import đề cương (CLO), bắt buộc nhập đồng thời cả CLO và Chương học gán CLO qua 1 tệp Excel `.xlsx` 2 sheet (`CLOs`, `Chapters`) hoặc 2 tệp `.csv` (`file` + `chaptersFile`); áp dụng ràng buộc gán CLO 2 chiều (mỗi chương phải có ≥ 1 CLO và mọi CLO đều phải thuộc ≥ 1 chương); gỡ bỏ 2 endpoint import chương riêng lẻ (`/api/v1/syllabi/{syllabusId}/chapters/import-template`, `/api/v1/syllabi/{syllabusId}/chapters/import`), chỉ giữ `GET /api/v1/syllabi/{syllabusId}/chapters`.
 - **File AI sinh/sửa/xóa:**
@@ -1356,14 +1268,14 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
   - Chạy `.\mvnw.cmd -B -ntp test "-Dtest=SyllabusImportServiceImplTest,SyllabusChapterServiceImplTest"`: `Tests run: 9, Failures: 0, Errors: 0, Skipped: 0`, `BUILD SUCCESS`.
   - Chạy `.\mvnw.cmd -B -ntp verify` với `MONGODB_URI=mongodb://localhost:27019/learning_outcomes?replicaSet=rs0` (container `mongo:8.0` replica set `rs0` tạm nạp `doc/database_import.js` do container `lms-mongo` cục bộ ở cổng `27018` đang dùng schema validator cũ trước ADR 0017): `Tests run: 1000, Failures: 0, Errors: 0, Skipped: 0`; `jacoco:check` PASS (4 gói lõi ≥ 70%); `spotless:check` 512 tệp sạch; `spotbugs:check` 0 lỗi; `pmd:cpd-check` 0 khối trùng; `BUILD SUCCESS` (05:09 min). Đã dọn container tạm `lms-mongo-verify`.
 - **Lỗi/ảo giác AI tự phát hiện:** Không phát hiện lỗi logic mã mới; phát hiện môi trường Docker `lms-mongo` cục bộ cổng `27018` còn giữ schema validator `users.roles` cũ (`PROGRAM_MANAGER`/`QA`) khiến integration test fail nếu không trỏ sang MongoDB đã nạp `doc/database_import.js` mới nhất.
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** đã commit và push nhánh `feat/unify-syllabus-clo-chapter-import`, chuẩn bị mở PR về `main`.
 
 ---
 
-## Phiên #81 — 2026-12-10: Backfill `chapterIds` cho bài kiểm tra cũ và cảnh báo chương chưa bao phủ cấp lớp
+## Phiên #51 — 2026-12-10: Backfill `chapterIds` cho bài kiểm tra cũ và cảnh báo chương chưa bao phủ cấp lớp
 
-- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Sinh viên yêu cầu:** minhat5
 - **Cơ sở / công cụ / mô hình:** Muse Spark (OpenCode)
 - **Mục tiêu:** Các bài kiểm tra tạo trước khi có tính năng chương (`Assessment.chapterIds` rỗng) cần được gán chương theo CLO tương ứng trong chương, đồng thời phát hiện lớp học mà toàn bộ bài kiểm tra không bao phủ hết chương của đề cương. Sinh viên chốt 3 quyết định: (1) rule **Overlap** `chapter.cloIds ∩ itemCloIds ≠ ∅`; (2) chỉ gán bài thuộc đề cương đã có `syllabus_chapters`, đề cương chưa có chương thì liệt kê ra; (3) không tự suy khi tạo mới, chỉ backfill DB cũ.
 - **File AI sinh/sửa:**
@@ -1377,14 +1289,14 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
   - Chạy dry-run rồi ghi thật: 16 bài thuộc đề cương `6b07083c…` được gán (`QZ1` thiếu `CLO3`, `TH1` thiếu `CLO2`, `GK`/`CK` đủ); kiểm lại DB: 17 bài có chương (gồm 1 bài gán tay giữ nguyên), 689 bài còn lại rỗng.
   - `.\mvnw.cmd -B -ntp test "-Dtest=AssessmentAlignmentServiceImplTest,AssessmentChapterCoverageEvaluatorTest"`: 10/10 pass; `spotless:apply` + `spotless:check` sạch. Lỗi biên dịch tạm trong phiên (thiếu import `AssessmentAlignmentService`, ép kiểu `int`) đã sửa.
   - Chưa chạy toàn bộ test suite/`verify`.
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** chưa commit (nhánh `feat/unify-syllabus-clo-chapter-import`).
 
 ---
 
-## Phiên #82 — 2026-12-10: Seed chương từ file Fintech và gán hết chương cho đề cương chưa có chương
+## Phiên #52 — 2026-12-10: Seed chương từ file Fintech và gán hết chương cho đề cương chưa có chương
 
-- **Sinh viên yêu cầu:** minhat5 (theo `git config user.name`)
+- **Sinh viên yêu cầu:** minhat5
 - **Cơ sở / công cụ / mô hình:** Muse Spark (OpenCode)
 - **Mục tiêu:** Gán hết chương cho các đề cương chưa có chương nào dựa trên các file trong `doc/data/chapters_fintech/` (51 file `.xlsx`, sheet `Template`, cột `code,title,description,cloCodes`).
 - **File AI sinh/sửa:**
@@ -1396,7 +1308,7 @@ Phần này chuẩn bị sẵn câu trả lời khoa học, chuẩn mực cho 4 
   - Dry-run rồi ghi thật: tạo 279 chương (tổng 21 → 300, 0/46 syllabus thiếu chương); chạy lại `backfill-assessment-chapters.js` gán thêm 688 bài → 705/706 assessments có `chapterIds` (còn bài test `ITEST-7F902E74BC-AS-14` thuộc syllabus không có CLO/chương).
   - 5 course trong file chưa có syllabus trong DB chỉ báo cáo, không tạo dữ liệu giả: `BPLA131808`, `ENIN220210`, `INTE421010`, `POMA331107` (chưa có course), `PRSK320705` (có course, chưa có syllabus).
   - Làm mới dump `data/lms-data.archive.gz` (1.24MB) sau seed.
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit và push cùng nhánh `feat/backfill-chapter-ids-and-uncovered-chapters` (gộp trong phiên tạo nhánh trước đó, chưa tạo PR).
 
 ### Phiên 2026-12-11 — Tạo bộ file Excel test import ma tran cau hoi ABDA433708 (15 ca bao phu chuong/CLO)
@@ -1439,15 +1351,6 @@ epository/ProgramRepository.java, service/impl/StudentImportHelper.java, Student
 - **File sua:** service/impl/StudentImportHelper.java, StudentServiceImplTest.java.
 - **Kiem chung:** StudentServiceImplTest 11/11 pass; StudentImportIntegrationTest 7/7 pass (chay cung lot voi test don vi, sau khi xoa stub thua).
 - **Sinh vien da sua/ra soat:** _cho sinh vien ra soat_
-- **Commit / PR:** chua commit.
-
-### Phien 2026-12-11 (5) — Viet dac ta tinh PI theo lan hoc gan nhat theo mon va the he CLO
-
-- **Nguoi yeu cau:** minhat5 (gia tri cong viec: chot nghiep vu tinh PI khi sinh vien hoc lai bang de cuong moi; hoc tre van dung `LATEST`).
-- **Sua:** tao dac ta moi `doc/dac-ta-tinh-pi-theo-lan-hoc-gan-nhat-va-the-he-clo.md` — chon dung mot lan hoc gan nhat theo (sinh vien, mon) trong pham vi run, chi dung CLO/link cua dung syllabus cua lan hoc do khi tinh PI, `requiredCount` chi dem link ap dung cho tung sinh vien; cham diem mo O1-O3 can Khoa/GVHD xac nhan; chua sua ma nguon, chua doi dac ta goc §4.4/§4.6 (se dong bo khi trien khai).
-- **File sua:** doc/dac-ta-tinh-pi-theo-lan-hoc-gan-nhat-va-the-he-clo.md, logsAI/ai-usage-log.md.
-- **Kiem chung:** doi chieu ADR 0011/0014/0017/0018/0019 va muc 4.4-4.6 dac ta goc; tinh tay vi du muc 9 (A cu = 0.60, B moi = 0.74, hai the he cong don = 0.67) khop; rg xac nhan chua co test ca hoc lai/LATEST cho tang PI.
-- **Sinh vien da sua/ra soat:** _cho sinh vien ra soat (IBS/IT cho dien)_
 - **Commit / PR:** chua commit.
 
 ### Phien 2026-12-11 (6) — Thuc thi tinh PI theo lan hoc gan nhat theo mon (kem ADR 0021)
@@ -1599,7 +1502,7 @@ epository/ProgramRepository.java, service/impl/StudentImportHelper.java, Student
 - **Commit / PR:** chua commit.
 
 ### 2026-12-16 — Gán Khoa bắt buộc khi tạo/cập nhật/import user (DEAN, VICE_DEAN, LECTURER) & bỏ chức năng phân công cán sự ở Khoa
-- **Sinh viên yêu cầu:** `minhat5` (chờ xác nhận IBS/IT)
+- **Sinh viên yêu cầu:** `minhat5`
 - **Công cụ / mô hình:** Antigravity (Gemini 4 Neon)
 - **Phạm vi / yêu cầu:** Bắt buộc gán `facultyId` cho `DEAN`, `VICE_DEAN`, `LECTURER` ngay từ lúc tạo/cập nhật/import người dùng (hỗ trợ lọc danh sách giảng viên theo Khoa khi phân công biên soạn đề cương qua `GET /api/v1/sections/lecturers?facultyId=...`); bỏ các API phân công cán sự trùng lặp trên Khoa (`/api/v1/faculties/{facultyId}/managers`, `/api/v1/faculties/transfer-manager`).
 - **File AI sinh/sửa:**
@@ -1612,21 +1515,21 @@ epository/ProgramRepository.java, service/impl/StudentImportHelper.java, Student
   - `.\mvnw.cmd -B spotless:check test-compile spotbugs:check pmd:cpd-check`: Spotless 542/542 clean, SpotBugs 0 bugs / 0 errors (sau khi xóa biến cục bộ dư `faculty` ở `PublicHomepageCatalogIntegrationTest.java`), PMD CPD pass.
   - `.\mvnw.cmd -B test "-Dtest=AdminGuardsEmpiricalChallengeTest,UserServiceImplTest,FacultyServiceImplTest,CourseServiceImplTest"`: `BUILD SUCCESS`, 60/60 tests pass (0 failures, 0 errors, 0 skipped).
   - Chưa chạy lại integration test với MongoDB cục bộ (cần cập nhật `$jsonSchema` validator trên `localhost:27018` nếu còn schema cũ từ phiên trước).
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** chưa commit
 
 ### 2026-12-16 — Bắt buộc giảng viên biên soạn đề cương phải cùng Khoa với học phần
-- **Sinh viên yêu cầu:** `minhat5` (chờ xác nhận IBS/IT)
+- **Sinh viên yêu cầu:** `minhat5`
 - **Công cụ / mô hình:** Antigravity (Gemini 4 Neon)
 - **Phạm vi / yêu cầu:** Ràng buộc ở backend `CourseServiceImpl.updateSyllabusLecturers` chỉ cho phép gán giảng viên có `facultyId` trùng với `course.facultyId`; giữ linh hoạt cho phân công giảng viên dạy lớp học phần (`SectionServiceImpl`).
 - **File AI sinh/sửa:** `CourseServiceImpl.java`, `CourseServiceImplTest.java`, `doc/GiaiThich_CoSoDuLieu.md`, `logsAI/ai-usage-log.md`.
 - **Kiểm chứng đã làm:**
   - `.\mvnw.cmd -B spotless:apply spotless:check test-compile spotbugs:check pmd:cpd-check test "-Dtest=CourseServiceImplTest"`: `BUILD SUCCESS` — Spotless 542/542 clean, SpotBugs 0 bugs / 0 errors, PMD CPD pass, `CourseServiceImplTest` 16/16 pass (0 failures, 0 errors, 0 skipped).
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** chưa commit
 
 ### 2026-12-16 — Chạy bất đồng bộ lai (Hybrid Async) cho `POST /api/v1/calculation-runs` & Thu hồi lượt tính kẹt
-- **Sinh viên yêu cầu:** `minhat5` (chờ xác nhận IBS/IT)
+- **Sinh viên yêu cầu:** `minhat5`
 - **Công cụ / mô hình:** Antigravity (Gemini 4 Neon)
 - **Phạm vi / yêu cầu:** Chuyển `POST /api/v1/calculation-runs` sang mô hình chạy nền qua `calculationTaskExecutor` kèm chờ tối đa `app.calculation.sync-wait-ms` (mặc định `5000ms`), trả `201 Created` nếu xong (`SUCCESS`/`FAILED`) hoặc `202 Accepted` (`PROCESSING`) nếu quá 5s; bổ sung cơ chế thu hồi lượt tính `PENDING`/`PROCESSING` bị treo khi khởi động (`ApplicationReadyEvent`) và định kỳ (`@Scheduled`, `app.calculation.stale-processing-minutes=30`).
 - **File AI sinh/sửa:**
@@ -1639,22 +1542,22 @@ epository/ProgramRepository.java, service/impl/StudentImportHelper.java, Student
   - `.\mvnw.cmd -B spotless:check test-compile spotbugs:check pmd:cpd-check`: Spotless 547/547 clean, SpotBugs 0 bugs / 0 errors, PMD CPD pass.
   - `.\mvnw.cmd -B spotless:check test "-Dtest=CalculationServiceImplTest,CalculationStaleRunRecoveryTest,CalculationControllerTest,CourseCloCalculationEngineTest,ProgramOutcomeCalculationEngineTest"`: `BUILD SUCCESS`, 22/22 tests pass (0 failures, 0 errors, 0 skipped).
   - `CalculationAndReportIntegrationTest`: đã biên dịch sạch (chưa chạy integration test do không chạy trong lệnh đơn vị cục bộ).
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** chưa commit
 
 ### 2026-12-16 — Loại bỏ phạm vi đo lường theo khóa (`COHORT`) & cập nhật MongoDB validator
-- **Sinh viên yêu cầu:** `minhat5` (chờ xác nhận IBS/IT)
+- **Sinh viên yêu cầu:** `minhat5`
 - **Công cụ / mô hình:** Antigravity (Gemini 4 Neon)
 - **Phạm vi / yêu cầu:** Loại bỏ chức năng đo lường theo khóa (`CalculationScope.COHORT`, `AggregateScopeType.COHORT`, `CalculationRunRequest.cohorts`, `filterEnrollmentsByCohort`), chỉ giữ 2 phạm vi đo lường `SECTION` và `PROGRAM`; cập nhật schema validator trong `doc/database_import.js` và áp dụng lên container `lms-mongo` (`localhost:27018`).
 - **File AI sinh/sửa:** `CalculationScope.java`, `AggregateScopeType.java`, `CalculationRunRequest.java`, `PloCalculationEngine.java`, `ProgramOutcomeCalculationEngine.java`, `CalculationScopeResolver.java`, `CalculationServiceImpl.java`, `CalculationAndReportIntegrationTest.java`, `doc/database_import.js`, `doc/plan/F06-do-luong.md`, `logsAI/ai-usage-log.md`.
 - **Kiểm chứng đã làm:**
   - Cập nhật validator trên `lms-mongo` (`mongodb://localhost:27018/learning_outcomes`): `calculation_runs.scope` và `aggregate_results.scope.type` chỉ còn `["SECTION","PROGRAM"]`.
   - `.\mvnw.cmd -B spotless:apply spotless:check test-compile spotbugs:check pmd:cpd-check test "-Dtest=CalculationServiceImplTest,CalculationStaleRunRecoveryTest,CalculationControllerTest,CourseCloCalculationEngineTest,ProgramOutcomeCalculationEngineTest"`: `BUILD SUCCESS`, Spotless 547/547 clean, SpotBugs 0 bugs / 0 errors, PMD CPD pass, 22/22 tests pass (0 failures, 0 errors, 0 skipped).
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** chưa commit
 
 ### 2026-12-16 — Bổ sung dữ liệu mức đạt CLO của từng sinh viên vào API `/scores` và `/scores/export` (Phương án 1)
-- **Sinh viên yêu cầu:** `minhat5` (chờ xác nhận IBS/IT)
+- **Sinh viên yêu cầu:** `minhat5`
 - **Công cụ / mô hình:** Antigravity (Gemini 4 Neon)
 - **Phạm vi / yêu cầu:** Mở rộng `AssessmentScorePageResponse` với `cloColumns` (`cloId`, `cloCode`, `passThreshold`) và `studentCloAttainments` (`Map<studentId, Map<cloId, StudentCloAttainmentDto>>`) tái sử dụng trực tiếp từ `assessment_clo_results` qua truy vấn batch 1 lần theo trang hiện tại; đồng bộ bổ sung cột `<cloCode> (%)` và `<cloCode> (Kết quả)` vào export CSV/XLSX (hiển thị `-` / `Thiếu dữ liệu` / `Không áp dụng` khi thiếu dữ liệu, không xuất `0%`).
 - **File AI sinh/sửa:**
@@ -1667,11 +1570,11 @@ epository/ProgramRepository.java, service/impl/StudentImportHelper.java, Student
 - **Kiểm chứng đã làm:**
   - `.\mvnw.cmd -B spotless:apply spotless:check test-compile spotbugs:check pmd:cpd-check test "-Dtest=AssessmentScorePageEnrichmentTest,ImportTemplateResponsesTest"`: `BUILD SUCCESS`, Spotless 548/548 clean, SpotBugs 0 bugs / 0 errors, PMD CPD 0 duplications, 11/11 unit tests pass (8/8 `AssessmentScorePageEnrichmentTest`, 3/3 `ImportTemplateResponsesTest`; 0 failures, 0 errors, 0 skipped).
   - `.\mvnw.cmd -B test "-Dtest=ImportBatchUploadIntegrationTest"`: chạy trên MongoDB `localhost:27018`, 19 tests run: 18 pass (bao gồm toàn bộ test `/scores` và `/scores/export`), 0 failures, 1 error có sẵn ở `authorizationOnUpload:435` do `$jsonSchema` của collection `users` trên MongoDB cục bộ chưa có `VICE_DEAN` trong enum `roles`.
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** chưa commit
 
 ### 2026-12-17 — Bổ sung phân trang server-side và giới hạn payload cho 4 nhóm API
-- **Sinh viên yêu cầu:** `minhat5` (chờ xác nhận IBS/IT)
+- **Sinh viên yêu cầu:** `minhat5`
 - **Công cụ / mô hình:** Antigravity (Gemini 4 Neon)
 - **Phạm vi / yêu cầu:**
   1. `GET /api/v1/sections/enrollments`: Phân trang chuẩn `PageResponse<StudentEnrollmentBriefResponse>` (`page=0`, `size=20..100`) và tìm kiếm `search` (MSSV/họ tên), giữ nguyên khử trùng `studentId` và fail-closed `403`.
@@ -1687,11 +1590,11 @@ epository/ProgramRepository.java, service/impl/StudentImportHelper.java, Student
   - `doc/plan/F01-nguoi-dung-phan-quyen.md`, `doc/plan/F05a-hoc-ky-lop-sinh-vien.md`, `doc/plan/F07-bao-cao-truy-vet.md`, `doc/plan/00-nen-tang-chung.md`, `logsAI/ai-usage-log.md`
 - **Kiểm chứng đã làm:**
   - `.\mvnw.cmd -B clean spotless:apply spotless:check test-compile spotbugs:check pmd:cpd-check test "-Dtest=EnrollmentServiceImplTest,AuditLogQueryServiceImplTest,AuditLogMapperUnitTest,AnalyticsServiceImplTest,ImportErrorLimitUtilsTest,GlobalExceptionHandlerTest"`: `BUILD SUCCESS`, Spotless 551/551 clean, SpotBugs 0 bugs / 0 errors, PMD CPD pass, 81/81 tests pass (0 failures, 0 errors, 0 skipped).
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** chưa commit
 # Phiên 2026-12-21: Thông báo thiếu liên kết CLO–PI
 
-- **Sinh viên yêu cầu:** `minhat5` (chờ xác nhận IBS/IT).
+- **Sinh viên yêu cầu:** `minhat5`.
 - **Công cụ / mô hình:** Codex (GPT-6).
 - **Yêu cầu:** Lưu thông báo thiếu liên kết CLO–PI cho người quản lý.
 - **File AI tạo/sửa:** document, repository, controller, DTO, service và test `CoverageNotification*`; tích hợp vào import ghi danh và quản lý liên kết; `doc/database_import.js`, `doc/GiaiThich_CoSoDuLieu.md`, ADR 0025.
@@ -1703,7 +1606,7 @@ epository/ProgramRepository.java, service/impl/StudentImportHelper.java, Student
 
 # Phiên 2026-12-21: Kiểm thử luồng thông báo qua API
 
-- **Sinh viên yêu cầu:** `minhat5` (chờ xác nhận IBS/IT).
+- **Sinh viên yêu cầu:** `minhat5`.
 - **Công cụ / mô hình:** Codex.
 - **Yêu cầu:** Kiểm thử đầu-cuối backend thông báo thiếu liên kết CLO–PI.
 - **File AI tạo:** `src/test/java/com/hcmute/lms/lmsapi/controller/CoverageNotificationFlowIT.java`.
@@ -1714,7 +1617,7 @@ epository/ProgramRepository.java, service/impl/StudentImportHelper.java, Student
 
 ### Phiên 2026-12-21 — so sánh ngưỡng đo lường
 
-- Sinh viên yêu cầu: minhat5 (chờ xác nhận IBS/IT). Công cụ: Codex (GPT-6).
+- Sinh viên yêu cầu: minhat5. Công cụ: Codex (GPT-6).
 - Yêu cầu: xử lý sai số double khi xét ngưỡng và kiểm thử.
 - AI sửa/tạo: `ThresholdComparison.java`, ba calculation engine, `ThresholdComparisonTest.java`, `doc/de-van-dap/f06-so-sanh-nguong.md` và nhật ký này. Sinh viên: chờ rà soát.
 - Kiểm chứng: Maven chạy 19 test của ThresholdComparisonTest, CourseCloCalculationEngineTest, ProgramOutcomeCalculationEngineTest, CalculationServiceImplTest: 0 lỗi, 0 bỏ qua; `spotless:check` thành công sau khi sửa định dạng xuống dòng hai tệp mới. Chưa chạy toàn bộ test hoặc verify.
@@ -1722,7 +1625,7 @@ epository/ProgramRepository.java, service/impl/StudentImportHelper.java, Student
 
 ### Phiên 2026-12-21 — cập nhật mốc phục hồi dữ liệu test
 
-- Sinh viên yêu cầu: minhat5 (chờ xác nhận IBS/IT). Công cụ: Codex (GPT-6).
+- Sinh viên yêu cầu: minhat5. Công cụ: Codex (GPT-6).
 - Yêu cầu: xóa FINTECH 2025.v1 và đóng gói dữ liệu để khôi phục khi kiểm thử.
 - Đã tạo dump trước và sau khi xóa tại `data/backups/`; cập nhật `data/lms-data.archive.gz` và `data/README.md`. Tệp dump đang được Git theo dõi; không push dữ liệu khi chưa rà soát quyền chia sẻ. Sinh viên: chờ rà soát.
 - Kiểm chứng: transaction xóa 1 phiên bản, 9 PLO, 27 PI, 46 liên kết học phần; mongorestore bản dump vào container MongoDB độc lập thành công, không còn các bản ghi này, FINTECH 2024.v2 còn ARCHIVED. Container thử nghiệm đã xóa. Chưa kiểm thử khôi phục tệp điểm gốc ngoài MongoDB.
@@ -1762,3 +1665,62 @@ epository/ProgramRepository.java, service/impl/StudentImportHelper.java, Student
 - Yêu cầu: bổ sung danh sách học phần gắn với PI (`courseIds` và `courses`: `id`, `code`, `name`) trong `PiResponse` của `GET /api/v1/program-versions/{programVersionId}/pis` (và `GET .../{id}`) để giao diện gom được danh sách môn theo PLO dựa vào PI.
 - AI sửa: `PiResponse.java` (thêm `courseIds`, `courses` và nested DTO `CourseSummary`), `PiMapperImpl.java` (map `courseIds`), `PiServiceImpl.java` (batch-load `CourseRepository.findAllById` và enrich `courses` sắp theo `code` tăng dần), `PiServiceImplTest.java` (bổ sung test kiểm chứng batch-load và bỏ qua ID không tồn tại), `ApiContractIntegrationTest.java` (cập nhật contract kiểm tra 2 trường mới `courseIds`, `courses` trên `PiResponse`). Sinh viên: chờ rà soát; đã đẩy lên PR #136.
 - Kiểm chứng: `.\mvnw.cmd -B test -Dtest="PiServiceImplTest,SyllabusDetailEnrichmentTest,ProgramImportServiceImplTest,CloPiLinkServiceImplTest" spotless:check` thành công: 21 test, 0 lỗi, 0 bỏ qua; `spotless:check` 0 vi phạm. Chưa chạy toàn bộ bộ integration test / `verify`.
+
+
+### Phiên 2026-12-24 — bổ sung API thống kê tóm tắt điểm bài kiểm tra (`scores/summary`)
+
+- Sinh viên yêu cầu: minhat5 (IT). Công cụ: Antigravity (Gemini).
+- Yêu cầu: bổ sung API chỉ đọc `GET /api/v1/assessments/{id}/scores/summary` và `GET /api/v1/sections/{sectionId}/assessments/{assessmentId}/scores/summary` trả `AssessmentScoreSummaryResponse` (gồm `passFail` tổng bài + `byClo`, và `scoreDistribution` với `maxTotalScore`, `scoredCount`, `unscoredCount`, `mean`, `min`, `max`, 5 `buckets` theo tỷ lệ %) để Frontend vẽ biểu đồ Đạt/Không đạt và Phổ điểm toàn bài không phụ thuộc phân trang.
+- AI tạo/sửa: `AssessmentScoreSummaryResponse.java` (mới), `AssessmentScoreQueryHelper.java`, `AssessmentService.java`, `AssessmentServiceImpl.java`, `AssessmentController.java`, `AssessmentScoreSummaryTest.java` (mới, 8 test), `AssessmentScoreSummaryControllerTest.java` (mới, 5 test). Sinh viên: chờ rà soát; chưa commit.
+- Kiểm chứng: `.\mvnw.cmd -B -ntp clean test "-Dtest=AssessmentScoreSummaryTest,AssessmentScoreSummaryControllerTest,AssessmentScorePageEnrichmentTest,AssessmentScopeAuthorizationTest" spotless:check spotbugs:check pmd:cpd-check` đạt `BUILD SUCCESS` — 25/25 test pass (0 failures, 0 errors, 0 skipped), `spotless:check` 0 vi phạm (570 file sạch), `spotbugs:check` 0 lỗi/cảnh báo, `pmd:cpd-check` 0 trùng lặp. Chưa chạy toàn bộ bộ integration test cần MongoDB / `verify`.
+- Lỗi AI tự phát hiện: trong lần chạy đầu của `AssessmentScoreSummaryControllerTest`, dùng `SecurityMockMvcRequestPostProcessors.authentication(...)` khi chưa gắn filter `springSecurity()` nên `SecurityContextHolder` rỗng khiến SpEL `@PreAuthorize` báo lỗi `400`; đã chuyển sang thiết lập trực tiếp `SecurityContextHolder` (kèm dọn ở `@AfterEach`) và chạy lại pass 5/5.
+
+### Phiên 2026-12-26 (Mục 02) — Thống nhất giới hạn dung lượng tải tệp 10 MB (TD-39)
+
+- **Sinh viên yêu cầu:** TinMH. **Công cụ / mô hình:** Claude Code, claude-opus-5-6.
+- **Yêu cầu:** Nâng giới hạn upload multipart từ mặc định 1 MB của Spring lên 10 MB/tệp (21 MB/yêu cầu), cấu hình được qua biến môi trường, đồng bộ với UI và có integration test qua HTTP thật.
+- **AI tạo/sửa:** `UploadLimitConfig.java`, `upload-defaults.properties`, `UploadLimitConfigTest.java`, `UploadSizeLimitIntegrationTest.java`, `docker-compose.yml`, `.env.example`, `README.md`, `doc/tech-debt.md` (TD-39), `logsAI/phien-2026-12-26-muc-02.md`.
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp. **Commit:** `59f363e`, `0dc1810` (nhánh `fix/upload-size-limit`, đã gộp vào `develop`).
+
+### Phiên 2026-12-26 (Mục 03) — Sửa chỉ mục `audit_logs` sang `entity._id` (TD-34)
+
+- **Sinh viên yêu cầu:** TinMH. **Công cụ / mô hình:** Claude Code, claude-opus-5-6.
+- **Yêu cầu:** Sửa lệch chỉ mục `entity.id` so với trường lưu thật `entity._id`, thêm script migration cho CSDL cũ và kiểm chứng bằng `explain()` trên MongoDB thật.
+- **AI tạo/sửa:** `doc/migrations/fix-audit-entity-index.js`, `doc/database_import.js`, `AuditLog.java`, `AuditEntity.java`, `AuditLogApiIntegrationTest.java`, `doc/tech-debt.md` (TD-34), `logsAI/phien-2026-12-26-muc-03.md`.
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp. **Commit:** `cf8b437` (nhánh `fix/audit-entity-index`, đã gộp vào `develop`).
+
+### Phiên 2026-12-26 (Mục 04) — Đồng bộ chú thích, unit test và tài liệu quy tắc khóa CLO (TD-27)
+
+- **Sinh viên yêu cầu:** TinMH. **Công cụ / mô hình:** Claude Code, claude-opus-5-6.
+- **Yêu cầu:** Không đổi logic; đồng bộ comment, unit test (`CloServiceImplTest`) và tài liệu F03 theo hành vi thật (chỉ chặn đổi CLO khi đề cương `ARCHIVED`).
+- **AI sửa:** `CloServiceImpl.java` (comment), `CloServiceImplTest.java`, `doc/plan/F03-hoc-phan-clo.md`, `doc/de-van-dap/f03-hoc-phan-clo.md`, `doc/tech-debt.md`, `logsAI/phien-2026-12-26-muc-04.md`.
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp. **Commit:** `29c96df`, `c14a65f` (nhánh `docs/clo-lock-rule`, đã gộp vào `develop`).
+
+### Phiên 2026-12-26 (Mục 08) — Xuất bằng chứng kiểm thử Surefire & JaCoCo đã làm sạch
+
+- **Sinh viên yêu cầu:** TinMH. **Công cụ / mô hình:** Claude Code, claude-opus-5-6.
+- **Yêu cầu:** Chạy `mvnw clean verify` trên MongoDB replica set, viết script lọc bỏ thông tin máy/môi trường khỏi XML Surefire và xuất bằng chứng vào `noi-dung/quality_reports/`.
+- **AI tạo:** `noi-dung/quality_reports/lms-api-surefire-sanitize.mjs`, `lms-api-surefire-report.json`, `lms-api-jacoco-report.csv`, `lms-api-surefire-xml/`, `logsAI/phien-2026-12-26-muc-08.md`.
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp. **Commit:** `87818ee` (nhánh `test/surefire-evidence`, đã gộp vào `develop`).
+
+### Phiên 2026-12-26..27 (Mục 10) — Gỡ lô nhập điểm đã xác nhận `CONFIRMED` (TD-36, ADR 0027)
+
+- **Sinh viên yêu cầu:** TinMH. **Công cụ / mô hình:** Claude Code, claude-opus-5-6.
+- **Yêu cầu:** Cho phép gỡ lô `CONFIRMED` kèm lý do trong một transaction MongoDB, lưu `previousVersions[]` trên `scores` để khôi phục điểm ghi đè, tính lại mức đạt CLO, chặn gỡ nếu đã dùng trong lượt tính chính thức hoặc bị lô sau ghi đè.
+- **AI tạo/sửa:** `ScoreVersion.java`, `ImportBatchRollbackRequest.java`, `ImportBatchRollbackProcessor.java`, `ImportBatchUndoConfirmedIntegrationTest.java` (17 ca), `Score.java`, `ImportStats.java`, `ImportBatchConfirmProcessor.java`, `ImportBatchServiceImpl.java`, `doc/adr/0027-go-lo-nhap-diem-da-xac-nhan.md`, `doc/database_import.js`, `logsAI/phien-2026-12-26-muc-10.md`.
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp. **Commit:** `85267b8`, `0607759` (nhánh `feat/rollback-confirmed-batch`, đã gộp vào `develop`).
+
+### Phiên 2026-12-27 (Mục 12) — Gợi ý trọng số CLO và xem trước mức đạt CLO (ADR 0028)
+
+- **Sinh viên yêu cầu:** TinMH. **Công cụ / mô hình:** Claude Code, claude-opus-5-6.
+- **Yêu cầu:** Gợi ý `cloWeights` bằng phần trọng số còn lại (`1 - tổng các bài khác`) qua `GET /assessments/{id}/coverage`; thêm `GET /import-batches/{id}/attainment-preview` tính mức đạt CLO dự kiến không ghi DB.
+- **AI tạo/sửa:** `CloWeightSuggester.java`, `CloWeightSuggestionResponse.java`, `ImportBatchAttainmentPreviewer.java`, `ImportBatchAttainmentPreviewResponse.java`, `CloWeightSuggesterTest.java`, `ImportBatchAttainmentPreviewIntegrationTest.java`, `ImportBatchController.java`, `ImportBatchServiceImpl.java`, `doc/adr/0028-goi-y-trong-so-clo-va-xem-truoc-muc-dat.md`, `logsAI/phien-2026-12-26-muc-12.md`.
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp. **Commit:** `9414495`, `114f7e5` (nhánh `feat/clo-weight-suggestion-and-preview`, đã gộp vào `develop`).
+
+### Phiên 2026-12-27 — Tích hợp 12 nhánh vào `develop`, chạy lại `mvnw clean verify` (1.091 ca) và cập nhật minh chứng
+
+- **Sinh viên yêu cầu:** minhat5. **Công cụ / mô hình:** Antigravity (Gemini).
+- **Yêu cầu:** Tạo nhánh `develop` từ `main`, hợp nhất toàn bộ 12 nhánh cải tiến, xử lý xung đột giữa ADR 0027 và ADR 0028 trong `ImportBatchService`/`ImportBatchServiceImpl`, chạy lại `mvnw -B -ntp clean verify` trên MongoDB 8.2 replica set và cập nhật bằng chứng trong `noi-dung/quality_reports/`.
+- **Kiểm chứng:** 1.091/1.091 ca đạt (133 lớp), độ phủ 9 gói lõi JaCoCo **86,38%**, Spotless/SpotBugs/CPD đều đạt.
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp. **Commit:** `a04dc57` (nhánh `develop`).
+

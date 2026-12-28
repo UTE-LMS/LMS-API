@@ -19,5 +19,7 @@ public interface ScoreRepository extends MongoRepository<Score, String> {
 
   long countByImportBatchId(String importBatchId);
 
-  void deleteByImportBatchId(String importBatchId);
+  List<Score> findByImportBatchId(String importBatchId);
+
+  long deleteByImportBatchId(String importBatchId);
 }
