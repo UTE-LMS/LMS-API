@@ -1674,3 +1674,10 @@ epository/ProgramRepository.java, service/impl/StudentImportHelper.java, Student
 - **AI tạo/sửa:** `.github/workflows/ci.yml`.
 - **Kiểm chứng:** `GET https://lms-api-ocb7.onrender.com/actuator/health` trả `{"status":"UP"}`; GitHub Actions CI chạy xanh đầy đủ 6/6 chặng (`STAGING_ENABLED=true`).
 - **Commit:** `1d46301`, `2156feb` (nhánh `main` GitHub); `6d45383` (nhánh `develop` GitLab).
+
+### Phiên 2026-12-29 — Lọc chỉ sinh viên đã tốt nghiệp (`GRADUATED`) khi đo lường PI/PLO và lưu vết sinh viên bị loại (ADR 0029)
+
+- **Sinh viên yêu cầu:** minhat5. **Công cụ / mô hình:** Antigravity (Gemini).
+- **Yêu cầu:** Trước khi đo lường chuẩn đầu ra cấp chương trình (PI/PLO), loại các sinh viên chưa tốt nghiệp (`ACTIVE`, `SUSPENDED`, `DROPPED_OUT`) khỏi mẫu số $N_{\text{cohort}}$; giữ nguyên cấp CLO lớp học phần; khi `scope = PROGRAM` có 0 sinh viên `GRADUATED` thì báo lỗi `FAILED` kèm thống kê lý do cụ thể; lưu vết và mở API tra cứu sinh viên bị loại tại thời điểm chạy.
+- **AI tạo/sửa:** `CalculationRun.java`, `CalculationRunResponse.java`, `ExcludedStudentResponse.java`, `CalculationScopeResolver.java`, `CalculationServiceImpl.java`, `CalculationService.java`, `CalculationQueryHelper.java`, `CalculationResponseAssembler.java`, `CalculationController.java`, `CalculationScopeResolverTest.java`, `CalculationServiceImplTest.java`, `CalculationControllerTest.java`, `CalculationAndReportIntegrationTest.java`, `doc/database_import.js`, `doc/adr/0029-loc-sinh-vien-tot-nghiep-khi-do-luong-pi-plo.md`, `doc/GiaiThich_CoSoDuLieu.md`, `doc/dac-ta-thay-doi-nghiep-vu-va-phuong-an-tinh-clo.md`.
+- **Kiểm chứng:** 20/20 unit test tính toán đạt (`CalculationControllerTest`, `CalculationScopeResolverTest`, `CalculationServiceImplTest`, `ProgramOutcomeCalculationEngineTest`); `spotbugs:check` (0 lỗi), `pmd:cpd-check`, `spotless:check` đều đạt. `CalculationAndReportIntegrationTest` biên dịch đạt nhưng chưa chạy được ở local do MongoDB test tại `localhost:27018` chưa bật (`Connection refused`).

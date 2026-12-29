@@ -2,6 +2,7 @@ package com.hcmute.lms.lmsapi.document;
 
 import com.hcmute.lms.lmsapi.enums.CalculationScope;
 import com.hcmute.lms.lmsapi.enums.CalculationStatus;
+import com.hcmute.lms.lmsapi.enums.StudentStatus;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -61,6 +62,13 @@ public class CalculationRun {
   @Field("dataSnapshot")
   private DataSnapshot dataSnapshot;
 
+  @Field("eligibilitySummary")
+  private EligibilitySummary eligibilitySummary;
+
+  @Builder.Default
+  @Field("excludedStudents")
+  private List<ExcludedStudent> excludedStudents = new ArrayList<>();
+
   @Field("isStale")
   private boolean stale;
 
@@ -117,5 +125,42 @@ public class CalculationRun {
 
     @Field("lastScoreUpdatedAt")
     private Instant lastScoreUpdatedAt;
+  }
+
+  /**
+   * Thống kê điều kiện tốt nghiệp của sinh viên thuộc phạm vi đo lường PI/PLO tại thời điểm chạy.
+   */
+  @Data
+  @Builder
+  @NoArgsConstructor
+  @AllArgsConstructor
+  public static class EligibilitySummary {
+    @Field("eligibleGraduatedCount")
+    private int eligibleGraduatedCount;
+
+    @Field("excludedActiveCount")
+    private int excludedActiveCount;
+
+    @Field("excludedSuspendedCount")
+    private int excludedSuspendedCount;
+
+    @Field("excludedDroppedOutCount")
+    private int excludedDroppedOutCount;
+  }
+
+  /** Vết sinh viên không được đưa vào tính PI/PLO do chưa ở trạng thái GRADUATED tại lúc chạy. */
+  @Data
+  @Builder
+  @NoArgsConstructor
+  @AllArgsConstructor
+  public static class ExcludedStudent {
+    @Field(name = "studentId", targetType = FieldType.OBJECT_ID)
+    private String studentId;
+
+    @Field(name = "programVersionId", targetType = FieldType.OBJECT_ID)
+    private String programVersionId;
+
+    @Field("statusAtRun")
+    private StudentStatus statusAtRun;
   }
 }

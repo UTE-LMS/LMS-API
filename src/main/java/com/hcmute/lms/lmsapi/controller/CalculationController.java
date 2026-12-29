@@ -4,10 +4,12 @@ import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
 import com.hcmute.lms.lmsapi.dto.calculation.AggregateResultResponse;
 import com.hcmute.lms.lmsapi.dto.calculation.CalculationRunRequest;
 import com.hcmute.lms.lmsapi.dto.calculation.CalculationRunResponse;
+import com.hcmute.lms.lmsapi.dto.calculation.ExcludedStudentResponse;
 import com.hcmute.lms.lmsapi.dto.calculation.StudentResultResponse;
 import com.hcmute.lms.lmsapi.dto.common.PageResponse;
 import com.hcmute.lms.lmsapi.enums.CalculationStatus;
 import com.hcmute.lms.lmsapi.enums.ResultLevel;
+import com.hcmute.lms.lmsapi.enums.StudentStatus;
 import com.hcmute.lms.lmsapi.service.CalculationService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -126,5 +128,22 @@ public class CalculationController {
           int size) {
     return ResponseEntity.ok(
         calculationService.getAggregateResults(id, level, sectionId, page, size));
+  }
+
+  @GetMapping("/{id}/excluded-students")
+  @PreAuthorize("isAuthenticated()")
+  public ResponseEntity<PageResponse<ExcludedStudentResponse>> getExcludedStudents(
+      @PathVariable("id")
+          @Pattern(regexp = ID_PATTERN, message = "runId phải là ObjectId 24 ký tự hex")
+          String id,
+      @RequestParam(name = "status", required = false) StudentStatus status,
+      @RequestParam(name = "page", defaultValue = "0")
+          @Min(value = 0, message = "Chỉ số trang phải lớn hơn hoặc bằng 0")
+          int page,
+      @RequestParam(name = "size", defaultValue = "20")
+          @Min(value = 1, message = "Kích thước trang phải lớn hơn hoặc bằng 1")
+          @Max(value = 100, message = "Kích thước trang tối đa 100")
+          int size) {
+    return ResponseEntity.ok(calculationService.getExcludedStudents(id, status, page, size));
   }
 }

@@ -11,6 +11,7 @@ import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
 import com.hcmute.lms.lmsapi.dto.calculation.AggregateResultResponse;
 import com.hcmute.lms.lmsapi.dto.calculation.CalculationRunResponse;
 import com.hcmute.lms.lmsapi.dto.calculation.DashboardSummaryResponse;
+import com.hcmute.lms.lmsapi.dto.calculation.ExcludedStudentResponse;
 import com.hcmute.lms.lmsapi.dto.calculation.StudentResultResponse;
 import com.hcmute.lms.lmsapi.dto.common.PageResponse;
 import com.hcmute.lms.lmsapi.enums.AccessType;
@@ -18,6 +19,7 @@ import com.hcmute.lms.lmsapi.enums.CalculationScope;
 import com.hcmute.lms.lmsapi.enums.CalculationStatus;
 import com.hcmute.lms.lmsapi.enums.ResultLevel;
 import com.hcmute.lms.lmsapi.enums.Role;
+import com.hcmute.lms.lmsapi.enums.StudentStatus;
 import com.hcmute.lms.lmsapi.exception.ResourceNotFoundException;
 import com.hcmute.lms.lmsapi.repository.AggregateResultRepository;
 import com.hcmute.lms.lmsapi.repository.CalculationRunRepository;
@@ -249,6 +251,35 @@ class CalculationQueryHelper {
     }
 
     return PageResponse.slice(results, page, size, responseAssembler::toAggregateResponses);
+  }
+
+  PageResponse<ExcludedStudentResponse> getExcludedStudents(
+      String runId, StudentStatus status, int page, int size) {
+    PageableValidationUtils.validate(page, size);
+    CalculationRun run =
+        calculationRunRepository
+            .findById(runId)
+            .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy lượt tính: " + runId));
+
+    UserPrincipal principal = CalculationServiceImpl.getCurrentUserPrincipal();
+    if (!scopeAuthorizationService.canAccessCalculationRun(principal, run)) {
+      throw new AccessDeniedException("Không có quyền truy cập lượt tính toán này");
+    }
+    boolean isGlobal = principal == null || principal.getRoles() == null || principal.isAdmin();
+    boolean isPm = !isGlobal && principal.isFacultyManager();
+    boolean isLecturerOnly =
+        !isGlobal && !isPm && Role.hasRole(principal.getRoles(), Role.LECTURER);
+    if (isLecturerOnly) {
+      throw new AccessDeniedException(
+          "Giảng viên không có quyền xem danh sách sinh viên bị loại ở cấp PI/PLO");
+    }
+
+    List<CalculationRun.ExcludedStudent> excluded =
+        CalculationServiceImpl.safeList(run.getExcludedStudents());
+    if (status != null) {
+      excluded = excluded.stream().filter(e -> status == e.getStatusAtRun()).toList();
+    }
+    return PageResponse.slice(excluded, page, size, responseAssembler::toExcludedStudentResponses);
   }
 
   DashboardSummaryResponse getDashboardSummary() {

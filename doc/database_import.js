@@ -417,6 +417,27 @@ const COLLECTIONS = {
         bsonType: ['object', 'null'],
         properties: { scoreChecksum: STR_N, totalScores: INT_N, lastScoreUpdatedAt: DATE_N }
       },
+      eligibilitySummary: {
+        bsonType: ['object', 'null'],
+        properties: {
+          eligibleGraduatedCount: INT_N,
+          excludedActiveCount: INT_N,
+          excludedSuspendedCount: INT_N,
+          excludedDroppedOutCount: INT_N
+        }
+      },
+      excludedStudents: {
+        bsonType: ['array', 'null'],
+        items: {
+          bsonType: 'object',
+          required: ['studentId', 'statusAtRun'],
+          properties: {
+            studentId: OID,
+            programVersionId: OID_N,
+            statusAtRun: en('ACTIVE', 'SUSPENDED', 'GRADUATED', 'DROPPED_OUT')
+          }
+        }
+      },
       isStale: BOOL, staleReason: STR_N,
       status: en('PENDING', 'PROCESSING', 'SUCCESS', 'FAILED'),
       errorMessage: STR_N, triggeredBy: OID_N, startedAt: DATE_N, finishedAt: DATE_N

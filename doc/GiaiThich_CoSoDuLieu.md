@@ -161,7 +161,7 @@ users, audit_logs: dùng chung cho toàn hệ thống
 Cấp 1 (CLO theo từng bài kiểm tra) lưu ở `assessment_clo_results`: `sectionId`, `assessmentId`, `cloId`, `studentId`, `status`, `value`, `passThreshold`, `passed`, `inputs[]` (trỏ về `scores`). Tính tự động khi xác nhận nhập điểm (ADR 0024). Ba cấp còn lại (`CLO`, `PI`, `PLO`) do lượt tính ghi vào hai collection kết quả dưới đây.
 
 ### 3.20 `calculation_runs`
-- Các trường: `scope` (`SECTION | PROGRAM`), `scopeRef`, `lockKey`, `programVersionId`, `syllabusIds[]`, `isOfficial`, `dataSnapshot`, `isStale`, `staleReason`, `status` (`PENDING | PROCESSING | SUCCESS | FAILED`), `errorMessage`, `triggeredBy`, `startedAt`, `finishedAt`.
+- Các trường: `scope` (`SECTION | PROGRAM`), `scopeRef`, `lockKey`, `programVersionId`, `syllabusIds[]`, `isOfficial`, `dataSnapshot`, `eligibilitySummary` (`{ eligibleGraduatedCount, excludedActiveCount, excludedSuspendedCount, excludedDroppedOutCount }`), `excludedStudents[]` (`{ studentId, programVersionId, statusAtRun }`, lưu vết sinh viên chưa tốt nghiệp bị loại khỏi PI/PLO tại thời điểm chạy theo ADR 0029), `isStale`, `staleReason`, `status` (`PENDING | PROCESSING | SUCCESS | FAILED`), `errorMessage`, `triggeredBy`, `startedAt`, `finishedAt`.
 - Đã loại bỏ cột `ruleId`.
 
 ### 3.21 `student_results` — kết quả chuẩn đầu ra của từng sinh viên
