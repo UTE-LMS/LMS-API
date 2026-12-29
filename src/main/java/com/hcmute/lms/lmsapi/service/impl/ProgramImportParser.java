@@ -30,9 +30,9 @@ class ProgramImportParser {
   AssessmentScoreTemplate generateTemplateCsv() {
     String csv =
         "\uFEFF"
-            + "ploCode,ploName,ploPassThreshold,ploCapabilityLevel,ploCategory,piCode,piName,piWeight,piPassThreshold,piCapabilityLevel,courseCodes\r\n"
-            + "PLO1,Kiến thức nền tảng,0.6,3,GENERAL,PI1.1,Vận dụng toán học,0.5,0.6,3,OOPR230279;PRPR130179\r\n"
-            + "PLO1,,,,,PI1.2,Vận dụng cơ sở ngành,0.5,0.6,3,OOPR230279\r\n";
+            + "ploCode,ploName,ploPassThreshold,ploCapabilityLevel,ploCategory,piCode,piName,piWeight,piPassThreshold,piCapabilityLevel\r\n"
+            + "PLO1,Kiến thức nền tảng,0.6,3,GENERAL,PI1.1,Vận dụng toán học,0.5,0.6,3\r\n"
+            + "PLO1,,,,,PI1.2,Vận dụng cơ sở ngành,0.5,0.6,3\r\n";
     return new AssessmentScoreTemplate(
         "program-version-template.csv", csv.getBytes(StandardCharsets.UTF_8));
   }
@@ -43,10 +43,10 @@ class ProgramImportParser {
             + "PLO1,Kiến thức nền tảng,0.6,3,GENERAL\n"
             + "PLO2,Năng lực chuyên môn,0.6,4,SPECIALIZED\n";
     String pisCsv =
-        "ploCode,piCode,piName,piWeight,piPassThreshold,piCapabilityLevel,courseCodes\n"
-            + "PLO1,PI1.1,Vận dụng toán học,0.5,0.6,3,OOPR230279;PRPR130179\n"
-            + "PLO1,PI1.2,Vận dụng cơ sở ngành,0.5,0.6,3,OOPR230279\n"
-            + "PLO2,PI2.1,Thiết kế hệ thống phần mềm,1.0,0.6,4,SEPR330179\n";
+        "ploCode,piCode,piName,piWeight,piPassThreshold,piCapabilityLevel\n"
+            + "PLO1,PI1.1,Vận dụng toán học,0.5,0.6,3\n"
+            + "PLO1,PI1.2,Vận dụng cơ sở ngành,0.5,0.6,3\n"
+            + "PLO2,PI2.1,Thiết kế hệ thống phần mềm,1.0,0.6,4\n";
     Map<String, byte[]> sheets = new LinkedHashMap<>();
     sheets.put("PLOs", plosCsv.getBytes(StandardCharsets.UTF_8));
     sheets.put("PIs", pisCsv.getBytes(StandardCharsets.UTF_8));
@@ -125,8 +125,6 @@ class ProgramImportParser {
 
     List<PiDraft> pis = new ArrayList<>();
     Set<String> seenPiCodes = new LinkedHashSet<>();
-    Set<String> courseCodes = new LinkedHashSet<>();
-    List<String> warnings = new ArrayList<>();
 
     for (int i = 0; i < piCsv.rows().size(); i++) {
       int rowNum = i + 2;
@@ -166,16 +164,11 @@ class ProgramImportParser {
           parseCapabilityLevel(
               CsvTextParser.cell(piCsv.headerIndex(), row, "piCapabilityLevel"),
               "Sheet 'PIs', dòng " + rowNum + ": piCapabilityLevel");
-      Set<String> piCourses = new LinkedHashSet<>();
-      collectCourseCodes(CsvTextParser.cell(piCsv.headerIndex(), row, "courseCodes"), piCourses);
-      courseCodes.addAll(piCourses);
-      pis.add(
-          new PiDraft(
-              ploCode, piCode, piName, piWeight, piThreshold, piCapabilityLevel, piCourses));
+      pis.add(new PiDraft(ploCode, piCode, piName, piWeight, piThreshold, piCapabilityLevel));
     }
 
     validatePloWeightSums(plos.keySet(), pis);
-    return new ParsedProgramData(new ArrayList<>(plos.values()), pis, courseCodes, warnings);
+    return new ParsedProgramData(new ArrayList<>(plos.values()), pis);
   }
 
   private ParsedProgramData parseFlatProgramRows(CsvTextParser.ParsedCsv parsed) {
@@ -190,8 +183,6 @@ class ProgramImportParser {
     Map<String, PloDraft> plos = new LinkedHashMap<>();
     List<PiDraft> pis = new ArrayList<>();
     Set<String> seenPiCodes = new LinkedHashSet<>();
-    Set<String> courseCodes = new LinkedHashSet<>();
-    List<String> warnings = new ArrayList<>();
 
     for (int i = 0; i < parsed.rows().size(); i++) {
       int rowNum = i + 2;
@@ -247,16 +238,11 @@ class ProgramImportParser {
           parseCapabilityLevel(
               CsvTextParser.cell(parsed.headerIndex(), row, "piCapabilityLevel"),
               "Dòng " + rowNum + ": piCapabilityLevel");
-      Set<String> piCourses = new LinkedHashSet<>();
-      collectCourseCodes(CsvTextParser.cell(parsed.headerIndex(), row, "courseCodes"), piCourses);
-      courseCodes.addAll(piCourses);
-      pis.add(
-          new PiDraft(
-              ploCode, piCode, piName, piWeight, piThreshold, piCapabilityLevel, piCourses));
+      pis.add(new PiDraft(ploCode, piCode, piName, piWeight, piThreshold, piCapabilityLevel));
     }
 
     validatePloWeightSums(plos.keySet(), pis);
-    return new ParsedProgramData(new ArrayList<>(plos.values()), pis, courseCodes, warnings);
+    return new ParsedProgramData(new ArrayList<>(plos.values()), pis);
   }
 
   private void validateInheritedPloRow(
@@ -304,18 +290,6 @@ class ProgramImportParser {
                 + ": cột 'ploCategory' của "
                 + ploCode
                 + " không khớp với dòng đầu tiên");
-      }
-    }
-  }
-
-  private static void collectCourseCodes(String rawCourses, Set<String> courseCodes) {
-    if (rawCourses == null || rawCourses.isEmpty()) {
-      return;
-    }
-    for (String token : rawCourses.split("[;|]")) {
-      String code = token.trim();
-      if (!code.isEmpty()) {
-        courseCodes.add(code);
       }
     }
   }
@@ -393,9 +367,7 @@ class ProgramImportParser {
       String name,
       double weight,
       double passThreshold,
-      Integer capabilityLevelRaw,
-      Set<String> courseCodes) {}
+      Integer capabilityLevelRaw) {}
 
-  record ParsedProgramData(
-      List<PloDraft> plos, List<PiDraft> pis, Set<String> courseCodes, List<String> warnings) {}
+  record ParsedProgramData(List<PloDraft> plos, List<PiDraft> pis) {}
 }

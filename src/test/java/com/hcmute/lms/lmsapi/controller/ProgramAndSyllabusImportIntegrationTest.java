@@ -82,10 +82,8 @@ class ProgramAndSyllabusImportIntegrationTest extends IntegrationTestBase {
 
     // 2. Preview (stateless, không ghi DB) & Import CTĐT CSV (LECTURER bị 403; ADMIN/PM được phép)
     String programCsv =
-        "ploCode,ploName,ploPassThreshold,piCode,piName,piWeight,piPassThreshold,courseCodes\n"
-            + "PLO1,Kiến thức nền tảng,0.6,PI1.1,Phân tích yêu cầu,1.0,0.5,"
-            + course.getCode()
-            + "\n";
+        "ploCode,ploName,ploPassThreshold,piCode,piName,piWeight,piPassThreshold\n"
+            + "PLO1,Kiến thức nền tảng,0.6,PI1.1,Phân tích yêu cầu,1.0,0.5\n";
 
     MockMultipartFile programFile =
         new MockMultipartFile(
@@ -104,7 +102,7 @@ class ProgramAndSyllabusImportIntegrationTest extends IntegrationTestBase {
         .andExpect(jsonPath("$.programVersionId").isEmpty())
         .andExpect(jsonPath("$.ploCount").value(1))
         .andExpect(jsonPath("$.piCount").value(1))
-        .andExpect(jsonPath("$.courseCount").value(1));
+        .andExpect(jsonPath("$.courseCount").value(0));
     assertThat(
             mongo()
                 .find(
@@ -124,7 +122,7 @@ class ProgramAndSyllabusImportIntegrationTest extends IntegrationTestBase {
             .andExpect(jsonPath("$.status").value("ACTIVE"))
             .andExpect(jsonPath("$.ploCount").value(1))
             .andExpect(jsonPath("$.piCount").value(1))
-            .andExpect(jsonPath("$.courseCount").value(1))
+            .andExpect(jsonPath("$.courseCount").value(0))
             .andReturn();
 
     String programVersionId =
@@ -163,6 +161,24 @@ class ProgramAndSyllabusImportIntegrationTest extends IntegrationTestBase {
                 .header(HttpHeaders.AUTHORIZATION, pmToken))
         .andExpect(status().isOk());
 
+    // Import khung học phần riêng vào phiên bản CTĐT (ADR 0030: file CTĐT không còn courseCodes)
+    MockMultipartFile pvCoursesFile =
+        new MockMultipartFile(
+            "file",
+            "program-courses.csv",
+            "text/csv",
+            ("courseCode,semester,credits,type,category,previousCourseCodes,prerequisiteCourseCodes\n"
+                    + course.getCode()
+                    + ",1,3,COMPULSORY,MAJOR_FOUNDATION,,\n")
+                .getBytes(StandardCharsets.UTF_8));
+    mockMvc
+        .perform(
+            multipart("/api/v1/program-versions/{id}/courses/import", programVersionId)
+                .file(pvCoursesFile)
+                .header(HttpHeaders.AUTHORIZATION, pmToken))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.importedCount").value(1));
+
     // 4. Đọc dữ liệu đã import qua GET API
     mockMvc
         .perform(getAs(lecturerToken, "/api/v1/program-versions/{id}/plos", programVersionId))
@@ -171,7 +187,8 @@ class ProgramAndSyllabusImportIntegrationTest extends IntegrationTestBase {
     mockMvc
         .perform(getAs(lecturerToken, "/api/v1/program-versions/{id}/pis", programVersionId))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$", hasSize(1)));
+        .andExpect(jsonPath("$", hasSize(1)))
+        .andExpect(jsonPath("$[0].courseIds", hasSize(0)));
     mockMvc
         .perform(getAs(lecturerToken, "/api/v1/program-versions/{id}/courses", programVersionId))
         .andExpect(status().isOk())
@@ -305,6 +322,12 @@ class ProgramAndSyllabusImportIntegrationTest extends IntegrationTestBase {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.linkCount").value(1));
 
+    // Sau khi import liên kết CLO-PI, pis.courseIds tự động được điền học phần tương ứng (ADR 0030)
+    mockMvc
+        .perform(getAs(lecturerToken, "/api/v1/program-versions/{id}/pis", programVersionId))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$[0].courseIds[0]").value(course.getId()));
+
     // 8. Đọc CLO, liên kết CLO-PI, ma trận và duyệt CONFIRMED
     mockMvc
         .perform(getAs(lecturerToken, "/api/v1/syllabi/{id}/clos", syllabusId))
@@ -357,10 +380,8 @@ class ProgramAndSyllabusImportIntegrationTest extends IntegrationTestBase {
 
     // 1. Import PLO/PI có ploCapabilityLevel, ploCategory, piCapabilityLevel
     String enrichedProgramCsv =
-        "ploCode,ploName,ploPassThreshold,ploCapabilityLevel,ploCategory,piCode,piName,piWeight,piPassThreshold,piCapabilityLevel,courseCodes\n"
-            + "PLO1,Kiến thức nền tảng,0.6,4,SPECIALIZED,PI1.1,Phân tích hệ thống,1.0,0.6,4,"
-            + course.getCode()
-            + "\n";
+        "ploCode,ploName,ploPassThreshold,ploCapabilityLevel,ploCategory,piCode,piName,piWeight,piPassThreshold,piCapabilityLevel\n"
+            + "PLO1,Kiến thức nền tảng,0.6,4,SPECIALIZED,PI1.1,Phân tích hệ thống,1.0,0.6,4\n";
     MockMultipartFile programFile =
         new MockMultipartFile(
             "file",
