@@ -15,14 +15,17 @@ import com.hcmute.lms.lmsapi.dto.auth.UserPrincipal;
 import com.hcmute.lms.lmsapi.dto.calculation.AggregateResultResponse;
 import com.hcmute.lms.lmsapi.dto.calculation.CalculationRunRequest;
 import com.hcmute.lms.lmsapi.dto.calculation.CalculationRunResponse;
+import com.hcmute.lms.lmsapi.dto.calculation.ExcludedStudentResponse;
 import com.hcmute.lms.lmsapi.dto.calculation.StudentResultResponse;
 import com.hcmute.lms.lmsapi.dto.common.PageResponse;
 import com.hcmute.lms.lmsapi.enums.AssessmentStatus;
 import com.hcmute.lms.lmsapi.enums.AuditAction;
+import com.hcmute.lms.lmsapi.enums.CalculationScope;
 import com.hcmute.lms.lmsapi.enums.CalculationStatus;
 import com.hcmute.lms.lmsapi.enums.EnrollmentStatus;
 import com.hcmute.lms.lmsapi.enums.ResultLevel;
 import com.hcmute.lms.lmsapi.enums.ResultStatus;
+import com.hcmute.lms.lmsapi.enums.StudentStatus;
 import com.hcmute.lms.lmsapi.exception.BusinessRuleViolationException;
 import com.hcmute.lms.lmsapi.exception.ResourceNotFoundException;
 import com.hcmute.lms.lmsapi.repository.AssessmentCloResultRepository;
@@ -286,6 +289,12 @@ public class CalculationServiceImpl implements CalculationService {
   }
 
   @Override
+  public PageResponse<ExcludedStudentResponse> getExcludedStudents(
+      String runId, StudentStatus status, int page, int size) {
+    return calculationQueryHelper.getExcludedStudents(runId, status, page, size);
+  }
+
+  @Override
   public com.hcmute.lms.lmsapi.dto.calculation.DashboardSummaryResponse getDashboardSummary() {
     return calculationQueryHelper.getDashboardSummary();
   }
@@ -452,14 +461,22 @@ public class CalculationServiceImpl implements CalculationService {
       }
     }
 
-    // Cấp độ 3 & 4: PI -> PLO, gom theo programVersionId của từng sinh viên để sinh viên
-    // khác khóa/khoa học chung một lớp vẫn được gán về đúng CTĐT của mình. Nếu người chạy
-    // chỉ định programVersionId thì chỉ tính nhóm sinh viên đó; sinh viên chưa được gán
-    // version chỉ có kết quả tới cấp CLO, không tự gán PI/PLO của version khác.
-    Map<String, Set<String>> studentIdsByProgramVersionId =
-        calculationScopeResolver.groupStudentIdsByProgramVersion(
+    // Cấp độ 3 & 4: PI -> PLO, chỉ tính sinh viên đã tốt nghiệp (GRADUATED) và gom theo
+    // programVersionId của từng sinh viên (ADR 0029). Vết sinh viên chưa tốt nghiệp được lưu vào
+    // CalculationRun để kiểm tra/tra cứu kể cả khi lượt chạy PROGRAM bị dừng do 0 SV tốt nghiệp.
+    CalculationScopeResolver.ProgramStudentEligibility eligibility =
+        calculationScopeResolver.resolveProgramStudentEligibility(
             cohortStudentIds, programVersionId);
-    for (Map.Entry<String, Set<String>> entry : studentIdsByProgramVersionId.entrySet()) {
+    run.setEligibilitySummary(eligibility.summary());
+    run.setExcludedStudents(eligibility.excludedStudents());
+
+    if (request.getScope() == CalculationScope.PROGRAM
+        && eligibility.eligibleByProgramVersion().isEmpty()) {
+      throw new BusinessRuleViolationException(
+          CalculationScopeResolver.formatNoGraduatedStudentsError(eligibility.summary()));
+    }
+
+    for (Map.Entry<String, Set<String>> entry : eligibility.eligibleByProgramVersion().entrySet()) {
       CalculationPersistenceHelper.ProgramCalculationInputs inputs =
           calculationPersistenceHelper.loadProgramCalculationInputs(
               entry.getKey(), allSectionCloResults);

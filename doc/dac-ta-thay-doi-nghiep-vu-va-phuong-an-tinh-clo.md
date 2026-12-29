@@ -197,7 +197,7 @@ MaSV,HoTen,Cau 1 - CLO1 (Max: 2.0),Cau 2 - CLO1 (Max: 3.0),Cau 3 - CLO2 (Max: 3.
 
 1. **Ký hiệu Tập sinh viên và Sĩ số đánh giá ($N_{\text{section}}$ và $N_{\text{cohort}}$):**
    - $N_{\text{section}}$: Tổng số sinh viên đang theo học hợp lệ (`status = ENROLLED`, không tính sinh viên đã rút học phần `WITHDRAWN`) của một **lớp học phần** đang xét ($s \in \{1, \dots, N_{\text{section}}\}$). Dùng làm mẫu số thống kê ở **Cấp độ 1 (`ASSESSMENT_CLO`)** và **Cấp độ 2 (`CLO`)**.
-   - $N_{\text{cohort}}$: Tổng số sinh viên thuộc **khóa tuyển sinh / Chương trình đào tạo** có dữ liệu đánh giá trong phạm vi đợt tính toán. Dùng làm mẫu số thống kê ở **Cấp độ 3 (`PI`)** và **Cấp độ 4 (`PLO`)**.
+   - $N_{\text{cohort}}$: Tổng số sinh viên thuộc **khóa tuyển sinh / Chương trình đào tạo** đã ở trạng thái **tốt nghiệp (`students.status = GRADUATED`)** có dữ liệu đánh giá trong phạm vi đợt tính toán (ADR 0029). Sinh viên chưa tốt nghiệp (`ACTIVE`, `SUSPENDED`, `DROPPED_OUT`) không được đưa vào mẫu số đo lường **Cấp độ 3 (`PI`)** và **Cấp độ 4 (`PLO`)** nhưng được lưu vết trong `calculation_runs.excludedStudents` cùng `eligibilitySummary` để tra cứu; nếu lượt chạy phạm vi `PROGRAM` có 0 sinh viên `GRADUATED` thì lượt chạy kết thúc với trạng thái `FAILED` kèm thống kê lý do cụ thể. Dùng làm mẫu số thống kê ở **Cấp độ 3 (`PI`)** và **Cấp độ 4 (`PLO`)**.
 
 2. **Ở cấp Bài kiểm tra & Câu hỏi (`ASSESSMENT_CLO`):**
    - $K_p(CLO_j)$: Tập hợp các câu hỏi trong bài kiểm tra $A_p$ có đánh giá chuẩn đầu ra $CLO_j$.

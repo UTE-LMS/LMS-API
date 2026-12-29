@@ -31,6 +31,7 @@ public class CalculationRunResponse {
   private List<String> syllabusIds;
   private boolean official;
   private DataSnapshotDto dataSnapshot;
+  private EligibilitySummaryDto eligibilitySummary;
   private boolean stale;
   private String staleReason;
   private CalculationStatus status;
@@ -60,5 +61,17 @@ public class CalculationRunResponse {
     private String scoreChecksum;
     private Integer totalScores;
     private Instant lastScoreUpdatedAt;
+  }
+
+  @Data
+  @Builder
+  @NoArgsConstructor
+  @AllArgsConstructor
+  public static class EligibilitySummaryDto {
+    private int eligibleGraduatedCount;
+    private int excludedActiveCount;
+    private int excludedSuspendedCount;
+    private int excludedDroppedOutCount;
+    private int totalExcludedCount;
   }
 }

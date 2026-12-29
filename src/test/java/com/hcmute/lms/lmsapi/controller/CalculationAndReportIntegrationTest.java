@@ -45,6 +45,7 @@ import com.hcmute.lms.lmsapi.enums.ReportType;
 import com.hcmute.lms.lmsapi.enums.ResultLevel;
 import com.hcmute.lms.lmsapi.enums.Role;
 import com.hcmute.lms.lmsapi.enums.SectionStatus;
+import com.hcmute.lms.lmsapi.enums.StudentStatus;
 import com.hcmute.lms.lmsapi.enums.SyllabusStatus;
 import com.hcmute.lms.lmsapi.repository.AggregateResultRepository;
 import com.hcmute.lms.lmsapi.repository.AssessmentRepository;
@@ -211,6 +212,7 @@ class CalculationAndReportIntegrationTest extends IntegrationTestBase {
                 .fullName("Sinh viên F06 1")
                 .cohort("K2024")
                 .programVersionId(pv.getId())
+                .status(StudentStatus.GRADUATED)
                 .build());
     Student s2 =
         studentRepository.save(
@@ -219,6 +221,7 @@ class CalculationAndReportIntegrationTest extends IntegrationTestBase {
                 .fullName("Sinh viên F06 2")
                 .cohort("K2024")
                 .programVersionId(pv.getId())
+                .status(StudentStatus.GRADUATED)
                 .build());
 
     enrollmentRepository.save(
@@ -860,6 +863,7 @@ class CalculationAndReportIntegrationTest extends IntegrationTestBase {
                 .fullName("Sinh vien version A")
                 .cohort("K2024")
                 .programVersionId(pvA.getId())
+                .status(StudentStatus.GRADUATED)
                 .build());
     Student studentB =
         studentRepository.save(
@@ -868,6 +872,7 @@ class CalculationAndReportIntegrationTest extends IntegrationTestBase {
                 .fullName("Sinh vien version B")
                 .cohort("K2025")
                 .programVersionId(pvB.getId())
+                .status(StudentStatus.GRADUATED)
                 .build());
     Student studentUnassigned =
         studentRepository.save(
@@ -1073,6 +1078,241 @@ class CalculationAndReportIntegrationTest extends IntegrationTestBase {
     } finally {
       calculationRunRepository.deleteById(stuckRun.getId());
     }
+  }
+
+  @Test
+  @DisplayName(
+      "ADR 0029: PROGRAM calculation blocks when 0 GRADUATED students exist, then filters only"
+          + " GRADUATED for PI/PLO and exposes excluded-students endpoint")
+  void programCalculation_FiltersOnlyGraduatedStudentsAndExposesExcludedStudents()
+      throws Exception {
+    Program program = fixtures.program();
+    Course course = fixtures.course();
+    Term term = fixtures.term();
+    ProgramVersion pv =
+        programVersionRepository.save(
+            ProgramVersion.builder()
+                .programId(program.getId())
+                .version("2026-GRAD-" + System.nanoTime())
+                .status(ProgramVersionStatus.ACTIVE)
+                .build());
+    Plo plo =
+        ploRepository.save(
+            Plo.builder()
+                .programVersionId(pv.getId())
+                .code("PLO1")
+                .contentOriginal("PLO 1")
+                .category(PloCategory.SPECIALIZED)
+                .passThreshold(0.5)
+                .build());
+    Pi pi =
+        piRepository.save(
+            Pi.builder()
+                .programVersionId(pv.getId())
+                .ploId(plo.getId())
+                .code("PI1.1")
+                .contentOriginal("PI 1.1")
+                .weight(1.0)
+                .passThreshold(0.5)
+                .courseIds(List.of(course.getId()))
+                .build());
+    Syllabus syllabus =
+        syllabusRepository.save(
+            Syllabus.builder()
+                .courseId(course.getId())
+                .version("1.0")
+                .status(SyllabusStatus.CONFIRMED)
+                .build());
+    Clo clo =
+        cloRepository.save(
+            Clo.builder()
+                .syllabusId(syllabus.getId())
+                .courseId(course.getId())
+                .code("CLO1")
+                .contentOriginal("CLO 1")
+                .bloomLevel(3)
+                .measurement(CloMeasurement.builder().defaultPassThreshold(0.5).build())
+                .build());
+    cloPiLinkRepository.save(
+        CloPiLink.builder()
+            .programVersionId(pv.getId())
+            .syllabusId(syllabus.getId())
+            .cloId(clo.getId())
+            .piId(pi.getId())
+            .weight(1.0)
+            .build());
+    CourseSection section =
+        courseSectionRepository.save(
+            CourseSection.builder()
+                .code("SEC-GRAD-" + System.nanoTime())
+                .courseId(course.getId())
+                .syllabusId(syllabus.getId())
+                .termId(term.getId())
+                .enrolledCount(2)
+                .status(SectionStatus.OPEN)
+                .build());
+
+    Student firstStudent =
+        studentRepository.save(
+            Student.builder()
+                .studentCode("SV_GRAD_1_" + System.nanoTime())
+                .fullName("Sinh vien dang hoc")
+                .cohort("K2022")
+                .programVersionId(pv.getId())
+                .status(StudentStatus.ACTIVE)
+                .build());
+    Student secondStudent =
+        studentRepository.save(
+            Student.builder()
+                .studentCode("SV_GRAD_2_" + System.nanoTime())
+                .fullName("Sinh vien thoi hoc")
+                .cohort("K2022")
+                .programVersionId(pv.getId())
+                .status(StudentStatus.DROPPED_OUT)
+                .build());
+
+    for (Student enrolled : List.of(firstStudent, secondStudent)) {
+      enrollmentRepository.save(
+          Enrollment.builder()
+              .sectionId(section.getId())
+              .studentId(enrolled.getId())
+              .status(EnrollmentStatus.ENROLLED)
+              .enrolledAt(Instant.now())
+              .build());
+    }
+
+    String itemId = new ObjectId().toHexString();
+    Assessment assessment =
+        assessmentRepository.save(
+            Assessment.builder()
+                .scope(AssessmentScope.SECTION)
+                .sectionId(section.getId())
+                .syllabusId(syllabus.getId())
+                .code("CK")
+                .name("Cuoi ky")
+                .type(AssessmentType.MIDTERM)
+                .phase(AssessmentPhase.MIDTERM)
+                .status(AssessmentStatus.SCORE_ENTERED)
+                .cloWeights(
+                    List.of(AssessmentCloWeight.builder().cloId(clo.getId()).weight(1.0).build()))
+                .items(
+                    List.of(
+                        AssessmentItem.builder()
+                            .id(itemId)
+                            .code("Q1")
+                            .bloomLevel(3)
+                            .outcomeMappings(
+                                List.of(
+                                    OutcomeMapping.builder()
+                                        .cloId(clo.getId())
+                                        .maxScore(10.0)
+                                        .build()))
+                            .build()))
+                .build());
+    ImportBatch batch =
+        importBatchRepository.save(
+            ImportBatch.builder()
+                .sectionId(section.getId())
+                .assessmentId(assessment.getId())
+                .sourceSystem(ImportSourceSystem.CSV)
+                .fileName("grad-scores.csv")
+                .fileChecksum("hash-" + System.nanoTime())
+                .reimportPolicy(ReimportPolicy.OVERWRITE)
+                .status(ImportBatchStatus.CONFIRMED)
+                .uploadedBy(new ObjectId().toHexString())
+                .createdAt(Instant.now())
+                .build());
+    for (Student enrolled : List.of(firstStudent, secondStudent)) {
+      scoreRepository.save(
+          Score.builder()
+              .sectionId(section.getId())
+              .assessmentId(assessment.getId())
+              .itemId(itemId)
+              .cloId(clo.getId())
+              .studentId(enrolled.getId())
+              .rawScore(8.0)
+              .maxScore(10.0)
+              .importBatchId(batch.getId())
+              .build());
+    }
+
+    String adminToken = fixtures.bearerFor(Role.ADMIN);
+    CalculationRunRequest programReq =
+        CalculationRunRequest.builder()
+            .scope(CalculationScope.PROGRAM)
+            .sectionIds(List.of(section.getId()))
+            .programVersionId(pv.getId())
+            .build();
+
+    // 1. Chạy khi 0 SV GRADUATED -> FAILED kèm thống kê lý do cụ thể & tra cứu được
+    // excluded-students
+    MvcResult failedRes =
+        mockMvc
+            .perform(postAs(adminToken, "/api/v1/calculation-runs", programReq))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.status").value("FAILED"))
+            .andExpect(jsonPath("$.errorMessage", containsString("GRADUATED")))
+            .andExpect(jsonPath("$.errorMessage", containsString("1 đang học (ACTIVE)")))
+            .andExpect(jsonPath("$.errorMessage", containsString("1 thôi học (DROPPED_OUT)")))
+            .andExpect(jsonPath("$.eligibilitySummary.eligibleGraduatedCount").value(0))
+            .andExpect(jsonPath("$.eligibilitySummary.excludedActiveCount").value(1))
+            .andExpect(jsonPath("$.eligibilitySummary.excludedDroppedOutCount").value(1))
+            .andExpect(jsonPath("$.eligibilitySummary.totalExcludedCount").value(2))
+            .andReturn();
+    String failedRunId = JsonPath.read(failedRes.getResponse().getContentAsString(), "$.id");
+
+    mockMvc
+        .perform(getAs(adminToken, "/api/v1/calculation-runs/{id}/excluded-students", failedRunId))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.content", hasSize(2)));
+
+    mockMvc
+        .perform(
+            getAs(
+                adminToken,
+                "/api/v1/calculation-runs/{id}/excluded-students?status=DROPPED_OUT",
+                failedRunId))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.content", hasSize(1)))
+        .andExpect(jsonPath("$.content[0].studentId").value(secondStudent.getId()))
+        .andExpect(jsonPath("$.content[0].statusAtRun").value("DROPPED_OUT"));
+
+    // 2. Chuyển 1 SV sang GRADUATED -> SUCCESS, PI/PLO chỉ tính trên 1 SV, CLO vẫn đủ 2 SV
+    firstStudent.setStatus(StudentStatus.GRADUATED);
+    studentRepository.save(firstStudent);
+
+    MvcResult okRes =
+        mockMvc
+            .perform(postAs(adminToken, "/api/v1/calculation-runs", programReq))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.status").value("SUCCESS"))
+            .andExpect(jsonPath("$.eligibilitySummary.eligibleGraduatedCount").value(1))
+            .andExpect(jsonPath("$.eligibilitySummary.excludedDroppedOutCount").value(1))
+            .andExpect(jsonPath("$.eligibilitySummary.totalExcludedCount").value(1))
+            .andReturn();
+    String okRunId = JsonPath.read(okRes.getResponse().getContentAsString(), "$.id");
+    createdRunId = okRunId;
+
+    mockMvc
+        .perform(
+            getAs(adminToken, "/api/v1/calculation-runs/{id}/aggregate-results?level=PLO", okRunId))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.content[0].counts.enrolled").value(1));
+
+    mockMvc
+        .perform(
+            getAs(adminToken, "/api/v1/calculation-runs/{id}/student-results?level=CLO", okRunId))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.content", hasSize(2)));
+
+    mockMvc
+        .perform(getAs(adminToken, "/api/v1/calculation-runs/{id}/excluded-students", okRunId))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.content", hasSize(1)))
+        .andExpect(jsonPath("$.content[0].studentId").value(secondStudent.getId()));
+
+    // Dọn dẹp run FAILED phụ
+    calculationRunRepository.deleteById(failedRunId);
   }
 
   private static Row findRowContaining(Sheet sheet, String col0, String col1) {

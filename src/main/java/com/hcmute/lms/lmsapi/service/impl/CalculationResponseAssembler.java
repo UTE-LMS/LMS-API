@@ -12,7 +12,9 @@ import com.hcmute.lms.lmsapi.document.StudentResult;
 import com.hcmute.lms.lmsapi.document.Term;
 import com.hcmute.lms.lmsapi.dto.calculation.AggregateResultResponse;
 import com.hcmute.lms.lmsapi.dto.calculation.CalculationRunResponse;
+import com.hcmute.lms.lmsapi.dto.calculation.ExcludedStudentResponse;
 import com.hcmute.lms.lmsapi.dto.calculation.StudentResultResponse;
+import com.hcmute.lms.lmsapi.enums.StudentStatus;
 import com.hcmute.lms.lmsapi.repository.AssessmentRepository;
 import com.hcmute.lms.lmsapi.repository.CloRepository;
 import com.hcmute.lms.lmsapi.repository.CourseRepository;
@@ -147,6 +149,7 @@ class CalculationResponseAssembler {
                   .syllabusIds(run.getSyllabusIds())
                   .official(run.isOfficial())
                   .dataSnapshot(toDataSnapshotDto(run.getDataSnapshot()))
+                  .eligibilitySummary(toEligibilitySummaryDto(run.getEligibilitySummary()))
                   .stale(run.isStale())
                   .staleReason(run.getStaleReason())
                   .status(run.getStatus())
@@ -444,6 +447,68 @@ class CalculationResponseAssembler {
         .totalScores(src.getTotalScores())
         .lastScoreUpdatedAt(src.getLastScoreUpdatedAt())
         .build();
+  }
+
+  private CalculationRunResponse.EligibilitySummaryDto toEligibilitySummaryDto(
+      CalculationRun.EligibilitySummary src) {
+    if (src == null) {
+      return null;
+    }
+    int totalExcluded =
+        src.getExcludedActiveCount()
+            + src.getExcludedSuspendedCount()
+            + src.getExcludedDroppedOutCount();
+    return CalculationRunResponse.EligibilitySummaryDto.builder()
+        .eligibleGraduatedCount(src.getEligibleGraduatedCount())
+        .excludedActiveCount(src.getExcludedActiveCount())
+        .excludedSuspendedCount(src.getExcludedSuspendedCount())
+        .excludedDroppedOutCount(src.getExcludedDroppedOutCount())
+        .totalExcludedCount(totalExcluded)
+        .build();
+  }
+
+  List<ExcludedStudentResponse> toExcludedStudentResponses(
+      List<CalculationRun.ExcludedStudent> excluded) {
+    if (excluded == null || excluded.isEmpty()) {
+      return List.of();
+    }
+    Set<String> studentIds =
+        excluded.stream()
+            .map(CalculationRun.ExcludedStudent::getStudentId)
+            .filter(CalculationServiceImpl::hasText)
+            .collect(Collectors.toCollection(LinkedHashSet::new));
+    Map<String, Student> studentsById =
+        studentIds.isEmpty()
+            ? Map.of()
+            : studentRepository.findAllById(studentIds).stream()
+                .collect(Collectors.toMap(Student::getId, Function.identity(), (a, b) -> a));
+    return excluded.stream()
+        .map(
+            item -> {
+              Student student = studentsById.get(item.getStudentId());
+              return ExcludedStudentResponse.builder()
+                  .studentId(item.getStudentId())
+                  .studentCode(student != null ? student.getStudentCode() : null)
+                  .fullName(student != null ? student.getFullName() : null)
+                  .cohort(student != null ? student.getCohort() : null)
+                  .programVersionId(item.getProgramVersionId())
+                  .statusAtRun(item.getStatusAtRun())
+                  .reason(formatExclusionReason(item.getStatusAtRun()))
+                  .build();
+            })
+        .toList();
+  }
+
+  private static String formatExclusionReason(StudentStatus status) {
+    if (status == null) {
+      return "Chưa ở trạng thái đã tốt nghiệp (GRADUATED)";
+    }
+    return switch (status) {
+      case ACTIVE -> "Sinh viên đang học (ACTIVE), chưa tốt nghiệp";
+      case SUSPENDED -> "Sinh viên đang bảo lưu / tạm dừng (SUSPENDED), chưa tốt nghiệp";
+      case DROPPED_OUT -> "Sinh viên đã thôi học (DROPPED_OUT), không tốt nghiệp";
+      case GRADUATED -> "Đã tốt nghiệp (GRADUATED)";
+    };
   }
 
   private StudentResultResponse.CompletenessDto toCompletenessDto(StudentResult.Completeness src) {

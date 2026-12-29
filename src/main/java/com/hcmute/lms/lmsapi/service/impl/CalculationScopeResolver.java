@@ -1,5 +1,6 @@
 package com.hcmute.lms.lmsapi.service.impl;
 
+import com.hcmute.lms.lmsapi.document.CalculationRun;
 import com.hcmute.lms.lmsapi.document.CourseSection;
 import com.hcmute.lms.lmsapi.document.ProgramCourse;
 import com.hcmute.lms.lmsapi.document.Student;
@@ -8,12 +9,14 @@ import com.hcmute.lms.lmsapi.dto.calculation.CalculationRunRequest;
 import com.hcmute.lms.lmsapi.enums.AccessType;
 import com.hcmute.lms.lmsapi.enums.CalculationScope;
 import com.hcmute.lms.lmsapi.enums.Role;
+import com.hcmute.lms.lmsapi.enums.StudentStatus;
 import com.hcmute.lms.lmsapi.exception.BusinessRuleViolationException;
 import com.hcmute.lms.lmsapi.exception.ResourceNotFoundException;
 import com.hcmute.lms.lmsapi.repository.CourseSectionRepository;
 import com.hcmute.lms.lmsapi.repository.ProgramCourseRepository;
 import com.hcmute.lms.lmsapi.repository.StudentRepository;
 import com.hcmute.lms.lmsapi.service.ScopeAuthorizationService;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -143,10 +146,16 @@ class CalculationScopeResolver {
     }
   }
 
-  Map<String, Set<String>> groupStudentIdsByProgramVersion(
+  record ProgramStudentEligibility(
+      Map<String, Set<String>> eligibleByProgramVersion,
+      List<CalculationRun.ExcludedStudent> excludedStudents,
+      CalculationRun.EligibilitySummary summary) {}
+
+  ProgramStudentEligibility resolveProgramStudentEligibility(
       Set<String> cohortStudentIds, String requestedProgramVersionId) {
     if (cohortStudentIds == null || cohortStudentIds.isEmpty()) {
-      return Map.of();
+      return new ProgramStudentEligibility(
+          Map.of(), List.of(), CalculationRun.EligibilitySummary.builder().build());
     }
     Map<String, Student> studentsById = new HashMap<>();
     for (Student student : studentRepository.findAllById(cohortStudentIds)) {
@@ -154,12 +163,16 @@ class CalculationScopeResolver {
         studentsById.put(student.getId(), student);
       }
     }
-    Map<String, Set<String>> grouped = new LinkedHashMap<>();
+    Map<String, Set<String>> eligibleGrouped = new LinkedHashMap<>();
+    List<CalculationRun.ExcludedStudent> excludedStudents = new ArrayList<>();
+    int eligibleGraduatedCount = 0;
+    int excludedActiveCount = 0;
+    int excludedSuspendedCount = 0;
+    int excludedDroppedOutCount = 0;
+
     for (String studentId : cohortStudentIds) {
-      String pvId =
-          studentsById.containsKey(studentId)
-              ? studentsById.get(studentId).getProgramVersionId()
-              : null;
+      Student student = studentsById.get(studentId);
+      String pvId = student != null ? student.getProgramVersionId() : null;
       if (pvId == null || pvId.isBlank()) {
         continue;
       }
@@ -168,9 +181,60 @@ class CalculationScopeResolver {
           && !pvId.equals(requestedProgramVersionId.trim())) {
         continue;
       }
-      grouped.computeIfAbsent(pvId, k -> new LinkedHashSet<>()).add(studentId);
+      StudentStatus status =
+          student.getStatus() != null ? student.getStatus() : StudentStatus.ACTIVE;
+      if (status == StudentStatus.GRADUATED) {
+        eligibleGrouped.computeIfAbsent(pvId, k -> new LinkedHashSet<>()).add(studentId);
+        eligibleGraduatedCount++;
+      } else {
+        excludedStudents.add(
+            CalculationRun.ExcludedStudent.builder()
+                .studentId(studentId)
+                .programVersionId(pvId)
+                .statusAtRun(status)
+                .build());
+        switch (status) {
+          case ACTIVE -> excludedActiveCount++;
+          case SUSPENDED -> excludedSuspendedCount++;
+          case DROPPED_OUT -> excludedDroppedOutCount++;
+          default -> excludedActiveCount++;
+        }
+      }
     }
-    return grouped;
+
+    CalculationRun.EligibilitySummary summary =
+        CalculationRun.EligibilitySummary.builder()
+            .eligibleGraduatedCount(eligibleGraduatedCount)
+            .excludedActiveCount(excludedActiveCount)
+            .excludedSuspendedCount(excludedSuspendedCount)
+            .excludedDroppedOutCount(excludedDroppedOutCount)
+            .build();
+    return new ProgramStudentEligibility(eligibleGrouped, excludedStudents, summary);
+  }
+
+  static String formatNoGraduatedStudentsError(CalculationRun.EligibilitySummary summary) {
+    if (summary == null) {
+      return "Không thể đo lường PI/PLO cho phiên bản CTĐT vì không tìm thấy sinh viên nào thuộc"
+          + " phiên bản CTĐT này trong các lớp học phần của phạm vi tính toán.";
+    }
+    List<String> breakdown = new ArrayList<>();
+    if (summary.getExcludedActiveCount() > 0) {
+      breakdown.add(summary.getExcludedActiveCount() + " đang học (ACTIVE)");
+    }
+    if (summary.getExcludedSuspendedCount() > 0) {
+      breakdown.add(summary.getExcludedSuspendedCount() + " bảo lưu (SUSPENDED)");
+    }
+    if (summary.getExcludedDroppedOutCount() > 0) {
+      breakdown.add(summary.getExcludedDroppedOutCount() + " thôi học (DROPPED_OUT)");
+    }
+    if (breakdown.isEmpty()) {
+      return "Không thể đo lường PI/PLO cho phiên bản CTĐT vì không tìm thấy sinh viên nào thuộc"
+          + " phiên bản CTĐT này trong các lớp học phần của phạm vi tính toán.";
+    }
+    return "Không thể đo lường PI/PLO cho phiên bản CTĐT vì chưa có sinh viên nào có trạng thái đã"
+        + " tốt nghiệp (GRADUATED). Thống kê sinh viên trong phạm vi: "
+        + String.join(", ", breakdown)
+        + ".";
   }
 
   String resolveProgramVersionId(CalculationRunRequest request) {

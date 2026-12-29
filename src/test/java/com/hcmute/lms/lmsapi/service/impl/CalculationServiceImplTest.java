@@ -22,6 +22,7 @@ import com.hcmute.lms.lmsapi.dto.calculation.CalculationRunResponse;
 import com.hcmute.lms.lmsapi.enums.AuditAction;
 import com.hcmute.lms.lmsapi.enums.CalculationScope;
 import com.hcmute.lms.lmsapi.enums.CalculationStatus;
+import com.hcmute.lms.lmsapi.enums.StudentStatus;
 import com.hcmute.lms.lmsapi.exception.BusinessRuleViolationException;
 import com.hcmute.lms.lmsapi.repository.AssessmentCloResultRepository;
 import com.hcmute.lms.lmsapi.repository.AssessmentRepository;
@@ -113,6 +114,26 @@ class CalculationServiceImplTest {
                               .lockKey(r.getLockKey())
                               .status(r.getStatus())
                               .errorMessage(r.getErrorMessage())
+                              .eligibilitySummary(
+                                  r.getEligibilitySummary() != null
+                                      ? CalculationRunResponse.EligibilitySummaryDto.builder()
+                                          .eligibleGraduatedCount(
+                                              r.getEligibilitySummary().getEligibleGraduatedCount())
+                                          .excludedActiveCount(
+                                              r.getEligibilitySummary().getExcludedActiveCount())
+                                          .excludedSuspendedCount(
+                                              r.getEligibilitySummary().getExcludedSuspendedCount())
+                                          .excludedDroppedOutCount(
+                                              r.getEligibilitySummary()
+                                                  .getExcludedDroppedOutCount())
+                                          .totalExcludedCount(
+                                              r.getEligibilitySummary().getExcludedActiveCount()
+                                                  + r.getEligibilitySummary()
+                                                      .getExcludedSuspendedCount()
+                                                  + r.getEligibilitySummary()
+                                                      .getExcludedDroppedOutCount())
+                                          .build()
+                                      : null)
                               .startedAt(r.getStartedAt())
                               .finishedAt(r.getFinishedAt())
                               .studentResultCount(sCounts.getOrDefault(r.getId(), 0L))
@@ -166,8 +187,10 @@ class CalculationServiceImplTest {
     stubSaveEcho();
     when(syllabusRepository.findAllById(any()))
         .thenReturn(List.of(Syllabus.builder().id(SYLLABUS_ID).build()));
-    when(calculationScopeResolver.groupStudentIdsByProgramVersion(any(), eq(PV_ID)))
-        .thenReturn(Map.of());
+    when(calculationScopeResolver.resolveProgramStudentEligibility(any(), eq(PV_ID)))
+        .thenReturn(
+            new CalculationScopeResolver.ProgramStudentEligibility(
+                Map.of(), List.of(), CalculationRun.EligibilitySummary.builder().build()));
 
     CalculationRunResponse res = service.triggerCalculation(sampleRequest(), ACTOR_ID);
 
@@ -190,8 +213,10 @@ class CalculationServiceImplTest {
   void triggerCalculation_Timeout_ReturnsProcessingThenCompletesInBackground() throws Exception {
     service.setSyncWaitMs(40L);
     stubPreFlight(false);
-    when(calculationScopeResolver.groupStudentIdsByProgramVersion(any(), eq(PV_ID)))
-        .thenReturn(Map.of());
+    when(calculationScopeResolver.resolveProgramStudentEligibility(any(), eq(PV_ID)))
+        .thenReturn(
+            new CalculationScopeResolver.ProgramStudentEligibility(
+                Map.of(), List.of(), CalculationRun.EligibilitySummary.builder().build()));
 
     CountDownLatch workerStarted = new CountDownLatch(1);
     CountDownLatch releaseWorker = new CountDownLatch(1);
@@ -272,5 +297,78 @@ class CalculationServiceImplTest {
         .isInstanceOf(BusinessRuleViolationException.class)
         .hasMessageContaining("LOCK-1");
     verify(calculationRunRepository, never()).save(any());
+  }
+
+  @Test
+  @DisplayName(
+      "PROGRAM scope with 0 GRADUATED students marks run FAILED with status breakdown and preserves"
+          + " excluded students")
+  void triggerCalculation_ProgramScopeNoGraduatedStudents_MarksFailedWithBreakdown() {
+    CalculationRunRequest programRequest =
+        CalculationRunRequest.builder()
+            .scope(CalculationScope.PROGRAM)
+            .programVersionId(PV_ID)
+            .build();
+    stubPreFlight(false);
+    stubSaveEcho();
+    when(syllabusRepository.findAllById(any()))
+        .thenReturn(List.of(Syllabus.builder().id(SYLLABUS_ID).build()));
+
+    CalculationRun.EligibilitySummary summary =
+        CalculationRun.EligibilitySummary.builder()
+            .eligibleGraduatedCount(0)
+            .excludedActiveCount(3)
+            .excludedSuspendedCount(1)
+            .excludedDroppedOutCount(2)
+            .build();
+    List<CalculationRun.ExcludedStudent> excluded =
+        List.of(
+            CalculationRun.ExcludedStudent.builder()
+                .studentId("671dcba5f123456789abcd10")
+                .programVersionId(PV_ID)
+                .statusAtRun(StudentStatus.ACTIVE)
+                .build());
+    when(calculationScopeResolver.resolveProgramStudentEligibility(any(), eq(PV_ID)))
+        .thenReturn(
+            new CalculationScopeResolver.ProgramStudentEligibility(Map.of(), excluded, summary));
+
+    CalculationRunResponse res = service.triggerCalculation(programRequest, ACTOR_ID);
+
+    assertThat(res.getStatus()).isEqualTo(CalculationStatus.FAILED);
+    assertThat(res.getErrorMessage())
+        .contains("GRADUATED")
+        .contains("3 đang học (ACTIVE)")
+        .contains("1 bảo lưu (SUSPENDED)")
+        .contains("2 thôi học (DROPPED_OUT)");
+    assertThat(res.getEligibilitySummary()).isNotNull();
+    assertThat(res.getEligibilitySummary().getEligibleGraduatedCount()).isZero();
+    assertThat(res.getEligibilitySummary().getTotalExcludedCount()).isEqualTo(6);
+    verify(calculationPersistenceHelper, never()).bulkInsertInBatches(anyList(), any());
+    verify(auditService, never())
+        .record(any(), any(), any(), any(), any(), any(String.class), any());
+  }
+
+  @Test
+  @DisplayName("PROGRAM scope with 0 students in programVersion marks run FAILED with clear reason")
+  void triggerCalculation_ProgramScopeNoStudentsAtAll_MarksFailedWithEmptyScopeReason() {
+    CalculationRunRequest programRequest =
+        CalculationRunRequest.builder()
+            .scope(CalculationScope.PROGRAM)
+            .programVersionId(PV_ID)
+            .build();
+    stubPreFlight(false);
+    stubSaveEcho();
+    when(syllabusRepository.findAllById(any()))
+        .thenReturn(List.of(Syllabus.builder().id(SYLLABUS_ID).build()));
+    when(calculationScopeResolver.resolveProgramStudentEligibility(any(), eq(PV_ID)))
+        .thenReturn(
+            new CalculationScopeResolver.ProgramStudentEligibility(
+                Map.of(), List.of(), CalculationRun.EligibilitySummary.builder().build()));
+
+    CalculationRunResponse res = service.triggerCalculation(programRequest, ACTOR_ID);
+
+    assertThat(res.getStatus()).isEqualTo(CalculationStatus.FAILED);
+    assertThat(res.getErrorMessage()).contains("không tìm thấy sinh viên nào thuộc phiên bản CTĐT");
+    verify(calculationPersistenceHelper, never()).bulkInsertInBatches(anyList(), any());
   }
 }
