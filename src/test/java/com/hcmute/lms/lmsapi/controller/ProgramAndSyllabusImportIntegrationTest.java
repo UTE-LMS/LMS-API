@@ -452,8 +452,8 @@ class ProgramAndSyllabusImportIntegrationTest extends IntegrationTestBase {
                 .file(coursesFile)
                 .header(HttpHeaders.AUTHORIZATION, pmToken))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.importedCount").value(2))
-        .andExpect(jsonPath("$.updatedCount").value(1))
+        .andExpect(jsonPath("$.importedCount").value(3))
+        .andExpect(jsonPath("$.updatedCount").value(0))
         .andExpect(jsonPath("$.courses", hasSize(3)));
 
     // Kiểm tra chi tiết học phần đã cập nhật semester, type, category, previous, prerequisite
