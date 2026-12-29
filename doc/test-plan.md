@@ -167,7 +167,7 @@ PLO/PI chỉ đọc qua API; dữ liệu vào bằng import tệp (ADR 0014), n�
 | US-06/AC-3 (`capabilityLevelRaw` ngoài 1–6) | `F02ValidationTest#capabilityLevel_valid`, `#capabilityLevel_invalid` | Một phần | Kiểm trên DTO, G-04 |
 | US-06/AC-4 (sắp theo `displayOrder`) | — | Đã bỏ | Trường `displayOrder` không còn trong mã |
 | US-06/AC-5 (không `contentOriginal` vẫn hợp lệ) | — | Khoảng trống | Vế `verification` đã bỏ (ADR 0022) |
-| US-07/AC-1..4 (ma trận I/R/M) | — | Đã bỏ | ADR 0012; liên kết PI – học phần nay là `pis.courseIds` (ADR 0026), kiểm ở `PiServiceImplTest#getPis_enrichesCourseIdsAndCourseSummaries`, `CloPiLinkServiceImplTest#previewRejectsPiNotAssignedToCourse` |
+| US-07/AC-1..4 (ma trận I/R/M) | — | Đã bỏ | ADR 0012; liên kết PI – học phần nay là `pis.courseIds` tự điền khi import CLO–PI (ADR 0030, thay thế ADR 0026), kiểm ở `PiServiceImplTest#getPis_enrichesCourseIdsAndCourseSummaries`, `CloPiLinkServiceImplTest#previewAndImportLinks_ReplacesOnlySelectedProgramVersion` |
 | US-08/AC-1..3 (xác nhận nội dung) | — | Đã bỏ | ADR 0022 |
 | (ngoài AC) PLO/PI không sửa được qua service | `PloServiceImplTest#create_activeOrArchived_locked`, `#update_activeOrArchived_locked`, `#delete_activeOrArchived_locked`; `PiServiceImplTest#create_activeOrArchived_locked` | Có test, thiếu AC | |
 | (ngoài AC) quyền đọc/ghi `programs` và import theo vai trò, khoa | `ProgramApiIntegrationTest#readAllWriteOnlyAdminAndFacultyManagers`; `ProgramIntegrationTest#programAndVersionFlow`; `ProgramAndSyllabusImportIntegrationTest`; `ScopeAuthorizationServiceImplTest#programManagementPermissions` | Có test, thiếu AC | ADR 0017 |

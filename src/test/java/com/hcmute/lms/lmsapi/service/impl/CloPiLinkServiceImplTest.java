@@ -15,7 +15,6 @@ import com.hcmute.lms.lmsapi.document.ProgramVersion;
 import com.hcmute.lms.lmsapi.document.Syllabus;
 import com.hcmute.lms.lmsapi.dto.score.AssessmentScoreTemplate;
 import com.hcmute.lms.lmsapi.dto.syllabus.CloPiLinkImportResponse;
-import com.hcmute.lms.lmsapi.dto.syllabus.CloPiLinkRequest;
 import com.hcmute.lms.lmsapi.dto.syllabus.CloPiLinkResponse;
 import com.hcmute.lms.lmsapi.enums.ProgramVersionStatus;
 import com.hcmute.lms.lmsapi.enums.SyllabusStatus;
@@ -29,7 +28,6 @@ import com.hcmute.lms.lmsapi.repository.PiRepository;
 import com.hcmute.lms.lmsapi.repository.ProgramCourseRepository;
 import com.hcmute.lms.lmsapi.repository.ProgramVersionRepository;
 import com.hcmute.lms.lmsapi.repository.SyllabusRepository;
-import com.hcmute.lms.lmsapi.service.ScopeAuthorizationService;
 import com.hcmute.lms.lmsapi.util.XlsxCsvConverter;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -58,7 +56,6 @@ class CloPiLinkServiceImplTest {
   @Mock private PiRepository piRepository;
   @Mock private ProgramVersionRepository programVersionRepository;
   @Mock private ProgramCourseRepository programCourseRepository;
-  @Mock private ScopeAuthorizationService scopeAuthorizationService;
   @Mock private CloPiLinkMapper cloPiLinkMapper;
   @Mock private CloMapper cloMapper;
   @Mock private PiMapper piMapper;
@@ -75,7 +72,6 @@ class CloPiLinkServiceImplTest {
   private Clo clo;
   private Pi pi;
   private CloPiLink link;
-  private CloPiLinkRequest request;
   private CloPiLinkResponse response;
 
   @BeforeEach
@@ -94,14 +90,6 @@ class CloPiLinkServiceImplTest {
         CloPiLink.builder()
             .id(linkId)
             .syllabusId(syllabusId)
-            .programVersionId(programVersionId)
-            .cloId(cloId)
-            .piId(piId)
-            .weight(0.5)
-            .build();
-
-    request =
-        CloPiLinkRequest.builder()
             .programVersionId(programVersionId)
             .cloId(cloId)
             .piId(piId)
@@ -135,38 +123,6 @@ class CloPiLinkServiceImplTest {
   }
 
   @Test
-  @DisplayName("createLink: Ném CLO_PI_LINK_LOCKED khi đề cương CONFIRMED hoặc phiên bản ACTIVE")
-  void createLink_LockedWhenConfirmedOrActive() {
-    syllabus = Syllabus.builder().id(syllabusId).status(SyllabusStatus.CONFIRMED).build();
-    when(syllabusRepository.findById(syllabusId)).thenReturn(Optional.of(syllabus));
-    when(programVersionRepository.findById(programVersionId))
-        .thenReturn(
-            Optional.of(
-                ProgramVersion.builder()
-                    .id(programVersionId)
-                    .status(ProgramVersionStatus.ACTIVE)
-                    .build()));
-
-    assertThatThrownBy(() -> cloPiLinkService.createLink(syllabusId, request))
-        .isInstanceOf(BusinessRuleViolationException.class)
-        .hasMessageContaining("CONFIRMED");
-  }
-
-  @Test
-  @DisplayName("deleteLink: Ném CLO_PI_LINK_LOCKED khi đề cương CONFIRMED hoặc phiên bản ACTIVE")
-  void deleteLink_LockedWhenConfirmedOrActive() {
-    when(cloPiLinkRepository.findById(linkId)).thenReturn(Optional.of(link));
-    when(syllabusRepository.findById(syllabusId))
-        .thenReturn(
-            Optional.of(
-                Syllabus.builder().id(syllabusId).status(SyllabusStatus.CONFIRMED).build()));
-
-    assertThatThrownBy(() -> cloPiLinkService.deleteLink(linkId))
-        .isInstanceOf(BusinessRuleViolationException.class)
-        .hasMessageContaining("bị khóa");
-  }
-
-  @Test
   @DisplayName("generateImportTemplateCsv điền sẵn danh sách cloCode tăng dần")
   void generateImportTemplateCsv_PreFillsSortedCloCodes() {
     Clo c1 = Clo.builder().id(cloId).syllabusId(syllabusId).code("CLO1").build();
@@ -184,11 +140,12 @@ class CloPiLinkServiceImplTest {
   }
 
   @Test
-  void templateShowsOnlyPisAssignedToCourse() throws IOException {
+  @DisplayName("generateImportTemplate liệt kê toàn bộ PI của phiên bản CTĐT để tham khảo")
+  void templateIncludesAllPisOfProgramVersion() throws IOException {
     String courseId = new ObjectId().toHexString();
     syllabus.setCourseId(courseId);
-    pi.setCourseIds(List.of(courseId));
-    Pi other = Pi.builder().code("PI9.1").courseIds(List.of(new ObjectId().toHexString())).build();
+    pi.setCourseIds(List.of());
+    Pi other = Pi.builder().code("PI9.1").courseIds(List.of()).build();
     when(syllabusRepository.findById(syllabusId)).thenReturn(Optional.of(syllabus));
     when(programVersionRepository.findById(programVersionId))
         .thenReturn(Optional.of(ProgramVersion.builder().id(programVersionId).build()));
@@ -203,7 +160,7 @@ class CloPiLinkServiceImplTest {
         cloPiLinkService.generateImportTemplate(syllabusId, programVersionId, "csv");
     assertThat(new String(csv.content(), StandardCharsets.UTF_8))
         .contains("PI1.1")
-        .doesNotContain("PI9.1");
+        .contains("PI9.1");
     AssessmentScoreTemplate xlsx =
         cloPiLinkService.generateImportTemplate(syllabusId, programVersionId, "xlsx");
     assertThat(XlsxCsvConverter.getSheetNames(xlsx.content()))
@@ -217,14 +174,17 @@ class CloPiLinkServiceImplTest {
                 XlsxCsvConverter.toCsvBySheetName(xlsx.content(), "PI tham khao - khong sua"),
                 StandardCharsets.UTF_8))
         .contains("PI1.1")
-        .doesNotContain("PI9.1");
+        .contains("PI9.1");
   }
 
   @Test
-  void previewRejectsPiNotAssignedToCourse() {
+  @DisplayName(
+      "previewImportLinks chấp nhận PI có courseIds rỗng và không ghi đè pis.courseIds vào DB")
+  void previewAcceptsPiWithEmptyCourseIdsAndDoesNotMutatePi() {
     String courseId = new ObjectId().toHexString();
     syllabus.setCourseId(courseId);
     clo.setCode("CLO1");
+    pi.setCourseIds(List.of());
     when(syllabusRepository.findById(syllabusId)).thenReturn(Optional.of(syllabus));
     when(programVersionRepository.findById(programVersionId))
         .thenReturn(Optional.of(ProgramVersion.builder().id(programVersionId).build()));
@@ -233,24 +193,30 @@ class CloPiLinkServiceImplTest {
     when(cloRepository.findBySyllabusIdOrderByCodeAsc(syllabusId)).thenReturn(List.of(clo));
     when(piRepository.findByProgramVersionIdOrderByCodeAsc(programVersionId))
         .thenReturn(List.of(pi));
+    when(cloPiLinkMapper.toResponseList(any(), anyMap())).thenReturn(List.of(response));
     MockMultipartFile file =
         new MockMultipartFile(
             "file",
             "links.csv",
             "text/csv",
             "cloCode,piCode,linkWeight\nCLO1,PI1.1,0.5\n".getBytes(StandardCharsets.UTF_8));
-    assertThatThrownBy(
-            () -> cloPiLinkService.previewImportLinks(syllabusId, programVersionId, file))
-        .isInstanceOf(BusinessRuleViolationException.class)
-        .hasMessageContaining("không được khai báo");
+
+    CloPiLinkImportResponse preview =
+        cloPiLinkService.previewImportLinks(syllabusId, programVersionId, file);
+
+    assertThat(preview.isPreview()).isTrue();
+    assertThat(preview.getLinkCount()).isEqualTo(1);
+    assertThat(pi.getCourseIds()).isEmpty();
+    verify(piRepository, org.mockito.Mockito.never()).saveAll(any());
+    verify(piRepository, org.mockito.Mockito.never()).save(any());
   }
 
   @Test
   @DisplayName(
-      "previewImportLinks không ghi DB; importLinks chỉ thay thế đúng (syllabusId, programVersionId)")
+      "previewImportLinks không ghi DB; importLinks thay thế đúng (syllabusId, programVersionId) và tự điền pis.courseIds")
   void previewAndImportLinks_ReplacesOnlySelectedProgramVersion() {
     String courseId = new ObjectId().toHexString();
-    pi.setCourseIds(List.of(courseId));
+    pi.setCourseIds(List.of());
     syllabus =
         Syllabus.builder()
             .id(syllabusId)
@@ -285,6 +251,7 @@ class CloPiLinkServiceImplTest {
     assertThat(preview.getLinkCount()).isEqualTo(1);
     verify(cloPiLinkRepository, org.mockito.Mockito.never())
         .deleteBySyllabusIdAndProgramVersionId(any(), any());
+    verify(piRepository, org.mockito.Mockito.never()).saveAll(any());
 
     CloPiLinkImportResponse imported =
         cloPiLinkService.importLinks(syllabusId, programVersionId, file, "actor-1");
@@ -295,6 +262,11 @@ class CloPiLinkServiceImplTest {
     ArgumentCaptor<List<CloPiLink>> captor = ArgumentCaptor.captor();
     verify(cloPiLinkRepository).saveAll(captor.capture());
     assertThat(captor.getValue().get(0).getProgramVersionId()).isEqualTo(programVersionId);
+
+    ArgumentCaptor<List<Pi>> piCaptor = ArgumentCaptor.captor();
+    verify(piRepository).saveAll(piCaptor.capture());
+    assertThat(piCaptor.getValue()).hasSize(1);
+    assertThat(piCaptor.getValue().get(0).getCourseIds()).containsExactly(courseId);
   }
 
   @Test

@@ -1,5 +1,7 @@
 # ADR 0026 — Giới hạn PI theo học phần trong phiên bản chương trình
 
+> **Trạng thái:** Đã được thay thế bởi [ADR 0030](0030-cap-nhat-pi-course-ids-tu-lien-ket-clo-pi.md) (bỏ cột `courseCodes` khỏi tệp import CTĐT và tự động cập nhật `pis.courseIds` khi import liên kết CLO–PI).
+
 ## Bối cảnh
 
 Tệp import chương trình có `courseCodes` trên từng dòng PI, nhưng hệ thống trước đây chỉ gộp các mã thành danh sách học phần của phiên bản. Quan hệ từng học phần–PI vì thế bị mất và không thể kiểm tra khi tạo ánh xạ CLO–PI.

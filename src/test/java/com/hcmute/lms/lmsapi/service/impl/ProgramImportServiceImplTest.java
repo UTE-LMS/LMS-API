@@ -7,10 +7,8 @@ import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 
-import com.hcmute.lms.lmsapi.document.Course;
 import com.hcmute.lms.lmsapi.document.Pi;
 import com.hcmute.lms.lmsapi.document.Plo;
-import com.hcmute.lms.lmsapi.document.ProgramCourse;
 import com.hcmute.lms.lmsapi.document.ProgramVersion;
 import com.hcmute.lms.lmsapi.dto.program.PiResponse;
 import com.hcmute.lms.lmsapi.dto.program.PloResponse;
@@ -20,10 +18,8 @@ import com.hcmute.lms.lmsapi.enums.ProgramVersionStatus;
 import com.hcmute.lms.lmsapi.exception.BusinessRuleViolationException;
 import com.hcmute.lms.lmsapi.mapper.PiMapper;
 import com.hcmute.lms.lmsapi.mapper.PloMapper;
-import com.hcmute.lms.lmsapi.repository.CourseRepository;
 import com.hcmute.lms.lmsapi.repository.PiRepository;
 import com.hcmute.lms.lmsapi.repository.PloRepository;
-import com.hcmute.lms.lmsapi.repository.ProgramCourseRepository;
 import com.hcmute.lms.lmsapi.repository.ProgramRepository;
 import com.hcmute.lms.lmsapi.repository.ProgramVersionRepository;
 import com.hcmute.lms.lmsapi.service.AuditService;
@@ -50,14 +46,11 @@ class ProgramImportServiceImplTest {
 
   private static final String PROGRAM_ID = "671dcba5f123456789abc011";
   private static final String PV_ID = "671dcba5f123456789abc012";
-  private static final String COURSE_ID = "671dcba5f123456789abc013";
 
   @Mock private ProgramRepository programRepository;
   @Mock private ProgramVersionRepository programVersionRepository;
   @Mock private PloRepository ploRepository;
   @Mock private PiRepository piRepository;
-  @Mock private ProgramCourseRepository programCourseRepository;
-  @Mock private CourseRepository courseRepository;
   @Mock private PloMapper ploMapper;
   @Mock private PiMapper piMapper;
   @Mock private AuditService auditService;
@@ -71,8 +64,6 @@ class ProgramImportServiceImplTest {
             programVersionRepository,
             ploRepository,
             piRepository,
-            programCourseRepository,
-            courseRepository,
             ploMapper,
             piMapper,
             auditService,
@@ -105,9 +96,6 @@ class ProgramImportServiceImplTest {
             });
     lenient().when(piRepository.saveAll(anyList())).thenAnswer(inv -> inv.getArgument(0));
     lenient()
-        .when(programCourseRepository.saveAll(anyList()))
-        .thenAnswer(inv -> inv.<List<ProgramCourse>>getArgument(0));
-    lenient()
         .when(ploMapper.toResponseList(anyList()))
         .thenAnswer(
             inv ->
@@ -121,9 +109,6 @@ class ProgramImportServiceImplTest {
                 inv.<List<Pi>>getArgument(0).stream()
                     .map(pi -> PiResponse.builder().code(pi.getCode()).ploId(pi.getPloId()).build())
                     .toList());
-    lenient()
-        .when(courseRepository.findByCode("CS101"))
-        .thenReturn(Optional.of(Course.builder().id(COURSE_ID).code("CS101").build()));
   }
 
   private MockMultipartFile csvFile(String content) {
@@ -142,17 +127,26 @@ class ProgramImportServiceImplTest {
   }
 
   @Test
-  @DisplayName("generateTemplateXlsx trả về workbook hợp lệ gồm đủ 2 sheet PLOs và PIs")
+  @DisplayName(
+      "generateTemplateXlsx và generateTemplateCsv không còn cột courseCodes và có đủ 2 sheet PLOs, PIs")
   void generateTemplateXlsx_ContainsPlosAndPisSheets() {
     AssessmentScoreTemplate template = programImportService.generateTemplateXlsx();
 
     assertThat(template.fileName()).isEqualTo("program-version-template.xlsx");
     List<String> sheetNames = XlsxCsvConverter.getSheetNames(template.content());
     assertThat(sheetNames).containsExactly("PLOs", "PIs");
+    String pisSheetCsv =
+        new String(
+            XlsxCsvConverter.toCsvBySheetName(template.content(), "PIs"), StandardCharsets.UTF_8);
+    assertThat(pisSheetCsv).doesNotContain("courseCodes");
+
+    AssessmentScoreTemplate csvTemplate = programImportService.generateTemplateCsv();
+    assertThat(new String(csvTemplate.content(), StandardCharsets.UTF_8))
+        .doesNotContain("courseCodes");
   }
 
   @Test
-  @DisplayName("Import .xlsx 2 sheet (PLOs + PIs) thành công và không lặp thông tin PLO")
+  @DisplayName("Import .xlsx 2 sheet (PLOs + PIs) thành công và để trống pis.courseIds")
   void importTwoSheetXlsx_Success() {
     Map<String, String> sheets = new LinkedHashMap<>();
     sheets.put(
@@ -161,9 +155,9 @@ class ProgramImportServiceImplTest {
             + "PLO1,Kiến thức nền tảng,0.6,3,GENERAL\n");
     sheets.put(
         "PIs",
-        "ploCode,piCode,piName,piWeight,piPassThreshold,piCapabilityLevel,courseCodes\n"
-            + "PLO1,PI1.1,Toán cơ bản,0.4,0.6,3,CS101\n"
-            + "PLO1,PI1.2,Cơ sở ngành,0.6,0.6,3,CS101\n");
+        "ploCode,piCode,piName,piWeight,piPassThreshold,piCapabilityLevel\n"
+            + "PLO1,PI1.1,Toán cơ bản,0.4,0.6,3\n"
+            + "PLO1,PI1.2,Cơ sở ngành,0.6,0.6,3\n");
 
     ProgramCsvImportResponse res =
         programImportService.importProgramCsv(
@@ -172,21 +166,20 @@ class ProgramImportServiceImplTest {
     assertThat(res.getStatus()).isEqualTo(ProgramVersionStatus.ACTIVE);
     assertThat(res.getPloCount()).isEqualTo(1);
     assertThat(res.getPiCount()).isEqualTo(2);
-    assertThat(res.getCourseCount()).isEqualTo(1);
+    assertThat(res.getCourseCount()).isZero();
     assertThat(res.getWarnings()).isEmpty();
     ArgumentCaptor<List<Pi>> captor = ArgumentCaptor.captor();
     verify(piRepository).saveAll(captor.capture());
-    assertThat(captor.getValue())
-        .allSatisfy(pi -> assertThat(pi.getCourseIds()).containsExactly(COURSE_ID));
+    assertThat(captor.getValue()).allSatisfy(pi -> assertThat(pi.getCourseIds()).isEmpty());
   }
 
   @Test
   @DisplayName("Import .xlsx 1 sheet fallback hoạt động bình thường")
   void importOneSheetXlsxFallback_Success() {
     String csv =
-        "ploCode,ploName,ploPassThreshold,piCode,piName,piWeight,piPassThreshold,courseCodes\n"
-            + "PLO1,Nền tảng,0.6,PI1.1,PI 1,0.5,0.6,CS101\n"
-            + "PLO1,,,PI1.2,PI 2,0.5,0.6,\n";
+        "ploCode,ploName,ploPassThreshold,piCode,piName,piWeight,piPassThreshold\n"
+            + "PLO1,Nền tảng,0.6,PI1.1,PI 1,0.5,0.6\n"
+            + "PLO1,,,PI1.2,PI 2,0.5,0.6\n";
     MockMultipartFile file =
         new MockMultipartFile(
             "file",
@@ -202,17 +195,16 @@ class ProgramImportServiceImplTest {
     assertThat(res.getPiCount()).isEqualTo(2);
     ArgumentCaptor<List<Pi>> captor = ArgumentCaptor.captor();
     verify(piRepository).saveAll(captor.capture());
-    assertThat(captor.getValue().get(0).getCourseIds()).containsExactly(COURSE_ID);
-    assertThat(captor.getValue().get(1).getCourseIds()).isEmpty();
+    assertThat(captor.getValue()).allSatisfy(pi -> assertThat(pi.getCourseIds()).isEmpty());
   }
 
   @Test
   @DisplayName("CSV Phương án A: kế thừa cột PLO trống ở dòng sau; từ chối 422 nếu khai báo lệch")
   void importCsvPlanA_InheritsBlankAndRejectsMismatch() {
     String mismatchCsv =
-        "ploCode,ploName,ploPassThreshold,ploCapabilityLevel,ploCategory,piCode,piName,piWeight,piPassThreshold,piCapabilityLevel,courseCodes\n"
-            + "PLO1,Kiến thức nền tảng,0.6,3,GENERAL,PI1.1,PI 1,0.5,0.6,3,CS101\n"
-            + "PLO1,Tên khác bị lệch,0.6,3,GENERAL,PI1.2,PI 2,0.5,0.6,3,\n";
+        "ploCode,ploName,ploPassThreshold,ploCapabilityLevel,ploCategory,piCode,piName,piWeight,piPassThreshold,piCapabilityLevel\n"
+            + "PLO1,Kiến thức nền tảng,0.6,3,GENERAL,PI1.1,PI 1,0.5,0.6,3\n"
+            + "PLO1,Tên khác bị lệch,0.6,3,GENERAL,PI1.2,PI 2,0.5,0.6,3\n";
 
     assertThatThrownBy(
             () ->

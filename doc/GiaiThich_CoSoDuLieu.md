@@ -105,7 +105,7 @@ users, audit_logs: dùng chung cho toàn hệ thống
 ### 3.6 `courses`, 3.7 `program_courses` và quan hệ học phần–PI
 - `courses`: `code` (unique), `name`, `credits`, `facultyId`, `assignedLecturerIds[]` (danh sách giảng viên **cùng Khoa** được Khoa/Admin chỉ định biên soạn đề cương và bài đánh giá mẫu; backend từ chối `422 LECTURER_FACULTY_MISMATCH` nếu khác Khoa), `isActive`, `extra`.
 - `program_courses`: `{ programVersionId, courseId }` (unique), `semester`, `credits`, `type` (`COMPULSORY | ELECTIVE`), `category`, `prerequisiteCourseIds[]`, `previousCourseIds[]`.
-- Quan hệ học phần–PI được lưu tại `pis.courseIds`, nhập từ `courseCodes` trên từng dòng PI của file chương trình (ADR 0026). Đây không phải trọng số; không lưu mức I/R/M.
+- Quan hệ học phần–PI được lưu tại `pis.courseIds`, tự động điền từ các liên kết `clo_pi_links` khi import ánh xạ CLO–PI (ADR 0030, thay thế ADR 0026; tệp import phiên bản CTĐT không còn cột `courseCodes`). Đây không phải trọng số; không lưu mức I/R/M.
 
 ## Nhóm C — Học phần & CLO
 

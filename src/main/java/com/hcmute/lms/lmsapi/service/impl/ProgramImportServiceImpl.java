@@ -1,9 +1,7 @@
 package com.hcmute.lms.lmsapi.service.impl;
 
-import com.hcmute.lms.lmsapi.document.Course;
 import com.hcmute.lms.lmsapi.document.Pi;
 import com.hcmute.lms.lmsapi.document.Plo;
-import com.hcmute.lms.lmsapi.document.ProgramCourse;
 import com.hcmute.lms.lmsapi.document.ProgramVersion;
 import com.hcmute.lms.lmsapi.dto.program.PiResponse;
 import com.hcmute.lms.lmsapi.dto.program.PloResponse;
@@ -15,10 +13,8 @@ import com.hcmute.lms.lmsapi.exception.BusinessRuleViolationException;
 import com.hcmute.lms.lmsapi.exception.ResourceNotFoundException;
 import com.hcmute.lms.lmsapi.mapper.PiMapper;
 import com.hcmute.lms.lmsapi.mapper.PloMapper;
-import com.hcmute.lms.lmsapi.repository.CourseRepository;
 import com.hcmute.lms.lmsapi.repository.PiRepository;
 import com.hcmute.lms.lmsapi.repository.PloRepository;
-import com.hcmute.lms.lmsapi.repository.ProgramCourseRepository;
 import com.hcmute.lms.lmsapi.repository.ProgramRepository;
 import com.hcmute.lms.lmsapi.repository.ProgramVersionRepository;
 import com.hcmute.lms.lmsapi.service.AuditService;
@@ -31,7 +27,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -45,8 +40,6 @@ public class ProgramImportServiceImpl implements ProgramImportService {
   private final ProgramVersionRepository programVersionRepository;
   private final PloRepository ploRepository;
   private final PiRepository piRepository;
-  private final ProgramCourseRepository programCourseRepository;
-  private final CourseRepository courseRepository;
   private final PloMapper ploMapper;
   private final PiMapper piMapper;
   private final AuditService auditService;
@@ -92,15 +85,6 @@ public class ProgramImportServiceImpl implements ProgramImportService {
         applicableCohort != null && !applicableCohort.trim().isEmpty()
             ? applicableCohort.trim()
             : null;
-    List<String> warnings = new ArrayList<>(data.warnings());
-    int courseCount = 0;
-    for (String code : data.courseCodes()) {
-      if (courseRepository.findByCode(code).isEmpty()) {
-        warnings.add("Không tìm thấy học phần mã " + code + " trong danh mục; đã bỏ qua.");
-      } else {
-        courseCount++;
-      }
-    }
 
     List<PloResponse> ploResponses = new ArrayList<>(data.plos().size());
     for (PloDraft d : data.plos()) {
@@ -138,8 +122,8 @@ public class ProgramImportServiceImpl implements ProgramImportService {
         .status(ProgramVersionStatus.ACTIVE)
         .ploCount(ploResponses.size())
         .piCount(piResponses.size())
-        .courseCount(courseCount)
-        .warnings(warnings)
+        .courseCount(0)
+        .warnings(List.of())
         .plos(ploResponses)
         .pis(piResponses)
         .build();
@@ -180,7 +164,6 @@ public class ProgramImportServiceImpl implements ProgramImportService {
     }
 
     List<Pi> savedPis = savePis(pv.getId(), data, ploByCode);
-    int courseCount = saveProgramCourses(pv.getId(), data.courseCodes(), data.warnings());
 
     AuditLogHelper.record(
         auditService,
@@ -188,8 +171,7 @@ public class ProgramImportServiceImpl implements ProgramImportService {
         "program_versions",
         pv.getId(),
         null,
-        Map.of(
-            "ploCount", savedPlos.size(), "piCount", savedPis.size(), "courseCount", courseCount),
+        Map.of("ploCount", savedPlos.size(), "piCount", savedPis.size(), "courseCount", 0),
         "Import CSV CTĐT");
 
     return ProgramCsvImportResponse.builder()
@@ -202,8 +184,8 @@ public class ProgramImportServiceImpl implements ProgramImportService {
         .status(pv.getStatus())
         .ploCount(savedPlos.size())
         .piCount(savedPis.size())
-        .courseCount(courseCount)
-        .warnings(data.warnings())
+        .courseCount(0)
+        .warnings(List.of())
         .plos(ploMapper.toResponseList(savedPlos))
         .pis(piMapper.toResponseList(savedPis))
         .build();
@@ -236,7 +218,6 @@ public class ProgramImportServiceImpl implements ProgramImportService {
       }
       piRepository.deleteByProgramVersionId(pv.getId());
       ploRepository.deleteByProgramVersionId(pv.getId());
-      programCourseRepository.deleteByProgramVersionId(pv.getId());
       if (totalCredits != null) {
         pv.setTotalCredits(totalCredits);
       }
@@ -284,12 +265,7 @@ public class ProgramImportServiceImpl implements ProgramImportService {
           Pi.builder()
               .programVersionId(pvId)
               .ploId(parentPlo.getId())
-              .courseIds(
-                  d.courseCodes().stream()
-                      .map(courseRepository::findByCode)
-                      .flatMap(Optional::stream)
-                      .map(Course::getId)
-                      .toList())
+              .courseIds(List.of())
               .code(d.code())
               .contentOriginal(d.name().isEmpty() ? null : d.name())
               .contentShort(d.name().isEmpty() ? d.code() : d.name())
@@ -299,19 +275,5 @@ public class ProgramImportServiceImpl implements ProgramImportService {
               .build());
     }
     return piRepository.saveAll(entities);
-  }
-
-  private int saveProgramCourses(String pvId, Set<String> courseCodes, List<String> warnings) {
-    List<ProgramCourse> list = new ArrayList<>();
-    for (String code : courseCodes) {
-      Optional<Course> found = courseRepository.findByCode(code);
-      if (found.isEmpty()) {
-        warnings.add("Không tìm thấy học phần mã " + code + " trong danh mục; đã bỏ qua.");
-        continue;
-      }
-      list.add(
-          ProgramCourse.builder().programVersionId(pvId).courseId(found.get().getId()).build());
-    }
-    return programCourseRepository.saveAll(list).size();
   }
 }
